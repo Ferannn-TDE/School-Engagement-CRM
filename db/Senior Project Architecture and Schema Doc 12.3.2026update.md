@@ -718,7 +718,7 @@ CREATE TABLE public.bug_reports (
 **Helper Functions:** Policies rely on `can_edit()` (`editor` or `admin`) and `is_admin()` (`admin`), plus MFA enforcement (`aal2`) via `app_role()`.
 
 
-|| Table(s) | Read (`SELECT`) | Create / Edit (`INSERT` / `UPDATE`) | Hard Delete (`DELETE`) | Special Rules |
+| Table(s) | Read (`SELECT`) | Create / Edit (`INSERT` / `UPDATE`) | Hard Delete (`DELETE`) | Special Rules |
 | :--- | :--- | :--- | :--- | :--- |
 | **Core Data** (`schools`, `staff`, `events`, `contacts`, `programs`, `activities`, `import_batches`, `county`, `district`, `state`) | All `{authenticated}` users (`USING (true)`) | Restricted to `can_edit()` (`editor`/`admin` with MFA `aal2`) | Blocked (`false`) | Use `archived = true` or RPCs instead of deleting rows. |
 | **`import_rows`** | Restricted to `can_edit()` | Restricted to `can_edit()` | Blocked (`false`) | `viewer` accounts have zero access to raw CSV rows. |

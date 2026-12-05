@@ -119,8 +119,9 @@ erDiagram
     }
 
     event_schools {
-        int event_id PK, FK
-        text school_id PK, FK
+        bigint event_school_id PK
+        int event_id FK
+        text school_id FK
         boolean archived
     }
 
@@ -356,15 +357,20 @@ CREATE TABLE public.contacts (
 );
 
 CREATE TABLE public.event_schools (
+  event_school_id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
   event_id integer NOT NULL,
   school_id text NOT NULL,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  created_by text DEFAULT (auth.jwt() ->> 'email'::text),
   archived boolean NOT NULL DEFAULT false,
   archived_at timestamp with time zone,
   archived_by text,
-  CONSTRAINT event_schools_pkey PRIMARY KEY (event_id, school_id),
+  CONSTRAINT event_schools_pkey PRIMARY KEY (event_school_id),
+  CONSTRAINT event_schools_event_id_school_id_key UNIQUE (event_id, school_id),
   CONSTRAINT event_schools_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.events(event_id),
   CONSTRAINT event_schools_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(facility_key)
 );
+
 
 CREATE TABLE public.import_batches (
   batch_id uuid NOT NULL DEFAULT gen_random_uuid(),
@@ -553,7 +559,7 @@ CREATE TABLE public.bug_reports (
 | `manual_fields` | `text[]` | `'{}'` | Columns locked from scraper overwrites. |
 | `pending_scraped` | `jsonb` | `'{}'` | Staged scraper updates awaiting human review. |
 | `source_status` | `text` | `CHECK` (`working`, `broken`, `not_found`) | Health status of the school's scraped URL. |
-| `missed_runs` | `integer` | `0` (`>= 0`) | Consecutive failed scraper runs. |
+| `missed_runs`, `missing_since` | `integer`, `timestamptz` | `0` (`>= 0`), `CHECK` (`missing_since IS NULL OR missed_runs >= 3`) |Consecutive failed scraper runs; `missing_since` is set once `missed_runs` reaches 3. |
 | `website_override`, `staff_page_override` | `text` | `CHECK` (Valid HTTP/HTTPS URL) | Manual URLs used when auto-discovery fails. |
 | `notes` | `text` | | General internal notes. |
 | `created_at`, `updated_at`, `last_verified_at`, `last_scraped_at`, `source_checked_at`, `missing_since` | `timestamptz` | `now()` (on `created_at`/`updated_at`) | Lifecycle and scraper audit timestamps. |
@@ -572,7 +578,7 @@ CREATE TABLE public.bug_reports (
 | `is_scraped`, `is_verified` | `boolean` | `false` | Verification flags. |
 | `is_active` | `boolean` | `true` | Active employment status. |
 | `manual_fields`, `pending_scraped` | `text[]`, `jsonb` | `'{}'` | Scraper lock and staging fields. |
-| `missed_runs`, `missing_since` | `integer`, `timestamptz` | `0` | Tracks if staff disappears from school site. |
+| `missed_runs`, `missing_since` | `integer`, `timestamptz` | `0` (`>= 0`), `CHECK` (`missing_since IS NULL OR missed_runs >= 3`) | Tracks if staff disappears from school site (`missing_since` set after 3 missed runs). |
 | `scraper_score`, `scraper_score_at` | `numeric`, `timestamptz` | `>= 0` | Confidence score from scraper parsing. |
 | `notes`, `created_at`, `updated_at`, `last_verified_at`, `last_scraped_at` | `text`, `timestamptz` | | Notes and lifecycle timestamps. |
 | `updated_by`, `verified_by` | `text` | Auto-stamped | Email of user who last edited or verified the record. |
@@ -609,9 +615,12 @@ Many-to-many join table tracking participating schools per event (managed via th
 
 | Column | Type | Constraints / Default | Description |
 | :--- | :--- | :--- | :--- |
-| `event_id` | `integer` | **PK**, **FK**, `NOT NULL` | Links to `events.event_id`. |
-| `school_id` | `text` | **PK**, **FK**, `NOT NULL` | Links to `schools.facility_key`. |
+| `event_school_id` | `bigint` | **PK**, `IDENTITY` | Auto-incrementing unique join ID. |
+| `event_id` | `integer` | **FK**, `UNIQUE` (with `school_id`), `NOT NULL` | Links to `events.event_id`. |
+| `school_id` | `text` | **FK**, `UNIQUE` (with `event_id`), `NOT NULL` | Links to `schools.facility_key`. |
+| `created_at`, `created_by` | `timestamptz`, `text` | `now()`, JWT email | Audit trail of who added the school. |
 | `archived`, `archived_at`, `archived_by` | `boolean`, `timestamptz`, `text` | `false` | Soft-delete metadata. |
+
 
 #### `public.import_batches`
 
@@ -746,6 +755,7 @@ Many-to-many join table tracking participating schools per event (managed via th
 
 **RLS Status:** Enabled (`true`) on all 15 `public` tables.  
 **Helper Functions:** Policies rely on `can_edit()` (`editor` or `admin`) and `is_admin()` (`admin`), plus MFA enforcement (`aal2`) via `app_role()`.
+* **Table Privilege Hardening (Migration `021`):** Beyond RLS policies, `TRUNCATE`, `TRIGGER`, `REFERENCES`, and `DELETE` privileges are revoked from `authenticated` across all `public` tables (and default privileges for future tables), so deletes fail immediately with `42501 permission denied`. An internal `backup` schema holds 8 pre-migration snapshot tables (`015`–`025`) with zero API access.
 
 
 | Table(s) | Read (`SELECT`) | Create / Edit (`INSERT` / `UPDATE`) | Hard Delete (`DELETE`) | Special Rules |
@@ -766,6 +776,9 @@ Many-to-many join table tracking participating schools per event (managed via th
 * **`create_import_batch(p_file_name, p_file_hash, p_row_count, p_activity_type, p_activity_date, p_description, p_event_id, p_schools, p_activity_type_other, p_rows)`**: Atomically creates an `import_batches` header, bulk-inserts up to 2,000 `activities`, and populates `import_rows` via `insert_import_rows()` if `p_rows` is provided.
 * **`archive_import_batch(p_batch_id)` / `restore_import_batch(p_batch_id)`**: Cascades soft-deletes or restores across `import_batches`, `activities`, and `import_rows`.
 * **`set_event_schools(p_event_id, p_school_ids)`**: Atomically adds, restores, and soft-deletes participating schools for an event in `public.event_schools` (leaving `events.schools_involved` solely for the scraper's host school).
+* **`attach_import_rows(p_batch_id, p_file_hash, p_rows)`**: Backfills line-item rows into `import_rows` (once) for batches created prior to migration `029` if the uploaded file's SHA-256 matches `import_batches.file_hash`.
+* **`assigned_role()`**: Security-definer helper returning the caller's raw assigned role regardless of MFA (`aal1` vs. `aal2`), used by the frontend to route users to the 2FA screen.
+
 
 
 ### Active Triggers & Hooks
@@ -775,6 +788,8 @@ Many-to-many join table tracking participating schools per event (managed via th
 * **`guard_role_change` & `log_role_change` (`user_roles`):** Blocks non-admins from editing roles, blocks self-promotion, prevents removing the last active admin, and writes immutable logs to `role_changes` (protected by `refuse_log_edit`).
 * **`guard_bulk_delete` (all operational tables):** Blocks any app `DELETE` affecting >100 rows.
 * **Auth Hooks & Triggers (`add_viewer_role` & `app_role`):** Sign-up is open to any confirmed email (`hook_restrict_signup_to_siue` is disabled in Supabase Auth Hooks). `add_viewer_role` auto-inserts a `'viewer'` row into `user_roles` on registration, and `app_role()` enforces **MFA (`aal2`)** for `'editor'` and `'admin'` privileges.
+* **`require_other_text` (`programs`, `activities`, `events`, `import_batches`):** Enforces non-blank text in `category_other`, `activity_type_other`, or `event_type_other` whenever type/category is inserted or updated to `'other'`, while letting archive/restore edits on older rows pass through.
+
 
 
 ### Custom Performance Indexes
@@ -785,6 +800,10 @@ Many-to-many join table tracking participating schools per event (managed via th
 * `idx_programs_school_id` on `programs (school_id)`
 * `role_changes_user_id` on `role_changes (user_id, changed_at DESC)`
 * `idx_staff_email_not_null` on `staff (email) WHERE email IS NOT NULL`
+* `import_rows_batch_id` on `import_rows (batch_id)`
+* `import_rows_activity_id` on `import_rows (activity_id)`
+* `event_schools_school_id` on `event_schools (school_id)`
+
 
 ---
 

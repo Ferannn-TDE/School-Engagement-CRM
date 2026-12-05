@@ -40,7 +40,7 @@ This database powers a multi-state school directory and outreach tracker coverin
 
 ## 3. Seven Rules That Will Save You From Breaking Things
 
-Read these six rules before writing your first query or script:
+Read these seven rules before writing your first query or script:
 
 ### 1. Don't Trust Supabase's UI Schema Export
 Supabase's visual Table Editor has a known display bug with multi-column keys. Exporting SQL from the UI splits our composite county keys (`county_name, state_code`) into broken duplicate lines and outputs invalid `ARRAY` syntax. **Always use the clean SQL in `Senior Project Architecture and Schema Doc.md` as your source of truth.**

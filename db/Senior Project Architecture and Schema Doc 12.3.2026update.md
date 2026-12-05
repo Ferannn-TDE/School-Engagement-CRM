@@ -2,7 +2,7 @@
 
 **Database Engine:** PostgreSQL (Hosted on Supabase)  
 **Scope:** Multi-State School & Outreach Management (Illinois & Missouri)  
-**Total Tables:** 14 (`public` schema)
+**Total Tables:** 15 (`public` schema)
 
 ---
 
@@ -41,6 +41,9 @@ erDiagram
     import_batches ||--o{ activities : "bulk creates"
     import_batches ||--o{ import_rows : "contains raw"
     activities ||--o{ import_rows : "generated from"
+    events ||--o{ event_schools : "includes"
+    schools ||--o{ event_schools : "participates in"
+
 
     %% ==========================================
     %% 1. GEOGRAPHY & LOOKUP TABLES
@@ -112,6 +115,12 @@ erDiagram
         text school_id FK
         text name
         text category
+        boolean archived
+    }
+
+    event_schools {
+        int event_id PK, FK
+        text school_id PK, FK
         boolean archived
     }
 
@@ -344,6 +353,17 @@ CREATE TABLE public.contacts (
   CONSTRAINT contacts_pkey PRIMARY KEY (school_id, staff_id),
   CONSTRAINT contacts_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES public.staff(staff_id),
   CONSTRAINT contacts_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(facility_key)
+);
+
+CREATE TABLE public.event_schools (
+  event_id integer NOT NULL,
+  school_id text NOT NULL,
+  archived boolean NOT NULL DEFAULT false,
+  archived_at timestamp with time zone,
+  archived_by text,
+  CONSTRAINT event_schools_pkey PRIMARY KEY (event_id, school_id),
+  CONSTRAINT event_schools_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.events(event_id),
+  CONSTRAINT event_schools_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(facility_key)
 );
 
 CREATE TABLE public.import_batches (
@@ -584,6 +604,15 @@ CREATE TABLE public.bug_reports (
 | `staff_id` | `integer` | **PK**, **FK**, `NOT NULL` | Links to `staff.staff_id`. |
 | `archived`, `archived_at`, `archived_by` | `boolean`, `timestamptz`, `text` | `false` | Soft-delete metadata. |
 
+#### `public.event_schools`
+Many-to-many join table tracking participating schools per event (managed via the `set_event_schools` RPC).
+
+| Column | Type | Constraints / Default | Description |
+| :--- | :--- | :--- | :--- |
+| `event_id` | `integer` | **PK**, **FK**, `NOT NULL` | Links to `events.event_id`. |
+| `school_id` | `text` | **PK**, **FK**, `NOT NULL` | Links to `schools.facility_key`. |
+| `archived`, `archived_at`, `archived_by` | `boolean`, `timestamptz`, `text` | `false` | Soft-delete metadata. |
+
 #### `public.import_batches`
 
 | Column | Type | Constraints / Default | Description |
@@ -690,7 +719,7 @@ CREATE TABLE public.bug_reports (
    3. `district`
    4. `schools`
    5. `staff`, `events`, `import_batches`
-   6. `contacts`, `programs`, `activities`
+   6. `contacts`, `event_schools`, `programs`, `activities`
    7. `import_rows`
 
 ---
@@ -704,23 +733,24 @@ CREATE TABLE public.bug_reports (
    SUPABASE_SERVICE_ROLE_KEY=your-secret-service-role-key # Server/scrapers only!
    ```
 2. **Start & Build Local DB:** Run `supabase start`, then execute the corrected SQL schema from **Section 2** in your local SQL Editor (`http://localhost:54323`).
-3. **Grant Local Admin Access:** Sign up with an `@siue.edu` test email locally, copy your User UUID from **Authentication > Users**, and run:
+3. **Grant Local Admin Access:** Sign up with any confirmed email locally (the `@siue.edu` signup hook is disabled; new accounts default to `'viewer'`), copy your User UUID from **Authentication > Users**, and run:
    ```sql
    INSERT INTO public.user_roles (user_id, email, role)
-   VALUES ('paste-your-user-uuid-here', 'dev@siue.edu', 'admin');
+   VALUES ('paste-your-user-uuid-here', 'dev@example.com', 'admin');
    ```
+
 
 ---
 
 ## 6. Row Level Security (RLS) & Access Control
 
-**RLS Status:** Enabled (`true`) on all 14 `public` tables.  
+**RLS Status:** Enabled (`true`) on all 15 `public` tables.  
 **Helper Functions:** Policies rely on `can_edit()` (`editor` or `admin`) and `is_admin()` (`admin`), plus MFA enforcement (`aal2`) via `app_role()`.
 
 
 | Table(s) | Read (`SELECT`) | Create / Edit (`INSERT` / `UPDATE`) | Hard Delete (`DELETE`) | Special Rules |
 | :--- | :--- | :--- | :--- | :--- |
-| **Core Data** (`schools`, `staff`, `events`, `contacts`, `programs`, `activities`, `import_batches`, `county`, `district`, `state`) | All `{authenticated}` users (`USING (true)`) | Restricted to `can_edit()` (`editor`/`admin` with MFA `aal2`) | Blocked (`false`) | Use `archived = true` or RPCs instead of deleting rows. |
+| **Core Data** (`schools`, `staff`, `events`, `contacts`, `event_schools`, `programs`, `activities`, `import_batches`, `county`, `district`, `state`) | All `{authenticated}` users (`USING (true)`) | Restricted to `can_edit()` (`editor`/`admin` with MFA `aal2`) | Blocked (`false`) | Use `archived = true` or RPCs instead of deleting rows. |
 | **`import_rows`** | Restricted to `can_edit()` | Restricted to `can_edit()` | Blocked (`false`) | `viewer` accounts have zero access to raw CSV rows. |
 | **`bug_reports`** | Own reports (`reporter_id = auth.uid()`) or `is_admin()` | Any `{authenticated}` user (`INSERT`); `is_admin()` (`UPDATE`) | Blocked (`false`) | Auto-stamped via `stamp_bug_report` trigger. |
 | **`user_roles`** | Own row or `is_admin()` | `user_id = auth.uid()` or `is_admin()` | Blocked (`false`) | Requires **MFA (`aal2`)**; role edits strictly guarded by `guard_role_change` trigger. |
@@ -735,6 +765,8 @@ CREATE TABLE public.bug_reports (
 * **`archive_contact(p_staff_id)` / `restore_contact(p_staff_id)`**: Soft-deletes or restores a staff member and their `contacts` links.
 * **`create_import_batch(p_file_name, p_file_hash, p_row_count, p_activity_type, p_activity_date, p_description, p_event_id, p_schools, p_activity_type_other, p_rows)`**: Atomically creates an `import_batches` header, bulk-inserts up to 2,000 `activities`, and populates `import_rows` via `insert_import_rows()` if `p_rows` is provided.
 * **`archive_import_batch(p_batch_id)` / `restore_import_batch(p_batch_id)`**: Cascades soft-deletes or restores across `import_batches`, `activities`, and `import_rows`.
+* **`set_event_schools(p_event_id, p_school_ids)`**: Atomically adds, restores, and soft-deletes participating schools for an event in `public.event_schools` (leaving `events.schools_involved` solely for the scraper's host school).
+
 
 ### Active Triggers & Hooks
 * **`protect_manual_edits` (`schools`, `staff`):** Automatically adds user-modified columns to `manual_fields` (when JWT claims exist) and blocks scrapers from overwriting locked fields, staging new values in `pending_scraped` instead.
@@ -742,7 +774,8 @@ CREATE TABLE public.bug_reports (
 * **`stamp_archive` (all operational tables):** Auto-fills `archived_at` and `archived_by` when `archived` flips to `true`, and clears them when restored.
 * **`guard_role_change` & `log_role_change` (`user_roles`):** Blocks non-admins from editing roles, blocks self-promotion, prevents removing the last active admin, and writes immutable logs to `role_changes` (protected by `refuse_log_edit`).
 * **`guard_bulk_delete` (all operational tables):** Blocks any app `DELETE` affecting >100 rows.
-* **Auth Hooks (`hook_restrict_signup_to_siue` & `add_viewer_role`):** Restricts signups strictly to `@siue.edu` emails and auto-inserts a `'viewer'` row into `user_roles` on registration. `app_role()` enforces **MFA (`aal2`)** for `'editor'` and `'admin'` privileges.
+* **Auth Hooks & Triggers (`add_viewer_role` & `app_role`):** Sign-up is open to any confirmed email (`hook_restrict_signup_to_siue` is disabled in Supabase Auth Hooks). `add_viewer_role` auto-inserts a `'viewer'` row into `user_roles` on registration, and `app_role()` enforces **MFA (`aal2`)** for `'editor'` and `'admin'` privileges.
+
 
 ### Custom Performance Indexes
 * `activities_import_batch_id` on `activities (import_batch_id)`
@@ -756,6 +789,7 @@ CREATE TABLE public.bug_reports (
 ---
 
 ## 8. Analytics Views (`public` Schema)
+> ** Deprecated — Do Not Use for App Counts:** Both views are kept in `public` for backward compatibility, **but nothing reads them anymore**. Their counts differ from the app's logic (e.g., `county_school_summary` ignores `staff.school_worked_at` when no `contacts` link exists, and `county_engagement_rate` misses `activities` and runs slowly due to `LIKE` matching). The frontend computes county metrics directly in `src/services/analyticsService.ts`.
 
 Both reporting views live in `public`, automatically filter out `archived = true` records, and are exposed as read-only endpoints via the Supabase REST API (`supabase.from('view_name').select('*')`).
 
@@ -888,3 +922,4 @@ GRANT SELECT ON public.county_school_summary TO authenticated;
   SELECT setval(pg_get_serial_sequence('public.staff', 'staff_id'), COALESCE(MAX(staff_id), 1)) FROM public.staff;
   SELECT setval(pg_get_serial_sequence('public.events', 'event_id'), COALESCE(MAX(event_id), 1)) FROM public.events;
   ```
+* Updated 2026.12.4

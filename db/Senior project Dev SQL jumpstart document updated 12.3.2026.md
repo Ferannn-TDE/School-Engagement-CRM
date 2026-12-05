@@ -5,7 +5,7 @@ Welcome to the project! This guide gives you the high-level mental model, local 
 ---
 
 ## 1. What This Database Does (In 30 Seconds)
-This database powers a multi-state school directory and outreach tracker covering **Illinois (`IL`)** and **Missouri (`MO`)** across **14 `public` tables**.
+This database powers a multi-state school directory and outreach tracker covering **Illinois (`IL`)** and **Missouri (`MO`)** across **15 `public` tables**.
 
 * **Geography Hierarchy:** `state` ➔ `county` ➔ `district` ➔ `schools`
 * **People & Events:** `schools` link to `staff` (via `contacts`), `events` (fairs/visits), `programs`, and outreach `activities`.
@@ -26,18 +26,19 @@ This database powers a multi-state school directory and outreach tracker coverin
    ```bash
    supabase start
    ```
-4. **Build the Schema:** Open your local SQL Editor (`http://localhost:54323`) and run the corrected SQL script from **Section 2 of `DATABASE_README.md`**. *(Never use raw schema exports from the Supabase UI—see Rule #1 below).*
-5. **Make Yourself an Admin:** Sign up locally using an **`@siue.edu`** email address (other domains are blocked by `hook_restrict_signup_to_siue`), copy your User UUID from **Authentication > Users**, and run:
+4. **Build the Schema:** Open your local SQL Editor (`http://localhost:54323`) and run the corrected SQL script from **Section 2 of `Senior Project Architecture and Schema Doc.md`**. *(Never use raw schema exports from the Supabase UI—see Rule #1 below).*
+5. **Make Yourself an Admin:** Sign up locally using any confirmed email address (the `@siue.edu` signup hook was disabled in migration `025`; new accounts start as `'viewer'`), copy your User UUID from **Authentication > Users**, and run:
    ```sql
    INSERT INTO public.user_roles (user_id, email, role)
-   VALUES ('your-user-uuid', 'you@siue.edu', 'admin')
+   VALUES ('your-user-uuid', 'you@example.com', 'admin')
    ON CONFLICT (user_id) DO UPDATE SET role = 'admin';
    ```
    *(Note: `editor` and `admin` permissions require **MFA (`aal2`)** in your session; without MFA, `app_role()` treats you as a `'viewer'`)*.
 
+
 ---
 
-## 3. Six Rules That Will Save You From Breaking Things
+## 3. Seven Rules That Will Save You From Breaking Things
 
 Read these six rules before writing your first query or script:
 
@@ -66,8 +67,10 @@ If you are loading test data from scratch, insert records in exact dependency or
 3. `district` (requires `county_name` + `state_code`)
 4. `schools` (requires `district_id`, `county_name`, `state_code`)
 5. `staff`, `events`, `import_batches`
-6. `contacts`, `programs`, `activities`
+6. `contacts`, `event_schools`, `programs`,`activities`
 7. `import_rows` (requires `batch_id`, `school_id`, `activity_id`)
+### 7. Do Not Query the County Views for Counts
+`county_engagement_rate` and `county_school_summary` are deprecated legacy views that produce inaccurate counts compared to the app (and `county_engagement_rate` is slow). The frontend calculates county totals in `src/services/analyticsService.ts` instead. Also use `event_schools` (via `set_event_schools` RPC) for participating schools rather than editing `events.schools_involved`.
 
 ---
 
@@ -96,7 +99,7 @@ WHERE (st.school_worked_at = 'TARGET_FACILITY_KEY' OR c.school_id = 'TARGET_FACI
 ---
 
 ## 5. Current Security Status
-* **RLS is ON & Locked Down:** All 14 `public` tables have Row Level Security enabled, governed by `public.user_roles`, helper functions `can_edit()` and `is_admin()`, and database triggers (`guard_role_change`, `refuse_log_edit`, `guard_bulk_delete`).
+* **RLS is ON & Locked Down:** All 15 `public` tables have Row Level Security enabled, governed by `public.user_roles`, helper functions `can_edit()` and `is_admin()`, and database triggers (`guard_role_change`, `refuse_log_edit`, `guard_bulk_delete`).
 * **Role Permissions:**
   * **`viewer`:** Strictly read-only (`SELECT`) on core directory and analytics data (`county_engagement_rate`, `county_school_summary`), plus ability to submit/view their own `bug_reports`. Zero access to `import_rows`.
   * **`editor` & `admin` (with MFA `aal2`):** Full `SELECT`, `INSERT`, and `UPDATE` access across all operational tables via `can_edit()`.
@@ -148,4 +151,4 @@ WHERE (st.school_worked_at = 'TARGET_FACILITY_KEY' OR c.school_id = 'TARGET_FACI
 # If you need help, reach out!
 * chbruce@siue.edu
 * brucec22180+SeniorProject@gmail.com
-
+* Updated 2026.12.4

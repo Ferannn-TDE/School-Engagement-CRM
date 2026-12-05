@@ -1,6 +1,6 @@
 # AI System Context: Schools & Outreach Database (Supabase / PostgreSQL)
 
-You are working with a **PostgreSQL database hosted on Supabase** managing multi-state school directories and outreach tracking for **Illinois (`IL`)** and **Missouri (`MO`)** across **14 `public` tables**. Follow these rules strictly when generating SQL, migrations, RPC calls, or frontend queries.
+You are working with a **PostgreSQL database hosted on Supabase** managing multi-state school directories and outreach tracking for **Illinois (`IL`)** and **Missouri (`MO`)** across **15 `public` tables**. Follow these rules strictly when generating SQL, migrations, RPC calls, or frontend queries.
 
 ---
 
@@ -15,6 +15,8 @@ You are working with a **PostgreSQL database hosted on Supabase** managing multi
      * `archive_contact(p_staff_id)` / `restore_contact(p_staff_id)`
      * `archive_import_batch(p_batch_id)` / `restore_import_batch(p_batch_id)` *(automatically cascades across `import_batches`, `activities`, and `import_rows`)*
      * `create_import_batch(p_file_name, p_file_hash, p_row_count, p_activity_type, p_activity_date, p_description, p_event_id, p_schools, p_activity_type_other, p_rows)` *(max 2,000 schools; automatically populates `import_rows` via `insert_import_rows` when `p_rows` is provided)*.
+     * `set_event_schools(p_event_id, p_school_ids)` *(atomically manages participating schools in `public.event_schools`; never write to `events.schools_involved` from the app)*.
+
    * Setting `archived = true` on single rows automatically triggers `stamp_archive()`, which populates `archived_at` and `archived_by`.
    * **ALWAYS** filter standard queries with `WHERE archived = false`.
 3. **DO NOT Manually Manage Scraper Locks or Audit Stamps:**
@@ -27,13 +29,14 @@ You are working with a **PostgreSQL database hosted on Supabase** managing multi
 6. **QUERY Both Staff-to-School Relationships:**
    * Staff link to schools via **both** `staff.school_worked_at` (primary school FK) **and** `public.contacts` (many-to-many join table). Include both when querying all staff for a school.
 7. **RESPECT RLS, Triggers & Signup Rules:**
-   * All 14 `public` tables have RLS enabled: `viewer` accounts are strictly read-only (`SELECT`) on core tables and have zero access to `import_rows`; all `INSERT`/`UPDATE` writes require `can_edit()` (`editor` or `admin` with MFA `aal2`).
+   * All 15 `public` tables have RLS enabled: `viewer` accounts are strictly read-only (`SELECT`) on core tables and have zero access to `import_rows`; all `INSERT`/`UPDATE` writes require `can_edit()` (`editor` or `admin` with MFA `aal2`).
    * `guard_bulk_delete()` blocks app `DELETE` statements affecting >100 rows; `refuse_log_edit()` makes `role_changes` immutable; `guard_role_change()` blocks non-admins and self-promotion.
-   * `hook_restrict_signup_to_siue()` restricts signups to `@siue.edu` emails; `app_role()` requires MFA (`aal2`) for `'editor'` and `'admin'` privileges.
+   * Sign-up is open to any confirmed email (`hook_restrict_signup_to_siue()` exists in Postgres but is disabled in Auth Hooks); `add_viewer_role()` auto-assigns new users as `'viewer'`, and `app_role()` requires MFA (`aal2`) for `'editor'` and `'admin'` privileges.
+
 
 ---
 
-## 2. Authoritative Schema Reference (14 Tables)
+## 2. Authoritative Schema Reference (15 Tables)
 
 ### Geography & Lookup
 * **`public.state`**: `state_code text PK` (`'IL'`, `'MO'`), `state_name text NOT NULL`
@@ -47,6 +50,8 @@ You are working with a **PostgreSQL database hosted on Supabase** managing multi
 
 ### Relational, Batch & Activities
 * **`public.contacts`**: `school_id text FK -> schools`, `staff_id int FK -> staff`, **`PK (school_id, staff_id)`**, `archived`, `archived_at`, `archived_by`.
+* **`public.event_schools`**: `event_id int FK -> events`, `school_id text FK -> schools`, **`PK (event_id, school_id)`**, `archived`, `archived_at`, `archived_by`. *(Managed via `set_event_schools` RPC; tracks participating schools while `events.schools_involved` holds the scraper's single host school)*.
+
 * **`public.import_batches`**: `batch_id uuid PK`, `file_name text`, `file_hash text` (indexed), `row_count int`, `activity_type text`, `activity_type_other text`, `activity_date date`, `description text`, `event_id int`, `created_at`, `created_by`, `archived`, `archived_at`, `archived_by`.
 * **`public.import_rows`**: `row_id bigint IDENTITY PK`, `batch_id uuid NOT NULL FK -> import_batches`, `row_number int NOT NULL`, `school_as_typed text`, `city_as_typed text`, `state_as_typed text`, `school_id text FK -> schools`, `activity_id uuid FK -> activities`, `visitors int`, `visitor_name text`, `created_at`, `created_by`, `archived`, `archived_at`, `archived_by`. *(Triggers: `stamp_archive`, `guard_bulk_delete`; RLS: `can_edit()` only)*.
 * **`public.activities`**: `activity_id uuid PK`, `school_id text FK -> schools`, `event_id int FK -> events`, `import_batch_id uuid FK -> import_batches` (indexed), `contact_id text`, `activity_type text`, `activity_type_other text`, `date date`, `description text`, `outcome text`, `attendee_count int`, `created_at`, `created_by`, `updated_at`, `updated_by`, `archived`, `archived_at`, `archived_by`.
@@ -58,6 +63,8 @@ You are working with a **PostgreSQL database hosted on Supabase** managing multi
 * **`public.bug_reports`**: `report_id uuid PK`, `created_at` (indexed `DESC`), `reporter_id`, `reporter_email`, `page`, `description`, `user_agent`, `screen`, `app_version`, `status` (`'open'|'resolved'`), `resolved_at`, `resolved_by`, `archived`, `archived_at`, `archived_by`.
 
 ### Analytics Views (`public` Schema)
+* **⚠️ DEPRECATED — DO NOT USE FOR COUNTS:** Both views are kept only for backward compatibility and are no longer queried by the app (their totals differ from `src/services/analyticsService.ts`). Always compute county metrics from base tables instead.
+
 * **Security:** Both views have `WITH (security_invoker = true)` enabled and `SELECT` granted exclusively to `{authenticated}` (`anon` has no access). Always include `WITH (security_invoker = true)` and revoke `anon` access if creating or replacing views.
 * **`public.county_engagement_rate` (`VIEW`)**:
   * **Columns:** `county_name text`, `total_schools bigint`, `engaged_schools bigint`, `engagement_pct numeric` (1 decimal place), `state_code text`.
@@ -68,3 +75,4 @@ You are working with a **PostgreSQL database hosted on Supabase** managing multi
 * **View Guardrails:**
   * Do **not** drop or alter types on `schools.facility_key`, `schools.county_name`, `schools.state_code`, `schools.is_verified`, `events.schools_involved`, or `events.category` without dropping and recreating both views first.
   * Because both views join `events` via substring match (`LIKE '%' || facility_key || '%'`), ensure new `facility_key` values cannot appear as substrings inside longer keys.
+* Updated 2026.12.4

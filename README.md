@@ -70,11 +70,39 @@ A web-based Customer Relationship Management system built for the **SIUE School 
 - Bulk import schools and contacts from CSV or Excel files
 - Column mapping UI to align source columns with CRM fields
 - PapaParse (CSV) and SheetJS (Excel) for client-side parsing — no upload required
+- SIUE students: counts of current SIUE students by the high school they came from, one upload per term (see For staff below)
 
 ### Settings
 - Export the full database to a JSON snapshot
 - Import from a previously exported JSON backup
 - Account section with sign-out and current user display
+
+---
+
+## For staff
+
+### Uploading SIUE student counts (Import → SIUE students)
+
+Editors and admins upload, about once a term, how many current SIUE students came from
+each high school. Viewers never see these counts anywhere in the app.
+
+- **An upload is a complete term.** This upload should include all students for the term;
+  it replaces the term's current upload. The earlier upload is kept as history (Recent
+  uploads, "Replaced") and is never added in. Upload as often as you need: the newest one
+  counts.
+- **The file**: download the template from the tab. Columns: School name, City, State,
+  Student count, and optionally Student type (Freshman, Transfer or Other) and CEEB code.
+  Choose the term in the app. Counts are whole numbers of at least 1; rows with 0 are
+  skipped, and any other bad count stops the upload until the file is fixed.
+- **Counts only.** Never add a column for a student's name, ID, birth date or email: the
+  app refuses a file with one (for example "Student Name" or "Banner ID") before reading it.
+- **Matching** works as in the Activities tab: Matched rows are ticked, Suggested rows are
+  never picked for you. Colleges, schools outside our list and entries like "Homeschool"
+  are kept by name with their count, so the term's total always equals the file's.
+- **Wrong upload?** Archive it under Recent uploads: the term goes back to its previous
+  upload. Restore brings it back. Nothing is ever deleted.
+- **Small numbers**: anywhere a count is shown or exported, a number under 5 reads
+  "fewer than 5".
 
 ---
 

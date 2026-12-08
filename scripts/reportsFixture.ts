@@ -20,7 +20,7 @@ export interface FixtureRows {
   events: { event_id: number; fair_name: string | null; date: string | null; time: string | null; schools_involved: string | null; location: string | null; category: string | null; archived: boolean }[];
   staff: { staff_id: number; school_worked_at: string | null; is_active: boolean | null; archived: boolean; last_verified_at: string | null; updated_at?: string | null; last_scraped_at: string | null }[];
   contacts: { school_id: string; staff_id: number; archived: boolean }[];
-  /** db/032 */
+  /** db/033 */
   siue_student_batches: { batch_id: string; term: string; created_at: string; archived: boolean }[];
   siue_student_counts: { batch_id: string; school_id: string; student_type: SiueStudentType; student_count: number; archived: boolean }[];
   siue_student_other_sources: { batch_id: string; name_as_typed: string; city_as_typed: string; state_as_typed: string; kind: OtherKind; student_type: SiueStudentType; student_count: number; archived: boolean }[];
@@ -73,7 +73,7 @@ export function toAppData(rows: FixtureRows, today: string): ReportInput & { pro
 }
 
 /**
- * What the db/032 views return for the fixture: each term's newest upload that isn't
+ * What the db/033 views return for the fixture: each term's newest upload that isn't
  * archived (ties by id, newest first), and its rows that aren't archived.
  */
 export function toStudentData(rows: FixtureRows): SiueStudentData {

@@ -1,6 +1,10 @@
--- 032 — SIUE student counts by high school (editors and admins only)
+-- 033 — SIUE student counts by high school (editors and admins only)
 --
 -- APPLIED 2026-12-08 (results under "Checked before applying" at the bottom).
+-- Applied to production on 2026-12-08 under its draft name 032_siue_student_counts.sql;
+-- renamed to 033 the same day because 032_drop_legacy_all_policies.sql (applied
+-- 2026-12-02) had taken 032. Only the file name changed, not the database. The TEST
+-- block keeps its test032 names, which the recorded results below refer to.
 --
 -- Why: the client uploads, about once a term, how many current SIUE students came from
 -- each high school (freshmen and transfers), to see which schools feed SIUE and to set
@@ -677,3 +681,7 @@ notify pgrst, 'reload schema';
 --   * TEST 2: 0, 0, 0, schools 1806.
 --   * TEST 3: all 24 PASS. (A first run showed FAIL 1b only because a copied literal had
 --     been wrapped across lines; run again from the file, it passed.)
+--
+--   Applied under the draft name 032_siue_student_counts.sql. Renamed to
+--   033_siue_student_counts.sql on 2026-12-08, after 032_drop_legacy_all_policies.sql
+--   (applied 2026-12-02) took 032; the database was not touched again.

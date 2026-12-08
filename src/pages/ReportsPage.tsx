@@ -170,7 +170,7 @@ export function ReportsPage() {
         <ActivitySection m={m} />
         <GapsSection m={m} />
         <ImpactSection m={m} />
-        {/* SIUE students by high school (db/032): editors and admins only */}
+        {/* SIUE students by high school (db/033): editors and admins only */}
         <StudentReportSections m={m} />
       </div>
       <ListModal list={list} onClose={() => setList(null)} />

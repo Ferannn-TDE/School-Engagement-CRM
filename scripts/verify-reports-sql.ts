@@ -43,11 +43,11 @@ function insert(table: string, rows: object[], columns: string[]): string {
   return `insert into ${table} (${columns.join(', ')}) values\n  ${values};\n`;
 }
 
-// The SIUE students views exactly as db/032 defines them (current upload per term), so
+// The SIUE students views exactly as db/033 defines them (current upload per term), so
 // the check reads the real definitions, not a copy.
-const MIGRATION_032 = readFileSync(join(process.cwd(), 'db', '032_siue_student_counts.sql'), 'utf8');
-const SIUE_VIEWS = (MIGRATION_032.match(/create view public\.siue_student_current[\s\S]*?;/g) ?? []).map((v) => v.replace(/public\./g, ''));
-assert.equal(SIUE_VIEWS.length, 3, 'db/032 defines the three siue_student_current views');
+const MIGRATION_SIUE = readFileSync(join(process.cwd(), 'db', '033_siue_student_counts.sql'), 'utf8');
+const SIUE_VIEWS = (MIGRATION_SIUE.match(/create view public\.siue_student_current[\s\S]*?;/g) ?? []).map((v) => v.replace(/public\./g, ''));
+assert.equal(SIUE_VIEWS.length, 3, 'db/033 defines the three siue_student_current views');
 
 function setup(rows: FixtureRows): string {
   // The live tables' columns that the check reads, with their types.

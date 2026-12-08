@@ -15,7 +15,7 @@
 -- state by its location (as utils/region.ts does). The thresholds are the ones in
 -- src/constants/reportSettings.ts: keep the two in step.
 --
--- SIUE students (db/032; keys match siueStudentSnapshot() in src/utils/siueStudents.ts):
+-- SIUE students (db/033; keys match siueStudentSnapshot() in src/utils/siueStudents.ts):
 -- read from the current-upload views, for the newest term with an upload (the page's
 -- default). Counts count only for listed schools; colleges and schools not on our list
 -- only under All. Visited = any activity on the school up to today, ever. These are raw

@@ -2,7 +2,7 @@ import * as XLSX from 'xlsx';
 import type { RowOutcome } from './activityImportMatch';
 import { COUNTS_ONLY_NOTE, findStudentLevelHeader, tidyHeader, type RefusedHeader } from './siueStudentHeaders';
 
-// Reading a SIUE students file (db/032): counts of current SIUE students by the high
+// Reading a SIUE students file (db/033): counts of current SIUE students by the high
 // school they came from. Columns by position, like the activity template:
 //   1 School name, 2 City, 3 State, 4 Student count, 5 Student type (optional),
 //   6 CEEB code (optional, kept as typed, never used to match).

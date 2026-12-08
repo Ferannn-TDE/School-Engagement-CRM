@@ -11,7 +11,7 @@ import {
   studentsBySchool,
 } from '../../utils/siueStudents';
 
-// County pages: SIUE students from a county's schools (db/032), from each term's current
+// County pages: SIUE students from a county's schools (db/033), from each term's current
 // upload. Editors and admins only. Only schools on our list count, so a county's total
 // leaves out colleges and schools elsewhere. Counts under 5 read "fewer than 5".
 

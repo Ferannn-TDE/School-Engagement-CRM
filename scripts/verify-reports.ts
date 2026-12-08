@@ -452,7 +452,7 @@ check('the Score and Engagement explanations match the scoring code', () => {
   assert.match(COLUMN_HELP.engagement, /High: 60 to 100[\s\S]*Medium: 30 to 59[\s\S]*Low: 0 to 29/);
 });
 
-console.log('SIUE students (db/032), Fall 2026 current upload, Oct 27');
+console.log('SIUE students (db/033), Fall 2026 current upload, Oct 27');
 const students = toStudentData(loadFixtureRows());
 const siue = (region: '' | 'IL' | 'MO', freshTerm?: string) => {
   const scoped = scopeToRegion(data, region);

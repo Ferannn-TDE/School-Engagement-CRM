@@ -146,7 +146,7 @@ export function MeetingSummaryPage() {
           ) : <p className="text-sm text-neutral-500">No activity logged in this term.</p>}
         </Section>
 
-        {/* SIUE students by high school (db/032): editors and admins only */}
+        {/* SIUE students by high school (db/033): editors and admins only */}
         <MeetingStudentsBlock schools={state.schools} activities={state.activities} region={region} today={today} />
       </div>
 

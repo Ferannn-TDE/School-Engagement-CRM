@@ -47,7 +47,7 @@ import { writeErrorMessage } from '../../utils/writeErrors';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../common/tableColumns';
 
 // Import → SIUE students: counts of current SIUE students by the high school they came
-// from, for one term (db/032). An upload is the term's complete snapshot and replaces the
+// from, for one term (db/033). An upload is the term's complete snapshot and replaces the
 // term's current upload, which is kept as history. Matching reuses the activity import's
 // rules (utils/activityImportMatch.ts); rows that aren't one of our schools are kept by
 // name, so the saved total is the file's total. Counts only: a file with a student-level

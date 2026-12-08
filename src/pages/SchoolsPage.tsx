@@ -50,7 +50,7 @@ export function SchoolsPage() {
     return m;
   }, [state.activities]);
   const { canEdit } = useRole();
-  // SIUE students from each school, newest term with an upload (db/032): editors and admins only.
+  // SIUE students from each school, newest term with an upload (db/033): editors and admins only.
   const { visible: studentsVisible, data: studentData } = useSiueStudents();
   const studentTerm = studentsVisible ? latestStudentTerm(studentData) : null;
   const studentTotals = useMemo(() => studentsBySchool(studentData, studentTerm, state.schools), [studentData, studentTerm, state.schools]);

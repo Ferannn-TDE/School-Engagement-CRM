@@ -5,7 +5,7 @@ import { fetchSiueStudentData } from '../services/siueStudentsService';
 import type { SiueStudentData } from '../types/siueStudents';
 
 /**
- * SIUE student counts (db/032), loaded only for editors and admins. Viewers never ask:
+ * SIUE student counts (db/033), loaded only for editors and admins. Viewers never ask:
  * the database would return no rows anyway, and pages hide every SIUE students section
  * for them rather than show zeros. A failed load doesn't stop the rest of the app.
  */

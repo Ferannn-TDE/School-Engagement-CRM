@@ -268,7 +268,7 @@ export function SchoolDetailPage() {
         {/* Locked fields where the website now says something else (db/012) */}
         <WebsiteUpdates school={school} contacts={contacts} />
 
-        {/* SIUE students from this school, by term (db/032; editors and admins only) */}
+        {/* SIUE students from this school, by term (db/033; editors and admins only) */}
         <SchoolStudentsCard schoolId={school.id} />
 
         {/* Upcoming testing dates: busy dates, not outreach */}

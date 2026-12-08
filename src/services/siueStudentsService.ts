@@ -10,7 +10,7 @@ import type {
 } from '../types/siueStudents';
 import type { NewSiueStudentCount, NewSiueStudentOther } from '../utils/siueStudentsFile';
 
-// SIUE student counts (db/032). Editors and admins only: RLS returns no rows to anyone
+// SIUE student counts (db/033). Editors and admins only: RLS returns no rows to anyone
 // else, so the app doesn't ask unless the account can edit. Figures are read from the
 // three "current" views only, so uploads are never added together. Saving, archiving
 // and restoring go through the three functions, which run as the signed-in user.

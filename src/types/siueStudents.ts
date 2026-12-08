@@ -1,4 +1,4 @@
-// SIUE student counts by high school (db/032). Counts only, editors and admins only.
+// SIUE student counts by high school (db/033). Counts only, editors and admins only.
 // "Current" means the newest upload of a term that isn't archived; the figures always
 // come from current uploads, never from several uploads added together.
 

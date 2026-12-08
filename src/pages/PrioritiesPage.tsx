@@ -191,7 +191,7 @@ export function PrioritiesPage() {
   // Kept in the address so the view survives leaving the tab, a refresh and Back:
   // which list is open, and each list's page number.
   const [listRaw, setList] = useUrlState('list', 'recent');
-  // SIUE students (db/032): editors and admins only, once a term has been uploaded.
+  // SIUE students (db/033): editors and admins only, once a term has been uploaded.
   const { visible: studentsVisible, data: studentData } = useSiueStudents();
   const studentTerm = studentsVisible ? latestStudentTerm(studentData) : null;
   const keys: ListKey[] = ['recent', 'never', 'nocontact', 'counties', ...(studentTerm ? ['students' as const] : [])];

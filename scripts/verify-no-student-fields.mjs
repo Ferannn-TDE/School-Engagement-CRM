@@ -1,6 +1,6 @@
 /**
  * Fails if a student-level field (a student's name, ID, birth date or email) appears in
- * the SIUE students upload path. The upload is counts only (db/032): school, city,
+ * the SIUE students upload path. The upload is counts only (db/033): school, city,
  * state, count, student type and CEEB code. Nothing about a single student is ever
  * read, stored or sent.
  *
@@ -80,7 +80,7 @@ for (const name of readdirSync(join(root, 'db'))) {
   const rel = `db/${name}`;
   if (/siue_student/.test(readFileSync(join(root, rel), 'utf8'))) files.push(rel);
 }
-if (!files.includes('db/032_siue_student_counts.sql')) problems.push('db/032_siue_student_counts.sql was not found or not scanned');
+if (!files.includes('db/033_siue_student_counts.sql')) problems.push('db/033_siue_student_counts.sql was not found or not scanned');
 
 for (const rel of files) {
   const raw = readFileSync(join(root, rel), 'utf8');
@@ -101,7 +101,7 @@ if (existsSync(join(root, READER))) {
 }
 
 if (problems.length) {
-  console.error('verify:no-student-fields FAILED: the SIUE students upload is counts only (db/032).');
+  console.error('verify:no-student-fields FAILED: the SIUE students upload is counts only (db/033).');
   for (const p of problems) console.error('  ' + p);
   console.error('Never read, store or send a student\'s name, ID, birth date or email in this path.');
   process.exit(1);

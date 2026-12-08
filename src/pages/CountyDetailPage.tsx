@@ -327,7 +327,7 @@ export function CountyDetailPage() {
           />
         </div>
 
-        {/* SIUE students from this county's schools (db/032; editors and admins only) */}
+        {/* SIUE students from this county's schools (db/033; editors and admins only) */}
         <CountyStudentsCard schools={countySchools} title={title} />
 
         {/* ── Section 2: Schools table ─────────────────────────────────────────── */}

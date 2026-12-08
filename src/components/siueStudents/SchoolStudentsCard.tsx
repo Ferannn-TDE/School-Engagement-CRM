@@ -5,7 +5,7 @@ import { schoolStudentTerms, studentCountText, typeSplitText } from '../../utils
 
 /**
  * School page: how many current SIUE students came from this school, per term, from
- * each term's current upload (db/032). Editors and admins only: nothing is shown to
+ * each term's current upload (db/033). Editors and admins only: nothing is shown to
  * anyone else. Counts under 5 read "fewer than 5", and the split by type is shown only
  * when no part of it is under 5.
  */

@@ -1,4 +1,4 @@
-// SIUE student counts (db/032): display rules and term helpers shared by every page.
+// SIUE student counts (db/033): display rules and term helpers shared by every page.
 // Counts only. Every count shown or exported goes through studentCountText, so a
 // number under 5 never appears: it reads "fewer than 5".
 
@@ -53,7 +53,7 @@ export function defaultUploadTerm(today: string, terms: Term[] = SIUE_TERMS): st
 // ── Figures ────────────────────────────────────────────────────────────────────────
 // Pure functions of the loaded data, like utils/reports.ts, so scripts/verify-reports.ts
 // can check them on a fixture and db/checks/reports_checks.sql can give the same numbers.
-// They read only current uploads (the db/032 views), so uploads are never added together.
+// They read only current uploads (the db/033 views), so uploads are never added together.
 // Counts count only for schools on the list passed in: an archived school's students
 // drop out, as its activities do. "Visited" means any logged or imported activity ever,
 // up to today; it describes our outreach, never a cause of anyone's enrollment.

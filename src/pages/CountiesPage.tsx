@@ -154,7 +154,7 @@ export function CountiesPage() {
       );
   }, [regionSummary, regionEngagement]);
 
-  // Each county's schools, for its SIUE students line (db/032; editors and admins only).
+  // Each county's schools, for its SIUE students line (db/033; editors and admins only).
   const schoolsByCounty = useMemo(() => {
     const m = new Map<string, SchoolRecord[]>();
     for (const s of state.schools) {

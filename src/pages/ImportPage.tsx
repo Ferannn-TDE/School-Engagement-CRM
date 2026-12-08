@@ -185,7 +185,7 @@ export function ImportPage() {
   // Single-entity import state
   // Three tabs: "Schools & contacts" (with "What's in your file?": both, schools only or
   // contacts only, each with its own template and the same rules as before),
-  // "Activities" and "SIUE students" (db/032). Kept in the address (?tab=activities,
+  // "Activities" and "SIUE students" (db/033). Kept in the address (?tab=activities,
   // ?tab=students, ?file=schools) so links and Back work.
   const [tabRaw, setTabRaw] = useUrlState('tab', 'people');
   const [fileRaw, setFileRaw] = useUrlState('file', 'combined');
@@ -1098,7 +1098,7 @@ export function ImportPage() {
         {/* ── Activities from a list of schools (db/022) ─────────────────────── */}
         {activeTab === 'activities' && <ActivityImport />}
 
-        {/* ── SIUE student counts by high school (db/032) ─────────────────────── */}
+        {/* ── SIUE student counts by high school (db/033) ─────────────────────── */}
         {activeTab === 'students' && <SiueStudentImport />}
 
         {/* ── Single-entity Import Tabs ───────────────────────────────────── */}

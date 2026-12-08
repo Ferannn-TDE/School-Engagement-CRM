@@ -16,7 +16,7 @@ import {
 import { Figure, Note, ReportSection, Tile, Tiles } from '../reports/ReportParts';
 import type { ReportModel } from '../reports/ReportSections';
 
-// Reports: SIUE students by high school (db/032). Editors and admins only. Every count
+// Reports: SIUE students by high school (db/033). Editors and admins only. Every count
 // on screen and in every CSV goes through studentCountText ("fewer than 5" under 5).
 // The wording describes overlap only: schools we visited, never students we recruited.
 

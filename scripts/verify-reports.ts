@@ -37,7 +37,11 @@ import {
 } from '../src/utils/reports';
 import { scopeToRegion } from '../src/utils/region';
 import { activityCount, listBuilders, listToCsv, pctText } from '../src/utils/reportLists';
-import { loadFixtureRows, toAppData } from './reportsFixture';
+import { loadFixtureRows, toAppData, toStudentData } from './reportsFixture';
+import {
+  defaultUploadTerm, latestStudentTerm, schoolStudentTerms, sendsNeverReached, siueStudentSnapshot, sortableCount,
+  studentCountText, studentsBySchool, studentsText, termOrder, typeSplitText,
+} from '../src/utils/siueStudents';
 import { computeEngagementScore } from '../src/utils/engagementScore';
 import { COLUMN_HELP } from '../src/constants/columnHelp';
 import type { Program } from '../src/types';
@@ -446,6 +450,75 @@ check('the Score and Engagement explanations match the scoring code', () => {
   assert.equal(score(Array(3).fill(contact(true)), Array(3).fill(act(recent)), [], []).tier, 'high');
   assert.match(COLUMN_HELP.score, /up to 30[\s\S]*up to 30[\s\S]*up to 20[\s\S]*up to 20/);
   assert.match(COLUMN_HELP.engagement, /High: 60 to 100[\s\S]*Medium: 30 to 59[\s\S]*Low: 0 to 29/);
+});
+
+console.log('SIUE students (db/032), Fall 2026 current upload, Oct 27');
+const students = toStudentData(loadFixtureRows());
+const siue = (region: '' | 'IL' | 'MO', freshTerm?: string) => {
+  const scoped = scopeToRegion(data, region);
+  return siueStudentSnapshot({ schools: scoped.schools, activities: scoped.activities, students }, freshTerm ?? latestStudentTerm(students), TODAY, region === '');
+};
+check('only each term\'s current upload counts: the replaced and archived uploads never do', () => {
+  assert.equal(latestStudentTerm(students), 'Fall 2026');
+  assert.deepEqual(students.uploads.map((u) => [u.term, u.batchId.slice(-1)]).sort(), [['Fall 2026', '2'], ['Spring 2026', '3']]);
+  assert.ok(!students.counts.some((c) => c.studentCount === 50 || c.studentCount === 99 || c.studentCount === 40), 'b1, b4 and the archived row are left out');
+});
+check('every figure matches the hand count (All)', () => {
+  assert.deepEqual(siue(''), {
+    'students.terms': 2, 'students.trend.Spring 2026': 12, 'students.trend.Fall 2026': 47,
+    'students.in_list': 38, 'students.other': 9, 'students.total': 47, 'students.schools': 5,
+    'students.type.freshman': 31, 'students.type.transfer': 16,
+    'students.county.IL|Madison': 15, 'students.county.MO|St Louis': 8, 'students.county.MO|Greene': 6,
+    'students.county.IL|(no county)': 5, 'students.county.IL|Cook': 4,
+    'outreach.visited_sends': 4, 'outreach.visited_none': 2, 'outreach.never_sends': 1, 'outreach.neither': 0,
+    'outreach.freshmen.visited_sends': 3, 'outreach.freshmen.visited_none': 3, 'outreach.freshmen.never_sends': 1, 'outreach.freshmen.neither': 0,
+    'priorities.sends_never_reached': 1,
+  });
+});
+check('the four groups hold every school once', () => {
+  const s = siue('');
+  assert.equal(s['outreach.visited_sends'] + s['outreach.visited_none'] + s['outreach.never_sends'] + s['outreach.neither'], data.schools.length);
+});
+check('IL and MO: schools on their own list only, other institutions left out', () => {
+  const il = siue('IL');
+  const mo = siue('MO');
+  assert.deepEqual([il['students.total'], il['students.other'], il['students.trend.Fall 2026'], il['students.trend.Spring 2026']], [24, 0, 24, 10]);
+  assert.deepEqual([mo['students.total'], mo['students.trend.Spring 2026']], [14, 2]);
+  assert.equal(il['students.in_list'] + mo['students.in_list'], siue('')['students.in_list']);
+});
+check('an archived school\'s students never count', () => {
+  assert.ok(!studentsBySchool(students, 'Fall 2026', data.schools).has('sx'));
+});
+check('Spring 2026 on its own: the archived newer upload is ignored', () => {
+  const s = siue('', 'Spring 2026');
+  assert.deepEqual([s['students.total'], s['students.schools'], s['outreach.visited_sends']], [12, 2, 2]);
+});
+check('Priorities: sends students, never reached out (s4)', () => {
+  const list = sendsNeverReached(data.schools, data.activities, studentsBySchool(students, 'Fall 2026', data.schools), TODAY);
+  assert.deepEqual(list, [{ schoolId: 's4', students: 5 }]);
+});
+check('a school\'s terms, newest first', () => {
+  assert.deepEqual(schoolStudentTerms(students, 's1').map((t) => [t.term, t.students.total]), [['Fall 2026', 15], ['Spring 2026', 10]]);
+});
+check('counts under 5 read "fewer than 5", everywhere, and sort as one tie', () => {
+  assert.equal(studentCountText(4), 'fewer than 5');
+  assert.equal(studentCountText(1), 'fewer than 5');
+  assert.equal(studentCountText(5), '5');
+  assert.equal(studentCountText(1204), '1,204');
+  assert.equal(studentsText(3), 'fewer than 5 students');
+  assert.equal(sortableCount(1), sortableCount(4));
+  assert.ok(sortableCount(5) > sortableCount(4) && sortableCount(4) > sortableCount(0));
+});
+check('a type split shows only when every part is 5 or more', () => {
+  assert.equal(typeSplitText({ total: 15, byType: { freshman: 12, transfer: 3 } }), null, '12 + 3 would give away the 3');
+  assert.equal(typeSplitText({ total: 18, byType: { freshman: 12, transfer: 6 } }), '12 freshmen · 6 transfers');
+  assert.equal(typeSplitText({ total: 9, byType: { unspecified: 9 } }), null);
+});
+check('terms sort by year then Spring, Summer, Fall; the upload form starts on the current term', () => {
+  assert.ok(termOrder('Spring 2027') > termOrder('Fall 2026') && termOrder('Fall 2026') > termOrder('Summer 2026'));
+  assert.equal(defaultUploadTerm('2026-10-27'), 'Fall 2026');
+  assert.equal(defaultUploadTerm('2026-12-25'), 'Fall 2026');
+  assert.equal(defaultUploadTerm('2027-01-20'), 'Spring 2027');
 });
 
 console.log(`\n${passed} passed, ${failures.length} failed`);

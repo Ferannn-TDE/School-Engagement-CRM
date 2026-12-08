@@ -54,7 +54,7 @@ export function SchoolStudentsCard({ schoolId }: { schoolId: string }) {
             </tbody>
           </table>
           <p className="mt-2 text-xs text-neutral-500">
-            “Not shown”: the file had no student type, or a type had fewer than 5 students. Counts under 5 read “fewer than 5”.
+            “Not shown”: the file had no student type, all the students were one type, or a type had fewer than 5 students. Counts under 5 read “fewer than 5”.
           </p>
         </div>
       )}

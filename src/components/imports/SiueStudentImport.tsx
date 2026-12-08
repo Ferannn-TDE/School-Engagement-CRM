@@ -550,7 +550,7 @@ export function SiueStudentImport() {
             rows.length === 0 ? null : (
               <section key={outcome} id={`ss-${outcome}`} className="mb-6" aria-label={GROUP_LABELS[outcome]}>
                 <h3 className="text-sm font-semibold text-neutral-800 mb-1">
-                  {GROUP_LABELS[outcome]} <span className="font-normal text-neutral-500">({rows.length} rows)</span>
+                  {GROUP_LABELS[outcome]} <span className="font-normal text-neutral-500">({rows.length} {rows.length === 1 ? 'row' : 'rows'})</span>
                 </h3>
                 <p className="text-xs text-neutral-500 mb-2">{GROUP_HELP[outcome]}</p>
                 <div className="overflow-x-auto">

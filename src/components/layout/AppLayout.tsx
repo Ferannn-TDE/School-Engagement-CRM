@@ -11,6 +11,7 @@ import { navGroups } from './navigation';
 import { tablesForPath } from './pageTables';
 import { ReportProblemButton } from './ReportProblemButton';
 import { RoleProvider } from '../../context/RoleContext';
+import { SiueStudentsProvider } from '../../context/SiueStudentsContext';
 
 const SIDEBAR_PATHS = navGroups.flatMap((g) => g.items.map((i) => i.to));
 
@@ -37,6 +38,7 @@ export function AppLayout() {
 
   return (
     <RoleProvider>
+    <SiueStudentsProvider>
     <LayoutProvider>
       <div className="min-h-screen bg-neutral-50">
         <a href="#main-content" className="skip-nav">
@@ -72,6 +74,7 @@ export function AppLayout() {
         <ReportProblemButton />
       </div>
     </LayoutProvider>
+    </SiueStudentsProvider>
     </RoleProvider>
   );
 }

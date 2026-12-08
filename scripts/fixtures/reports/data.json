@@ -1,5 +1,5 @@
 {
-  "_about": "Made-up rows in the live tables' shape for the Reports checks. Each row's note says which case it covers. Used by verify-reports.ts (TypeScript, expected values by hand) and verify-reports-sql.ts (the same rows in a throwaway Postgres, run through db/checks/reports_checks.sql).",
+  "_about": "Made-up rows in the live tables' shape for the Reports checks. Each row's note says which case it covers. Used by verify-reports.ts (TypeScript, expected values by hand) and verify-reports-sql.ts (the same rows in a throwaway Postgres, run through db/checks/reports_checks.sql). SIUE students (db/033): Fall 2026 has a replaced upload (b1) and the current one (b2, with an archived row and a count for the archived school sx); Spring 2026's newer upload (b4) is archived, so b3 is current.",
   "schools": [
     { "facility_key": "s1", "name": "Alpha High School", "state_code": "IL", "county_name": "Madison", "archived": false, "source_status": null, "note": "two active contacts, three activities" },
     { "facility_key": "s2", "name": "Bravo High School", "state_code": "IL", "county_name": "Madison", "archived": false, "source_status": null, "note": "contact found through staff.school_worked_at; a future-dated activity" },
@@ -58,5 +58,31 @@
     { "school_id": "sx", "staff_id": 6, "archived": false },
     { "school_id": "s6", "staff_id": 7, "archived": false },
     { "school_id": "s7", "staff_id": 8, "archived": true }
+  ],
+  "siue_student_batches": [
+    { "batch_id": "00000000-0000-4000-8000-000000000001", "term": "Fall 2026", "created_at": "2026-09-30T15:00:00Z", "archived": false, "note": "replaced by b2: its counts never show" },
+    { "batch_id": "00000000-0000-4000-8000-000000000002", "term": "Fall 2026", "created_at": "2026-10-20T15:00:00Z", "archived": false, "note": "Fall 2026's current upload" },
+    { "batch_id": "00000000-0000-4000-8000-000000000003", "term": "Spring 2026", "created_at": "2026-02-01T15:00:00Z", "archived": false, "note": "Spring 2026's current upload (b4 is newer but archived)" },
+    { "batch_id": "00000000-0000-4000-8000-000000000004", "term": "Spring 2026", "created_at": "2026-03-01T15:00:00Z", "archived": true, "note": "archived: Spring 2026 falls back to b3" }
+  ],
+  "siue_student_counts": [
+    { "batch_id": "00000000-0000-4000-8000-000000000001", "school_id": "s1", "student_type": "freshman", "student_count": 50, "archived": false },
+    { "batch_id": "00000000-0000-4000-8000-000000000001", "school_id": "s2", "student_type": "freshman", "student_count": 20, "archived": false },
+    { "batch_id": "00000000-0000-4000-8000-000000000002", "school_id": "s1", "student_type": "freshman", "student_count": 12, "archived": false },
+    { "batch_id": "00000000-0000-4000-8000-000000000002", "school_id": "s1", "student_type": "transfer", "student_count": 3, "archived": false },
+    { "batch_id": "00000000-0000-4000-8000-000000000002", "school_id": "s3", "student_type": "freshman", "student_count": 4, "archived": false, "note": "under 5: shown as fewer than 5" },
+    { "batch_id": "00000000-0000-4000-8000-000000000002", "school_id": "s4", "student_type": "freshman", "student_count": 5, "archived": false, "note": "s4 has no live activity: never visited, sends students" },
+    { "batch_id": "00000000-0000-4000-8000-000000000002", "school_id": "s5", "student_type": "freshman", "student_count": 8, "archived": false },
+    { "batch_id": "00000000-0000-4000-8000-000000000002", "school_id": "s7", "student_type": "transfer", "student_count": 6, "archived": false, "note": "transfers only: drops out with Freshmen only" },
+    { "batch_id": "00000000-0000-4000-8000-000000000002", "school_id": "sx", "student_type": "freshman", "student_count": 9, "archived": false, "note": "archived school: never counted" },
+    { "batch_id": "00000000-0000-4000-8000-000000000002", "school_id": "s2", "student_type": "freshman", "student_count": 40, "archived": true, "note": "archived row inside the current upload" },
+    { "batch_id": "00000000-0000-4000-8000-000000000003", "school_id": "s1", "student_type": "freshman", "student_count": 10, "archived": false },
+    { "batch_id": "00000000-0000-4000-8000-000000000003", "school_id": "s6", "student_type": "freshman", "student_count": 2, "archived": false },
+    { "batch_id": "00000000-0000-4000-8000-000000000004", "school_id": "s1", "student_type": "freshman", "student_count": 99, "archived": false }
+  ],
+  "siue_student_other_sources": [
+    { "batch_id": "00000000-0000-4000-8000-000000000001", "name_as_typed": "Old College", "city_as_typed": "", "state_as_typed": "IL", "kind": "college", "student_type": "transfer", "student_count": 30, "archived": false },
+    { "batch_id": "00000000-0000-4000-8000-000000000002", "name_as_typed": "Lewis and Clark Community College", "city_as_typed": "", "state_as_typed": "IL", "kind": "college", "student_type": "transfer", "student_count": 7, "archived": false },
+    { "batch_id": "00000000-0000-4000-8000-000000000002", "name_as_typed": "Homeschool", "city_as_typed": "", "state_as_typed": "", "kind": "placeholder", "student_type": "freshman", "student_count": 2, "archived": false }
   ]
 }

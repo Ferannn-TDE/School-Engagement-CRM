@@ -100,7 +100,7 @@ interface Preview {
 
 const placeLabel = (s: { city: string; state: string }) => [s.city, s.state].filter(Boolean).join(', ');
 
-function SchoolSearch({ schools, preferState, onPick }: { schools: MatchSchool[]; preferState: string; onPick: (s: MatchSchool) => void }) {
+export function SchoolSearch({ schools, preferState, onPick }: { schools: MatchSchool[]; preferState: string; onPick: (s: MatchSchool) => void }) {
   const [query, setQuery] = useState('');
   const results = useMemo(() => searchSchools(query, schools, preferState), [query, schools, preferState]);
   return (

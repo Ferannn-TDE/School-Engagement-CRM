@@ -11,6 +11,7 @@ import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { Modal } from '../components/common/Modal';
 import { EventDetails } from '../components/events/EventDetails';
 import { fetchImportBatch } from '../services/importBatchesService';
+import { CountyStudentsCard } from '../components/siueStudents/CountyStudents';
 import { useAppContext } from '../context/useAppContext';
 import { ProgramCategory, ProgramCategoryLabels } from '../types';
 import type { ActivityRecord, Contact, Event, Program } from '../types';
@@ -325,6 +326,9 @@ export function CountyDetailPage() {
             icon={<BookOpen size={20} />}
           />
         </div>
+
+        {/* SIUE students from this county's schools (db/033; editors and admins only) */}
+        <CountyStudentsCard schools={countySchools} title={title} />
 
         {/* ── Section 2: Schools table ─────────────────────────────────────────── */}
         <Card padding={false}>

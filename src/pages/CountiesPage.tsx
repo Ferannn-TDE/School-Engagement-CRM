@@ -26,6 +26,8 @@ import { useAppContext } from '../context/useAppContext';
 import { useRegionScope } from '../context/RegionScopeContext';
 import { schoolsWithAttendance } from '../utils/events';
 import { todayDay } from '../utils/activityDates';
+import { CountyStudentsLine } from '../components/siueStudents/CountyStudents';
+import type { School as SchoolRecord } from '../types';
 
 /** Collapsible wrapper for the county-level charts below the directory. */
 function AnalysisSection({
@@ -152,6 +154,17 @@ export function CountiesPage() {
       );
   }, [regionSummary, regionEngagement]);
 
+  // Each county's schools, for its SIUE students line (db/033; editors and admins only).
+  const schoolsByCounty = useMemo(() => {
+    const m = new Map<string, SchoolRecord[]>();
+    for (const s of state.schools) {
+      if (!s.county.trim()) continue;
+      const key = countyKey(s.county, s.state);
+      m.set(key, [...(m.get(key) ?? []), s]);
+    }
+    return m;
+  }, [state.schools]);
+
   // The state-run schools group is shown with the counties but isn't one.
   const realCountyCount = counties.filter((c) => !isStateRunGroup(c.countyName)).length;
 
@@ -250,6 +263,8 @@ export function CountiesPage() {
                       />
                     </div>
                   </div>
+
+                  <CountyStudentsLine schools={schoolsByCounty.get(countyKey(county.countyName, county.state)) ?? []} />
 
                   {/* Verified split */}
                   <div className="flex items-center gap-3 mb-4 text-xs text-neutral-500">

@@ -183,20 +183,23 @@ them needs a database or any secret.
 |---|---|
 | `npm run verify:import` | Reading uploaded spreadsheets: sheet and column detection, empty and wrong files |
 | `npm run verify:activity-import` | Matching an attendance list's school names to schools, against a made-up fixture |
+| `npm run verify:students` | Reading an SIUE students file: refused student-level headers, counts, types, repeated rows, and totals that equal the file's |
 | `npm run verify:reports` | Every Reports figure against values worked out by hand |
 | `npm run verify:errors` | Every failed save explains why in plain words |
 | `npm run verify:forms` | The shared form rules (required, email, phone, zip, numbers, dates) and table widths |
 | `npm run verify:event-schools` | An event's schools are counted one way everywhere (host plus participants, once each) |
 | `npm run verify:no-deletes` | No code under `src/` deletes from the database |
 | `npm run verify:no-names` | Visitors' names can't reach lists, exports or Reports |
+| `npm run verify:no-student-fields` | No student name, ID, birth date or email appears in the SIUE students code or migrations |
 | `npm run verify:reports-sql` | The SQL in `db/checks/reports_checks.sql` gives the same figures as the app. Not in CI: it needs a throwaway Postgres, set in `REPORTS_TEST_DATABASE_URL` |
 
 Run all the CI checks locally before opening a pull request:
 
 ```bash
 npm run lint && npm run build && npm run verify:import && npm run verify:activity-import \
-  && npm run verify:reports && npm run verify:errors && npm run verify:forms \
-  && npm run verify:event-schools && npm run verify:no-deletes && npm run verify:no-names
+  && npm run verify:students && npm run verify:reports && npm run verify:errors && npm run verify:forms \
+  && npm run verify:event-schools && npm run verify:no-deletes && npm run verify:no-names \
+  && npm run verify:no-student-fields
 ```
 
 ## Open items and proposals
@@ -227,9 +230,33 @@ This part is for the people who use the app day to day.
 the batch and click **Archive this batch**. Its activities leave the school pages and
 Reports at once. Nothing is deleted: **Restore** on the same batch brings it back.
 
+**Uploading SIUE student counts (Import data → SIUE students)**
+
+Editors and admins upload, about once a term, how many current SIUE students came from
+each high school. Viewers never see these counts anywhere in the app.
+
+- **An upload is a complete term.** This upload should include all students for the term;
+  it replaces the term's current upload. The earlier upload is kept as history (Recent
+  uploads, "Replaced") and is never added in. Upload as often as you need: the newest one
+  counts.
+- **The file**: download the template from the tab. Columns: School name, City, State,
+  Student count, and optionally Student type (Freshman, Transfer or Other) and CEEB code.
+  Choose the term in the app. Counts are whole numbers of at least 1; rows with 0 are
+  skipped, and any other bad count stops the upload until the file is fixed.
+- **Counts only.** Never add a column for a student's name, ID, birth date or email: the
+  app refuses a file with one (for example "Student Name" or "Banner ID") before reading it.
+- **Matching** works as in the Activities tab: Matched rows are ticked, Suggested rows are
+  never picked for you. Colleges, schools outside our list and entries like "Homeschool"
+  are kept by name with their count, so the term's total always equals the file's.
+- **Wrong upload?** Archive it under Recent uploads: the term goes back to its previous
+  upload. Restore brings it back. Nothing is ever deleted.
+- **Small numbers**: anywhere a count is shown or exported, a number under 5 reads
+  "fewer than 5".
+
 **Restoring something archived:** Settings → **Archived** lists archived schools,
 contacts, events, programs and logged contacts, each with a Restore button. Archived
-import batches are restored from Recent imports, as above.
+import batches and SIUE student uploads are restored from their Recent imports and
+Recent uploads, as above.
 
 **Reporting a problem:** click **Report a problem** at the bottom right of any page,
 say what happened, and send. It records the page and your browser for us. Admins

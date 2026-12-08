@@ -33,6 +33,7 @@ import { districtProblem, matchDistrict } from '../utils/districts';
 import { fetchArchivedLookup, restoreItem } from '../services/archiveService';
 import { ArchivedMatchesPanel } from '../components/imports/ArchivedMatchesPanel';
 import { ActivityImport } from '../components/imports/ActivityImport';
+import { SiueStudentImport } from '../components/imports/SiueStudentImport';
 import {
   findArchivedMatches,
   isRowSkipped,
@@ -49,7 +50,7 @@ const SCHOOL_PREVIEW: ColumnSpec[] = ['primary', 'text', 'text', { kind: 'text',
 /** Name, Email, Role, School. */
 const CONTACT_PREVIEW: ColumnSpec[] = ['primary', { kind: 'text', width: '15rem' }, { kind: 'text', width: '9rem' }, { kind: 'text', width: '14rem' }];
 
-type ImportTab = 'contacts' | 'schools' | 'combined' | 'activities';
+type ImportTab = 'contacts' | 'schools' | 'combined' | 'activities' | 'students';
 
 /** Persistent, dismissible explanation of why an upload didn't work.
  *  Deliberately not a toast — toasts disappear after 3s and this is the only
@@ -182,14 +183,15 @@ export function ImportPage() {
   };
 
   // Single-entity import state
-  // Two tabs: "Schools & contacts" (with "What's in your file?": both, schools only or
-  // contacts only, each with its own template and the same rules as before) and
-  // "Activities". Kept in the address (?tab=activities, ?file=schools) so links and Back work.
+  // Three tabs: "Schools & contacts" (with "What's in your file?": both, schools only or
+  // contacts only, each with its own template and the same rules as before),
+  // "Activities" and "SIUE students" (db/033). Kept in the address (?tab=activities,
+  // ?tab=students, ?file=schools) so links and Back work.
   const [tabRaw, setTabRaw] = useUrlState('tab', 'people');
   const [fileRaw, setFileRaw] = useUrlState('file', 'combined');
   const fileKind: 'combined' | 'schools' | 'contacts' =
     fileRaw === 'schools' || fileRaw === 'contacts' ? fileRaw : 'combined';
-  const activeTab: ImportTab = tabRaw === 'activities' ? 'activities' : fileKind;
+  const activeTab: ImportTab = tabRaw === 'activities' || tabRaw === 'students' ? tabRaw : fileKind;
   const [parsedData, setParsedData] = useState<ParsedRow[]>([]);
   const [headers, setHeaders] = useState<string[]>([]);
   const [columnMapping, setColumnMapping] = useState<Record<string, string>>({});
@@ -762,12 +764,13 @@ export function ImportPage() {
       />
       <div className="p-4 sm:p-6 lg:p-8 space-y-6">
         {/* Tabs */}
-        <div className="flex border-b border-neutral-200" role="tablist">
+        <div className="flex overflow-x-auto border-b border-neutral-200" role="tablist">
           {([
             { key: 'people', label: 'Schools & contacts' },
             { key: 'activities', label: 'Activities' },
+            { key: 'students', label: 'SIUE students' },
           ] as const).map(({ key, label }) => {
-            const selected = (key === 'activities') === (activeTab === 'activities');
+            const selected = key === 'people' ? activeTab !== 'activities' && activeTab !== 'students' : key === activeTab;
             return (
               <button
                 key={key}
@@ -778,7 +781,7 @@ export function ImportPage() {
                   reset();
                   resetCombined();
                 }}
-                className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+                className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
                   selected ? 'border-siue-red text-siue-red' : 'border-transparent text-neutral-500 hover:text-neutral-700'
                 }`}
               >
@@ -788,7 +791,7 @@ export function ImportPage() {
           })}
         </div>
 
-        {activeTab !== 'activities' && (
+        {activeTab !== 'activities' && activeTab !== 'students' && (
           <fieldset className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <legend className="sr-only">What's in your file?</legend>
             <span className="text-sm font-medium text-neutral-700" aria-hidden="true">What's in your file?</span>
@@ -1094,6 +1097,9 @@ export function ImportPage() {
 
         {/* ── Activities from a list of schools (db/022) ─────────────────────── */}
         {activeTab === 'activities' && <ActivityImport />}
+
+        {/* ── SIUE student counts by high school (db/033) ─────────────────────── */}
+        {activeTab === 'students' && <SiueStudentImport />}
 
         {/* ── Single-entity Import Tabs ───────────────────────────────────── */}
         {(activeTab === 'contacts' || activeTab === 'schools') && (

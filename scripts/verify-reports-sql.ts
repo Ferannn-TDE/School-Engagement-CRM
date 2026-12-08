@@ -17,7 +17,8 @@ import { join } from 'node:path';
 
 import { reportSnapshot, type DayRange } from '../src/utils/reports';
 import { scopeToRegion, type Region } from '../src/utils/region';
-import { loadFixtureRows, toAppData, type FixtureRows } from './reportsFixture';
+import { latestStudentTerm, siueStudentSnapshot } from '../src/utils/siueStudents';
+import { loadFixtureRows, toAppData, toStudentData, type FixtureRows } from './reportsFixture';
 
 const url = process.env.REPORTS_TEST_DATABASE_URL;
 if (!url) {
@@ -42,6 +43,12 @@ function insert(table: string, rows: object[], columns: string[]): string {
   return `insert into ${table} (${columns.join(', ')}) values\n  ${values};\n`;
 }
 
+// The SIUE students views exactly as db/033 defines them (current upload per term), so
+// the check reads the real definitions, not a copy.
+const MIGRATION_SIUE = readFileSync(join(process.cwd(), 'db', '033_siue_student_counts.sql'), 'utf8');
+const SIUE_VIEWS = (MIGRATION_SIUE.match(/create view public\.siue_student_current[\s\S]*?;/g) ?? []).map((v) => v.replace(/public\./g, ''));
+assert.equal(SIUE_VIEWS.length, 3, 'db/033 defines the three siue_student_current views');
+
 function setup(rows: FixtureRows): string {
   // The live tables' columns that the check reads, with their types.
   return `
@@ -57,11 +64,21 @@ create table events (event_id integer primary key, fair_name text, date date, ti
 create table staff (staff_id integer primary key, school_worked_at text, is_active boolean,
   archived boolean not null default false, last_verified_at timestamptz, updated_at timestamptz, last_scraped_at timestamptz);
 create table contacts (school_id text, staff_id integer, archived boolean not null default false);
+create table siue_student_batches (batch_id uuid primary key, term text not null, file_name text, row_count integer,
+  created_at timestamptz not null, created_by text, archived boolean not null default false);
+create table siue_student_counts (batch_id uuid, school_id text, student_type text, student_count integer,
+  archived boolean not null default false);
+create table siue_student_other_sources (batch_id uuid, name_as_typed text, city_as_typed text, state_as_typed text,
+  kind text, student_type text, student_count integer, archived boolean not null default false);
+${SIUE_VIEWS.join('\n')}
 ${insert('schools', rows.schools, ['facility_key', 'name', 'state_code', 'county_name', 'archived', 'source_status'])}
 ${insert('activities', rows.activities, ['activity_id', 'event_id', 'school_id', 'activity_type', 'date', 'archived', 'import_batch_id', 'attendee_count'])}
 ${insert('events', rows.events, ['event_id', 'fair_name', 'date', 'time', 'schools_involved', 'location', 'category', 'archived'])}
 ${insert('staff', rows.staff, ['staff_id', 'school_worked_at', 'is_active', 'archived', 'last_verified_at', 'updated_at', 'last_scraped_at'])}
 ${insert('contacts', rows.contacts, ['school_id', 'staff_id', 'archived'])}
+${insert('siue_student_batches', rows.siue_student_batches, ['batch_id', 'term', 'created_at', 'archived'])}
+${insert('siue_student_counts', rows.siue_student_counts, ['batch_id', 'school_id', 'student_type', 'student_count', 'archived'])}
+${insert('siue_student_other_sources', rows.siue_student_other_sources, ['batch_id', 'name_as_typed', 'city_as_typed', 'state_as_typed', 'kind', 'student_type', 'student_count', 'archived'])}
 `;
 }
 
@@ -89,11 +106,16 @@ const CASES: { name: string; range: DayRange; today: string; region: Region }[] 
 ];
 
 const rows = loadFixtureRows();
+const students = toStudentData(rows);
 let failed = 0;
 try {
   psql(setup(rows));
   for (const c of CASES) {
-    const ts = reportSnapshot(scopeToRegion(toAppData(rows, c.today), c.region), c.range, c.today);
+    const scoped = scopeToRegion(toAppData(rows, c.today), c.region);
+    const ts = {
+      ...reportSnapshot(scoped, c.range, c.today),
+      ...siueStudentSnapshot({ schools: scoped.schools, activities: scoped.activities, students }, latestStudentTerm(students), c.today, c.region === ''),
+    };
     const sql = runCheck(c.range, c.today, c.region);
     const keys = [...new Set([...Object.keys(ts), ...Object.keys(sql)])].sort();
     const diffs = keys.filter((k) => ts[k] !== sql[k]).map((k) => `${k}: page ${ts[k] ?? '(missing)'}, SQL ${sql[k] ?? '(missing)'}`);

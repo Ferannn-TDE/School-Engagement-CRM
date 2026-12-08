@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import type { ActivityRecord, Contact, Event, School } from '../src/types';
 import { ContactRole, EventType } from '../src/types';
 import type { ReportInput } from '../src/utils/reports';
+import type { SiueStudentData, SiueStudentType, OtherKind } from '../src/types/siueStudents';
 
 export interface FixtureRows {
   schools: { facility_key: string; name: string; state_code: string | null; county_name: string | null; archived: boolean; source_status: School['sourceStatus'] | null }[];
@@ -19,6 +20,10 @@ export interface FixtureRows {
   events: { event_id: number; fair_name: string | null; date: string | null; time: string | null; schools_involved: string | null; location: string | null; category: string | null; archived: boolean }[];
   staff: { staff_id: number; school_worked_at: string | null; is_active: boolean | null; archived: boolean; last_verified_at: string | null; updated_at?: string | null; last_scraped_at: string | null }[];
   contacts: { school_id: string; staff_id: number; archived: boolean }[];
+  /** db/033 */
+  siue_student_batches: { batch_id: string; term: string; created_at: string; archived: boolean }[];
+  siue_student_counts: { batch_id: string; school_id: string; student_type: SiueStudentType; student_count: number; archived: boolean }[];
+  siue_student_other_sources: { batch_id: string; name_as_typed: string; city_as_typed: string; state_as_typed: string; kind: OtherKind; student_type: SiueStudentType; student_count: number; archived: boolean }[];
 }
 
 export function loadFixtureRows(): FixtureRows {
@@ -65,4 +70,28 @@ export function toAppData(rows: FixtureRows, today: string): ReportInput & { pro
   })).filter((c) => !archivedSchools.has(c.schoolId));
 
   return { schools, contacts, events, activities, programs: [] };
+}
+
+/**
+ * What the db/033 views return for the fixture: each term's newest upload that isn't
+ * archived (ties by id, newest first), and its rows that aren't archived.
+ */
+export function toStudentData(rows: FixtureRows): SiueStudentData {
+  const current = new Map<string, FixtureRows['siue_student_batches'][number]>();
+  for (const b of rows.siue_student_batches) {
+    if (b.archived) continue;
+    const seen = current.get(b.term);
+    if (!seen || b.created_at > seen.created_at || (b.created_at === seen.created_at && b.batch_id > seen.batch_id)) current.set(b.term, b);
+  }
+  const termOf = new Map([...current.values()].map((b) => [b.batch_id, b.term]));
+  return {
+    uploads: [...current.values()].map((b) => ({ term: b.term, batchId: b.batch_id, fileName: '', createdAt: b.created_at })),
+    counts: rows.siue_student_counts.filter((c) => !c.archived && termOf.has(c.batch_id)).map((c) => ({
+      term: termOf.get(c.batch_id)!, batchId: c.batch_id, schoolId: c.school_id, studentType: c.student_type, studentCount: c.student_count,
+    })),
+    other: rows.siue_student_other_sources.filter((o) => !o.archived && termOf.has(o.batch_id)).map((o) => ({
+      term: termOf.get(o.batch_id)!, batchId: o.batch_id, nameAsTyped: o.name_as_typed, cityAsTyped: o.city_as_typed,
+      stateAsTyped: o.state_as_typed, kind: o.kind, studentType: o.student_type, studentCount: o.student_count,
+    })),
+  };
 }

@@ -14,6 +14,12 @@
 -- attendance (activities with an import batch and this event); an event with no known school is placed in a
 -- state by its location (as utils/region.ts does). The thresholds are the ones in
 -- src/constants/reportSettings.ts: keep the two in step.
+--
+-- SIUE students (db/033; keys match siueStudentSnapshot() in src/utils/siueStudents.ts):
+-- read from the current-upload views, for the newest term with an upload (the page's
+-- default). Counts count only for listed schools; colleges and schools not on our list
+-- only under All. Visited = any activity on the school up to today, ever. These are raw
+-- numbers for checking: the app shows any count under 5 as "fewer than 5".
 with
 params as (
   select date '2026-08-24' as range_start, date '2026-10-27' as range_end,  -- PARAMS
@@ -87,6 +93,25 @@ fu as (
          x.day + p.follow_up_days >= p.today as window_open
   from (select distinct event_id, day, school_id from att) x, params p
 ),
+siue_term as (
+  select term, substring(term from '[0-9]{4}')::int * 10
+               + case split_part(term, ' ', 1) when 'Spring' then 1 when 'Summer' then 2 else 3 end as ord
+  from siue_student_current_batches
+),
+siue_now as (select term from siue_term order by ord desc limit 1),
+stu_all as (select c.term, c.school_id, c.student_type, c.student_count from siue_student_current c join sch on sch.id = c.school_id),
+stu as (select stu_all.* from stu_all join siue_now using (term)),
+stu_school as (select school_id, sum(student_count) as n from stu group by school_id),
+stu_fresh as (select school_id from stu where student_type = 'freshman' group by school_id),
+oth_all as (select o.term, o.student_type, o.student_count from siue_student_current_other o, params p where p.region = ''),
+oth as (select oth_all.* from oth_all join siue_now using (term)),
+visited as (select distinct school_id from act),
+groups as (
+  select sch.id, sch.id in (select school_id from visited) as visited,
+         sch.id in (select school_id from stu_school) as sends,
+         sch.id in (select school_id from stu_fresh) as sends_fresh
+  from sch
+),
 figures(k, v) as (
             select 'schools.total', count(*) from sch
   union all select 'reach.engaged', count(distinct school_id) from act_in
@@ -148,5 +173,29 @@ figures(k, v) as (
   union all select 'health.site.' || st.status, count(sch.id)
             from (values ('working'), ('broken'), ('not_found'), ('unchecked')) st(status)
             left join sch on coalesce(sch.source_status, 'unchecked') = st.status group by st.status
+  union all select 'students.terms', count(*) from siue_term
+  union all select 'students.trend.' || t.term,
+                   coalesce((select sum(student_count) from stu_all where term = t.term), 0)
+                   + coalesce((select sum(student_count) from oth_all where term = t.term), 0)
+            from siue_term t
+  union all select 'students.in_list', coalesce(sum(student_count), 0) from stu having exists (select 1 from siue_now)
+  union all select 'students.other', coalesce(sum(student_count), 0) from oth having exists (select 1 from siue_now)
+  union all select 'students.total', coalesce((select sum(student_count) from stu), 0)
+                   + coalesce((select sum(student_count) from oth), 0) from siue_now
+  union all select 'students.schools', count(*) from stu_school having exists (select 1 from siue_now)
+  union all select 'students.type.' || student_type, sum(student_count)
+            from (select student_type, student_count from stu union all select student_type, student_count from oth) x
+            group by student_type
+  union all select 'students.county.' || sch.state || '|' || sch.county, sum(ss.n)
+            from stu_school ss join sch on sch.id = ss.school_id group by sch.state, sch.county
+  union all select 'outreach.visited_sends', count(*) filter (where visited and sends) from groups having exists (select 1 from siue_now)
+  union all select 'outreach.visited_none', count(*) filter (where visited and not sends) from groups having exists (select 1 from siue_now)
+  union all select 'outreach.never_sends', count(*) filter (where not visited and sends) from groups having exists (select 1 from siue_now)
+  union all select 'outreach.neither', count(*) filter (where not visited and not sends) from groups having exists (select 1 from siue_now)
+  union all select 'outreach.freshmen.visited_sends', count(*) filter (where visited and sends_fresh) from groups having exists (select 1 from siue_now)
+  union all select 'outreach.freshmen.visited_none', count(*) filter (where visited and not sends_fresh) from groups having exists (select 1 from siue_now)
+  union all select 'outreach.freshmen.never_sends', count(*) filter (where not visited and sends_fresh) from groups having exists (select 1 from siue_now)
+  union all select 'outreach.freshmen.neither', count(*) filter (where not visited and not sends_fresh) from groups having exists (select 1 from siue_now)
+  union all select 'priorities.sends_never_reached', count(*) filter (where not visited and sends) from groups having exists (select 1 from siue_now)
 )
 select jsonb_pretty(jsonb_object_agg(k, v)) as report_figures from figures;

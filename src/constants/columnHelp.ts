@@ -22,6 +22,8 @@ export const COLUMN_HELP = {
   schoolActivity:
     'How many visits, calls, emails and events are logged for this school, and the date of the most recent one. Activities dated in the future count once their day comes.',
   schoolContacts: 'Active contact people at this school. Point at the number to see everyone on file, inactive people included. A school with no active contact counts as “no contact” on every page.',
+  siueStudents:
+    'Current SIUE students who came from this school, from the newest term with an upload (Import → SIUE students). Counts under 5 read “fewer than 5” and sort together. Editors and admins only.',
   activeContacts: 'Active contact people on file at this school.',
   lastContact:
     'The date of the most recent visit, call, email or event logged for this school. “Never” means nothing has been logged yet.',

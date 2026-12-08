@@ -38,6 +38,7 @@ import toast from 'react-hot-toast';
 import { useRole } from '../context/useRole';
 import { RowMenu } from '../components/common/RowActions';
 import { useContactActions } from '../components/contacts/useContactActions';
+import { SchoolStudentsCard } from '../components/siueStudents/SchoolStudentsCard';
 
 export function SchoolDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -266,6 +267,9 @@ export function SchoolDetailPage() {
 
         {/* Locked fields where the website now says something else (db/012) */}
         <WebsiteUpdates school={school} contacts={contacts} />
+
+        {/* SIUE students from this school, by term (db/032; editors and admins only) */}
+        <SchoolStudentsCard schoolId={school.id} />
 
         {/* Upcoming testing dates: busy dates, not outreach */}
         {busyDates.length > 0 && (

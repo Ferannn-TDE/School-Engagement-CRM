@@ -54,3 +54,5 @@ jobs:
         run: npm run verify:no-deletes
       - name: Visitors' names stay out of lists, exports and Reports
         run: npm run verify:no-names
+      - name: SIUE student counts stay counts only
+        run: npm run verify:no-student-fields

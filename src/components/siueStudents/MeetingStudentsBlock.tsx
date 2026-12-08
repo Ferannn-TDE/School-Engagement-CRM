@@ -3,7 +3,8 @@ import { useSiueStudents } from '../../context/useSiueStudents';
 import { useUrlState } from '../../hooks/useUrlState';
 import { fmt } from '../../utils/reportLists';
 import type { ActivityRecord, School } from '../../types';
-import type { Day } from '../../utils/reports';
+import { IN_APP_LOGGING_START } from '../../constants/reportSettings';
+import { formatDay, type Day } from '../../utils/reports';
 import {
   byStudentsThenName, otherInstitutions, outreachGroups, studentCountText, studentTerms, studentsBySchool, studentsText,
 } from '../../utils/siueStudents';
@@ -53,7 +54,7 @@ export function MeetingStudentsBlock({ schools, activities, region, today }: {
             <li><b>{fmt(g.neverSends.length)}</b> have SIUE {who} but no outreach logged or imported</li>
           </ul>
           <p className="text-xs text-neutral-500">
-            Current students mostly left high school 1–4 years ago, so this compares them with outreach over the whole history, not just this year. It shows overlap, not cause.
+            Current students mostly left high school 1–4 years ago, so this compares them with outreach over the whole history, not just this year. In-app logging started {formatDay(IN_APP_LOGGING_START)}; earlier outreach shows only where it was imported. It shows overlap, not cause.
           </p>
         </div>
         <table className="w-full table-fixed text-sm self-start">

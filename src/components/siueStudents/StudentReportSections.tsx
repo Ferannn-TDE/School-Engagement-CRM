@@ -168,8 +168,10 @@ export function StudentReportSections({ m }: { m: ReportModel }) {
       <ReportSection
         label="SIUE students"
         question="Which high schools do current SIUE students come from?"
-        takeaway={<>{term}: <b>{studentsText(f.total).replace('students', who)}</b>{includeOther ? ' in all' : ` from ${place} schools on our list`}
-          {f.bySchool.size > 0 && <>, from <b>{fmt(f.bySchool.size)} {f.bySchool.size === 1 ? 'school' : 'schools'}</b> on our list</>}.</>}
+        takeaway={<>{term}: <b>{studentsText(f.total).replace('students', who)}</b>
+          {includeOther
+            ? <> in all{f.bySchool.size > 0 && <>, from <b>{fmt(f.bySchool.size)} {f.bySchool.size === 1 ? 'school' : 'schools'}</b> on our list</>}</>
+            : <> from {f.bySchool.size > 0 && <b>{fmt(f.bySchool.size)}</b>} {place} {f.bySchool.size === 1 ? 'school' : 'schools'} on our list</>}.</>}
         source={`${source}${includeOther ? '' : ' Under Illinois or Missouri, colleges and schools not on our list are left out: they belong to no state’s list.'}`}
       >
         {controls}

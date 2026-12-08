@@ -352,9 +352,9 @@ export function SchoolDetailPage() {
                       type="button"
                       onClick={() => setOpenContact(contact)}
                       aria-label={`Show phone and email for ${name}`}
-                      className="flex-1 min-w-0 flex items-center justify-between gap-3 py-2 px-2 -ml-2 rounded-lg text-left hover:bg-neutral-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-siue-red/30"
+                      className="flex-1 min-w-0 flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 py-2 px-2 -ml-2 rounded-lg text-left hover:bg-neutral-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-siue-red/30"
                     >
-                      <div className="min-w-0">
+                      <div className="min-w-0 max-w-full">
                         <p className="text-sm font-medium text-neutral-700">
                           {contact.firstName} {contact.lastName}
                         </p>
@@ -362,7 +362,7 @@ export function SchoolDetailPage() {
                           {contact.email || (contact.phone ? formatPhone(contact.phone) : 'No email or phone')}
                         </p>
                       </div>
-                      <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
+                      <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full sm:justify-end sm:shrink-0">
                         <Badge>{contactRoleLabel(contact)}</Badge>
                         <Badge variant={contact.isActive ? 'success' : 'default'}>
                           {contact.isActive ? 'Active' : 'Inactive'}

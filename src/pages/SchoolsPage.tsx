@@ -27,6 +27,8 @@ import { useRole } from '../context/useRole';
 import { happenedActivities } from '../utils/activityDates';
 import { COLUMN_HELP } from '../constants/columnHelp';
 import { contactCountsBySchool, contactCountsOf, hasNoContact } from '../utils/schoolCounts';
+import { useSiueStudents } from '../context/useSiueStudents';
+import { latestStudentTerm, sortableCount, studentCountText, studentsBySchool } from '../utils/siueStudents';
 
 type VerifiedTab = 'all' | 'verified' | 'unverified';
 
@@ -48,6 +50,10 @@ export function SchoolsPage() {
     return m;
   }, [state.activities]);
   const { canEdit } = useRole();
+  // SIUE students from each school, newest term with an upload (db/032): editors and admins only.
+  const { visible: studentsVisible, data: studentData } = useSiueStudents();
+  const studentTerm = studentsVisible ? latestStudentTerm(studentData) : null;
+  const studentTotals = useMemo(() => studentsBySchool(studentData, studentTerm, state.schools), [studentData, studentTerm, state.schools]);
   const navigate = useNavigate();
   // Kept in the address so the view survives leaving the tab, a refresh and Back.
   const [search, setSearch] = useUrlState('q');
@@ -219,10 +225,32 @@ export function SchoolsPage() {
     [verifySchool]
   );
 
-  const columns = useMemo(
-    () => verifiedTab === 'unverified' && canEdit ? [...baseColumns, verifyColumn] : baseColumns,
-    [verifiedTab, baseColumns, verifyColumn, canEdit]
+  // Sorts with every count under 5 tied, so the order never gives a hidden count away;
+  // schools with none go last.
+  const studentsColumn: ColumnDef<SchoolType, unknown> | null = useMemo(
+    () => studentTerm ? {
+      id: 'siueStudents',
+      header: 'SIUE students',
+      meta: { kind: 'number', info: `${COLUMN_HELP.siueStudents} Showing ${studentTerm}.` },
+      accessorFn: (s) => {
+        const n = studentTotals.get(s.id)?.total ?? 0;
+        return n ? sortableCount(n) : undefined;
+      },
+      sortUndefined: 'last',
+      sortDescFirst: true,
+      cell: ({ row }) => {
+        const n = studentTotals.get(row.original.id)?.total ?? 0;
+        return n ? <span className="tabular-nums whitespace-nowrap">{studentCountText(n)}</span> : <span className="text-neutral-400">None</span>;
+      },
+    } : null,
+    [studentTerm, studentTotals]
   );
+
+  const columns = useMemo(() => {
+    const cols = [...baseColumns];
+    if (studentsColumn) cols.splice(cols.findIndex((c) => c.id === 'activity') + 1, 0, studentsColumn);
+    return verifiedTab === 'unverified' && canEdit ? [...cols, verifyColumn] : cols;
+  }, [verifiedTab, baseColumns, verifyColumn, canEdit, studentsColumn]);
 
   return (
     <div>
@@ -336,6 +364,11 @@ export function SchoolsPage() {
                   { label: 'On file', value: (s) => contactCountsOf(contactCounts, s.id).onFile },
                   { label: 'Activities', value: (s) => activityStats.get(s.id)?.count ?? 0 },
                   { label: 'Last activity', value: (s) => activityStats.get(s.id)?.last },
+                  // Counts only, with "fewer than 5" for small ones; editors and admins only.
+                  ...(studentTerm ? [{
+                    label: `SIUE students (${studentTerm})`,
+                    value: (s: SchoolType) => { const n = studentTotals.get(s.id)?.total ?? 0; return n ? studentCountText(n) : ''; },
+                  }] : []),
                   { label: 'Status', value: (s) => (s.isActive ? 'Active' : 'Inactive') },
                   { label: 'Verified', value: (s) => (s.isVerified ? 'Yes' : 'No') },
                   { label: 'Last updated', value: (s) => s.lastUpdatedAt?.slice(0, 10) },

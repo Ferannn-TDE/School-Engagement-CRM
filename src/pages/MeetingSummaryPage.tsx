@@ -11,6 +11,7 @@ import { activityTypeLabel, fmt } from '../utils/reportLists';
 import { meetingSummary } from '../utils/meetingSummary';
 import { RECENT_CONTACT_DAYS, FOLLOW_UP_DAYS, QUIET_MONTHS } from '../constants/reportSettings';
 import { ColGroup, type ColumnSpec } from '../components/common/tableColumns';
+import { MeetingStudentsBlock } from '../components/siueStudents/MeetingStudentsBlock';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** The printed tables use the shared column types with tighter widths (half a page each). */
@@ -144,6 +145,9 @@ export function MeetingSummaryPage() {
             </ul>
           ) : <p className="text-sm text-neutral-500">No activity logged in this term.</p>}
         </Section>
+
+        {/* SIUE students by high school (db/032): editors and admins only */}
+        <MeetingStudentsBlock schools={state.schools} activities={state.activities} region={region} today={today} />
       </div>
 
       <p className="text-xs text-neutral-500 mt-5">

@@ -5,7 +5,7 @@ Welcome to the project! This guide gives you the high-level mental model, local 
 ---
 
 ## 1. What This Database Does (In 30 Seconds)
-This database powers a multi-state school directory and outreach tracker covering **Illinois (`IL`)** and **Missouri (`MO`)** across **15 `public` tables**.
+This database powers a multi-state school directory and outreach tracker covering **Illinois (`IL`)** and **Missouri (`MO`)** across **18 `public` tables**.
 
 * **Geography Hierarchy:** `state` ➔ `county` ➔ `district` ➔ `schools`
 * **People & Events:** `schools` link to `staff` (via `contacts`), `events` (fairs/visits), `programs`, and outreach `activities`.
@@ -26,7 +26,7 @@ This database powers a multi-state school directory and outreach tracker coverin
    ```bash
    supabase start
    ```
-4. **Build the Schema:** Open your local SQL Editor (`http://localhost:54323`) and run the corrected SQL script from **Section 2 of `Senior Project Architecture and Schema Doc.md`**. *(Never use raw schema exports from the Supabase UI—see Rule #1 below).*
+4. **Build the Schema:** Open your local SQL Editor (`http://localhost:54323`) and run the corrected SQL script from **Section 2 of `Senior Project Architecture and Schema Doc.md`** (for the core 15 tables), followed by migrations **`001`–`033`** in `db/` (or run **`db/033_siue_student_counts.sql`** directly after Section 2 if skipping the three `siue_student_*` `CREATE TABLE` blocks in Section 2) so all triggers, RPCs, views, and RLS policies are created without duplicate table errors. *(Never use raw schema exports from the Supabase UI—see Rule #1 below).*
 5. **Make Yourself an Admin:** Sign up locally using any confirmed email address (the `@siue.edu` signup hook was disabled in migration `025`; new accounts start as `'viewer'`), copy your User UUID from **Authentication > Users**, and run:
    ```sql
    INSERT INTO public.user_roles (user_id, email, role)
@@ -66,8 +66,8 @@ If you are loading test data from scratch, insert records in exact dependency or
 2. `county` (requires `state_code`)
 3. `district` (requires `county_name` + `state_code`)
 4. `schools` (requires `district_id`, `county_name`, `state_code`)
-5. `staff`, `events`, `import_batches`
-6. `contacts`, `event_schools`, `programs`,`activities`
+5. `staff`, `events`, `import_batches`, `siue_student_batches`
+6. `contacts`, `event_schools`, `programs`, `activities`, `siue_student_counts`, `siue_student_other_sources`
 7. `import_rows` (requires `batch_id`, `school_id`, `activity_id`)
 ### 7. Do Not Query the County Views for Counts
 `county_engagement_rate` and `county_school_summary` are deprecated legacy views that produce inaccurate counts compared to the app (and `county_engagement_rate` is slow). The frontend calculates county totals in `src/services/analyticsService.ts` instead. Also use `event_schools` (via `set_event_schools` RPC) for participating schools rather than editing `events.schools_involved`.
@@ -99,11 +99,12 @@ WHERE (st.school_worked_at = 'TARGET_FACILITY_KEY' OR c.school_id = 'TARGET_FACI
 ---
 
 ## 5. Current Security Status
-* **RLS is ON & Locked Down:** All 15 `public` tables have Row Level Security enabled, governed by `public.user_roles`, helper functions `can_edit()` and `is_admin()`, and database triggers (`guard_role_change`, `refuse_log_edit`, `guard_bulk_delete`).
+* **RLS is ON & Locked Down:** All 18 `public` tables have Row Level Security enabled, governed by `public.user_roles`, helper functions `can_edit()` and `is_admin()`, and database triggers (`guard_role_change`, `refuse_log_edit`, `guard_bulk_delete`).
 * **Role Permissions:**
-  * **`viewer`:** Strictly read-only (`SELECT`) on core directory and analytics data (`county_engagement_rate`, `county_school_summary`), plus ability to submit/view their own `bug_reports`. Zero access to `import_rows`.
-  * **`editor` & `admin` (with MFA `aal2`):** Full `SELECT`, `INSERT`, and `UPDATE` access across all operational tables via `can_edit()`.
+  * **`viewer`:** Strictly read-only (`SELECT`) on core directory and analytics data (`county_engagement_rate`, `county_school_summary`), plus ability to submit/view their own `bug_reports`. Zero access to `import_rows` and the `siue_student_*` tables/views.
+  * **`editor` & `admin` (with MFA `aal2`):** Full `SELECT`, `INSERT`, and `UPDATE` access across standard operational tables via `can_edit()` (on `siue_student_*` tables, `UPDATE` is restricted to archiving/restoring—data corrections require a new term upload).
   * **Hard Deletes:** Blocked (`false`) across all tables; use `archived = true` or built-in RPCs instead.
+
 
 ---
 
@@ -151,4 +152,4 @@ WHERE (st.school_worked_at = 'TARGET_FACILITY_KEY' OR c.school_id = 'TARGET_FACI
 # If you need help, reach out!
 * chbruce@siue.edu
 * brucec22180+SeniorProject@gmail.com
-* Updated 2026.12.4
+* Updated 2026.12.8

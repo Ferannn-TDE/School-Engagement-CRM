@@ -2,7 +2,7 @@
 
 **Database Engine:** PostgreSQL (Hosted on Supabase)  
 **Scope:** Multi-State School & Outreach Management (Illinois & Missouri)  
-**Total Tables:** 15 (`public` schema)
+**Total Tables:** 18 (`public` schema)
 
 ---
 
@@ -43,6 +43,10 @@ erDiagram
     activities ||--o{ import_rows : "generated from"
     events ||--o{ event_schools : "includes"
     schools ||--o{ event_schools : "participates in"
+    schools ||--o{ siue_student_counts : "feeds SIUE"
+    siue_student_batches ||--o{ siue_student_counts : "contains counts"
+    siue_student_batches ||--o{ siue_student_other_sources : "contains other"
+
 
 
     %% ==========================================
@@ -153,6 +157,33 @@ erDiagram
         int visitors
         boolean archived
     }
+    
+    siue_student_batches {
+        uuid batch_id PK
+        text term
+        text file_name
+        int row_count
+        boolean archived
+    }
+
+    siue_student_counts {
+        bigint count_id PK
+        uuid batch_id FK
+        text school_id FK
+        text student_type
+        int student_count
+        boolean archived
+    }
+
+    siue_student_other_sources {
+        bigint source_id PK
+        uuid batch_id FK
+        text name_as_typed
+        text kind
+        int student_count
+        boolean archived
+    }
+
 
     %% ==========================================
     %% 4. ADMIN & SYSTEM LOGS
@@ -209,6 +240,7 @@ erDiagram
 ---
 
 ## 2. Clean SQL Schema (Corrected & Ordered)
+> **Local Setup Note:** Section 2 defines the table structures only. For a full local environment with all triggers, RPCs, RLS policies, and views, apply the numbered migration files in `db/` (`001`–`033`) in order rather than running Section 2 + `033` together (since `033` creates the three `siue_student_*` tables without `IF NOT EXISTS`).
 
 ```sql
 -- ========================================================
@@ -453,6 +485,58 @@ CREATE TABLE public.programs (
   CONSTRAINT programs_pkey PRIMARY KEY (program_id),
   CONSTRAINT programs_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(facility_key)
 );
+CREATE TABLE public.siue_student_batches (
+  batch_id uuid NOT NULL DEFAULT gen_random_uuid(),
+  term text NOT NULL CHECK (term ~ '^(Spring|Summer|Fall) [0-9]{4}$'::text),
+  file_name text NOT NULL CHECK (char_length(file_name) >= 1 AND char_length(file_name) <= 300),
+  file_hash text NOT NULL CHECK (file_hash ~ '^[0-9a-f]{64}$'::text),
+  row_count integer NOT NULL CHECK (row_count >= 0),
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  created_by text DEFAULT (auth.jwt() ->> 'email'::text),
+  archived boolean NOT NULL DEFAULT false,
+  archived_at timestamp with time zone,
+  archived_by text,
+  CONSTRAINT siue_student_batches_pkey PRIMARY KEY (batch_id)
+);
+
+CREATE TABLE public.siue_student_counts (
+  count_id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  batch_id uuid NOT NULL,
+  school_id text NOT NULL,
+  student_type text NOT NULL CHECK (student_type = ANY (ARRAY['freshman'::text, 'transfer'::text, 'other'::text, 'unspecified'::text])),
+  student_count integer NOT NULL CHECK (student_count >= 1),
+  ceeb_as_typed text NOT NULL DEFAULT ''::text CHECK (char_length(ceeb_as_typed) <= 100),
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  created_by text DEFAULT (auth.jwt() ->> 'email'::text),
+  archived boolean NOT NULL DEFAULT false,
+  archived_at timestamp with time zone,
+  archived_by text,
+  CONSTRAINT siue_student_counts_pkey PRIMARY KEY (count_id),
+  CONSTRAINT siue_student_counts_batch_id_school_id_student_type_key UNIQUE (batch_id, school_id, student_type),
+  CONSTRAINT siue_student_counts_batch_id_fkey FOREIGN KEY (batch_id) REFERENCES public.siue_student_batches(batch_id),
+  CONSTRAINT siue_student_counts_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(facility_key)
+);
+
+CREATE TABLE public.siue_student_other_sources (
+  source_id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  batch_id uuid NOT NULL,
+  name_as_typed text NOT NULL CHECK (char_length(btrim(name_as_typed)) >= 1 AND char_length(btrim(name_as_typed)) <= 200),
+  city_as_typed text NOT NULL DEFAULT ''::text CHECK (char_length(city_as_typed) <= 100),
+  state_as_typed text NOT NULL DEFAULT ''::text CHECK (char_length(state_as_typed) <= 50),
+  ceeb_as_typed text NOT NULL DEFAULT ''::text CHECK (char_length(ceeb_as_typed) <= 100),
+  kind text NOT NULL CHECK (kind = ANY (ARRAY['college'::text, 'not_in_list'::text, 'placeholder'::text])),
+  student_type text NOT NULL CHECK (student_type = ANY (ARRAY['freshman'::text, 'transfer'::text, 'other'::text, 'unspecified'::text])),
+  student_count integer NOT NULL CHECK (student_count >= 1),
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  created_by text DEFAULT (auth.jwt() ->> 'email'::text),
+  archived boolean NOT NULL DEFAULT false,
+  archived_at timestamp with time zone,
+  archived_by text,
+  CONSTRAINT siue_student_other_sources_pkey PRIMARY KEY (source_id),
+  CONSTRAINT siue_student_other_sources_batch_id_name_as_typed_city_as_t_key UNIQUE (batch_id, name_as_typed, city_as_typed, state_as_typed, ceeb_as_typed, student_type),
+  CONSTRAINT siue_student_other_sources_batch_id_fkey FOREIGN KEY (batch_id) REFERENCES public.siue_student_batches(batch_id)
+);
+
 
 -- ========================================================
 -- 4. ADMIN, ROLES & SYSTEM LOGS
@@ -677,6 +761,47 @@ Many-to-many join table tracking participating schools per event (managed via th
 | `created_at`, `updated_at` | `timestamptz` | `now()` | Lifecycle timestamps. |
 | `archived`, `archived_at`, `archived_by` | `boolean`, `timestamptz`, `text` | `false` | Soft-delete metadata. |
 
+#### `public.siue_student_batches`
+Term snapshot header for SIUE student feeder uploads (newest non-archived batch supersedes earlier uploads for the same term).
+
+| Column | Type | Constraints / Default | Description |
+| :--- | :--- | :--- | :--- |
+| `batch_id` | `uuid` | **PK**, `gen_random_uuid()` | Unique upload batch ID. |
+| `term` | `text` | `NOT NULL`, `CHECK` (`Spring/Summer/Fall YYYY`) | Academic term covered by the snapshot (e.g., `'Fall 2026'`). |
+| `file_name` | `text` | `NOT NULL`, `CHECK` (length 1–300) | Original uploaded spreadsheet file name. |
+| `file_hash` | `text` | `NOT NULL`, `CHECK` (64-char hex) | SHA-256 hash of the uploaded file. |
+| `row_count` | `integer` | `NOT NULL`, `CHECK` (`>= 0`) | Total rows parsed from the file. |
+| `created_at`, `created_by` | `timestamptz`, `text` | `now()`, JWT email | Upload audit trail. |
+| `archived`, `archived_at`, `archived_by` | `boolean`, `timestamptz`, `text` | `false` | Soft-delete metadata. |
+
+#### `public.siue_student_counts`
+Aggregate SIUE student counts per high school and student type (contains no student-level PII).
+
+| Column | Type | Constraints / Default | Description |
+| :--- | :--- | :--- | :--- |
+| `count_id` | `bigint` | **PK**, `IDENTITY` | Auto-incrementing unique count ID. |
+| `batch_id` | `uuid` | **FK**, `UNIQUE` (with `school_id`, `student_type`), `NOT NULL` | Links to `siue_student_batches.batch_id`. |
+| `school_id` | `text` | **FK**, `UNIQUE` (with `batch_id`, `student_type`), `NOT NULL` | Matched `schools.facility_key`. |
+| `student_type` | `text` | `NOT NULL`, `CHECK` (`freshman`, `transfer`, `other`, `unspecified`) | Enrollment classification. |
+| `student_count` | `integer` | `NOT NULL`, `CHECK` (`>= 1`) | Number of enrolled SIUE students. |
+| `ceeb_as_typed` | `text` | `NOT NULL`, `''` | Raw CEEB code from the uploaded file. |
+| `created_at`, `created_by` | `timestamptz`, `text` | `now()`, JWT email | Upload audit trail. |
+| `archived`, `archived_at`, `archived_by` | `boolean`, `timestamptz`, `text` | `false` | Soft-delete metadata. |
+
+#### `public.siue_student_other_sources`
+Aggregate SIUE student counts from institutions not in `public.schools` (e.g., community colleges, out-of-list schools, or `'Homeschool'`).
+
+| Column | Type | Constraints / Default | Description |
+| :--- | :--- | :--- | :--- |
+| `source_id` | `bigint` | **PK**, `IDENTITY` | Auto-incrementing unique row ID. |
+| `batch_id` | `uuid` | **FK**, `NOT NULL` | Links to `siue_student_batches.batch_id`. |
+| `name_as_typed`, `city_as_typed`, `state_as_typed`, `ceeb_as_typed` | `text` | `NOT NULL`, `UNIQUE` (with `batch_id`, `student_type`) | Raw institution details as typed in the spreadsheet. |
+| `kind` | `text` | `NOT NULL`, `CHECK` (`college`, `not_in_list`, `placeholder`) | Source category. |
+| `student_type` | `text` | `NOT NULL`, `CHECK` (`freshman`, `transfer`, `other`, `unspecified`) | Enrollment classification. |
+| `student_count` | `integer` | `NOT NULL`, `CHECK` (`>= 1`) | Number of enrolled SIUE students. |
+| `created_at`, `created_by` | `timestamptz`, `text` | `now()`, JWT email | Upload audit trail. |
+| `archived`, `archived_at`, `archived_by` | `boolean`, `timestamptz`, `text` | `false` | Soft-delete metadata. |
+
 ---
 
 ### Admin, Roles & System Logs
@@ -718,7 +843,7 @@ Many-to-many join table tracking participating schools per event (managed via th
 
 ## 4. Developer Onboarding & System Rules
 
-1. **Always Filter Out Archived Records:** Every frontend query and API endpoint **must** include `WHERE archived = false` unless building an admin recovery view.
+1. **Always Filter Out Archived Records:** Every frontend query on base tables **must** include WHERE archived = false unless building an admin recovery view (exception: pre-filtered views such as `siue_student_current_batches`, `siue_student_current`, and `siue_student_current_other` already exclude archived rows and do not expose an archived column).
 2. **Use Built-In RPCs for Archiving & Batches:** Never write manual multi-table `UPDATE` queries to archive/restore schools, contacts, or import batches—call the RPC functions listed in Section 7.
 3. **Negative IDs Are Intentional Legacy Artifacts:** `district_id`, `staff_id`, and `event_id` contain negative integers (e.g., `-1042`) from the Illinois/Missouri data merge to prevent key collisions. Do not reject IDs `< 1`.
 4. **Dual Staff-to-School Links:** Check both `public.contacts` (many-to-many join for shared staff) and `staff.school_worked_at` (primary assignment) when querying all personnel for a school.
@@ -727,8 +852,8 @@ Many-to-many join table tracking participating schools per event (managed via th
    2. `county`
    3. `district`
    4. `schools`
-   5. `staff`, `events`, `import_batches`
-   6. `contacts`, `event_schools`, `programs`, `activities`
+   5. `staff`, `events`, `import_batches`, `siue_student_batches`
+   6. `contacts`, `event_schools`, `programs`, `activities`, `siue_student_counts`, `siue_student_other_sources`
    7. `import_rows`
 
 ---
@@ -753,7 +878,7 @@ Many-to-many join table tracking participating schools per event (managed via th
 
 ## 6. Row Level Security (RLS) & Access Control
 
-**RLS Status:** Enabled (`true`) on all 15 `public` tables.  
+**RLS Status:** Enabled (`true`) on all 18 `public` tables.  
 **Helper Functions:** Policies rely on `can_edit()` (`editor` or `admin`) and `is_admin()` (`admin`), plus MFA enforcement (`aal2`) via `app_role()`.
 * **Table Privilege Hardening (Migration `021`):** Beyond RLS policies, `TRUNCATE`, `TRIGGER`, `REFERENCES`, and `DELETE` privileges are revoked from `authenticated` across all `public` tables (and default privileges for future tables), so deletes fail immediately with `42501 permission denied`. An internal `backup` schema holds 8 pre-migration snapshot tables (`015`–`025`) with zero API access.
 
@@ -761,7 +886,7 @@ Many-to-many join table tracking participating schools per event (managed via th
 | Table(s) | Read (`SELECT`) | Create / Edit (`INSERT` / `UPDATE`) | Hard Delete (`DELETE`) | Special Rules |
 | :--- | :--- | :--- | :--- | :--- |
 | **Core Data** (`schools`, `staff`, `events`, `contacts`, `event_schools`, `programs`, `activities`, `import_batches`, `county`, `district`, `state`) | All `{authenticated}` users (`USING (true)`) | Restricted to `can_edit()` (`editor`/`admin` with MFA `aal2`) | Blocked (`false`) | Use `archived = true` or RPCs instead of deleting rows. |
-| **`import_rows`** | Restricted to `can_edit()` | Restricted to `can_edit()` | Blocked (`false`) | `viewer` accounts have zero access to raw CSV rows. |
+| **`import_rows`, `siue_student_batches`, `siue_student_counts`, `siue_student_other_sources`** | Restricted to `can_edit()` | Restricted to `can_edit()` | Blocked (`false`) | `viewer` accounts (and `aal1` editors) have zero access. |
 | **`bug_reports`** | Own reports (`reporter_id = auth.uid()`) or `is_admin()` | Any `{authenticated}` user (`INSERT`); `is_admin()` (`UPDATE`) | Blocked (`false`) | Auto-stamped via `stamp_bug_report` trigger. |
 | **`user_roles`** | Own row or `is_admin()` | `user_id = auth.uid()` or `is_admin()` | Blocked (`false`) | Requires **MFA (`aal2`)**; role edits strictly guarded by `guard_role_change` trigger. |
 | **`role_changes`** | Only `is_admin()` | System trigger only | Blocked (`false`) | Requires **MFA (`aal2`)**; immutable log (`refuse_log_edit`). |
@@ -778,7 +903,8 @@ Many-to-many join table tracking participating schools per event (managed via th
 * **`set_event_schools(p_event_id, p_school_ids)`**: Atomically adds, restores, and soft-deletes participating schools for an event in `public.event_schools` (leaving `events.schools_involved` solely for the scraper's host school).
 * **`attach_import_rows(p_batch_id, p_file_hash, p_rows)`**: Backfills line-item rows into `import_rows` (once) for batches created prior to migration `029` if the uploaded file's SHA-256 matches `import_batches.file_hash`.
 * **`assigned_role()`**: Security-definer helper returning the caller's raw assigned role regardless of MFA (`aal1` vs. `aal2`), used by the frontend to route users to the 2FA screen.
-
+* **`save_siue_student_batch(p_term, p_file_name, p_file_hash, p_row_count, p_counts, p_other)`**: Atomically saves a term snapshot of SIUE student counts (`siue_student_batches`, `siue_student_counts`, `siue_student_other_sources`), superseding older uploads for that term.
+* **`archive_siue_student_batch(p_batch_id)` / `restore_siue_student_batch(p_batch_id)`**: Cascades soft-deletes or restores across `siue_student_batches`, `siue_student_counts`, and `siue_student_other_sources`.
 
 
 ### Active Triggers & Hooks
@@ -789,7 +915,7 @@ Many-to-many join table tracking participating schools per event (managed via th
 * **`guard_bulk_delete` (all operational tables):** Blocks any app `DELETE` affecting >100 rows.
 * **Auth Hooks & Triggers (`add_viewer_role` & `app_role`):** Sign-up is open to any confirmed email (`hook_restrict_signup_to_siue` is disabled in Supabase Auth Hooks). `add_viewer_role` auto-inserts a `'viewer'` row into `user_roles` on registration, and `app_role()` enforces **MFA (`aal2`)** for `'editor'` and `'admin'` privileges.
 * **`require_other_text` (`programs`, `activities`, `events`, `import_batches`):** Enforces non-blank text in `category_other`, `activity_type_other`, or `event_type_other` whenever type/category is inserted or updated to `'other'`, while letting archive/restore edits on older rows pass through.
-
+* **`refuse_siue_student_edit` (`siue_student_batches`, `siue_student_counts`, `siue_student_other_sources`):** Blocks any `UPDATE` on saved SIUE student upload records except changing `archived`, `archived_at`, or `archived_by`.
 
 
 ### Custom Performance Indexes
@@ -803,11 +929,23 @@ Many-to-many join table tracking participating schools per event (managed via th
 * `import_rows_batch_id` on `import_rows (batch_id)`
 * `import_rows_activity_id` on `import_rows (activity_id)`
 * `event_schools_school_id` on `event_schools (school_id)`
+* `siue_student_batches_term` on `siue_student_batches (term, created_at DESC)`
+* `siue_student_batches_file_hash` on `siue_student_batches (file_hash)`
+* `siue_student_counts_school_id` on `siue_student_counts (school_id)`
+* `siue_student_other_sources_batch_id` on `siue_student_other_sources (batch_id)`
 
 
 ---
 
 ## 8. Analytics Views (`public` Schema)
+
+### Active Views: SIUE Student Counts (`security_invoker = true`)
+Unlike the deprecated county views below, these three views are **actively queried by the app and Reports** to resolve each term's newest non-archived upload ("replace, don't add" snapshot model):
+* **`public.siue_student_current_batches`**: Returns the newest non-archived batch per `term`.
+* **`public.siue_student_current`**: Returns active school counts (`term`, `batch_id`, `school_id`, `student_type`, `student_count`) for each term's current batch.
+* **`public.siue_student_current_other`**: Returns active counts for non-directory institutions (`college`, `not_in_list`, `placeholder`) for each term's current batch.
+* **No `archived` Column:** These three views already filter out archived rows internally and do not expose an `archived` column—do **not** append `WHERE archived = false` when querying them.
+
 > ** Deprecated — Do Not Use for App Counts:** Both views are kept in `public` for backward compatibility, **but nothing reads them anymore**. Their counts differ from the app's logic (e.g., `county_school_summary` ignores `staff.school_worked_at` when no `contacts` link exists, and `county_engagement_rate` misses `activities` and runs slowly due to `LIKE` matching). The frontend computes county metrics directly in `src/services/analyticsService.ts`.
 
 Both reporting views live in `public`, automatically filter out `archived = true` records, and are exposed as read-only endpoints via the Supabase REST API (`supabase.from('view_name').select('*')`).
@@ -941,4 +1079,4 @@ GRANT SELECT ON public.county_school_summary TO authenticated;
   SELECT setval(pg_get_serial_sequence('public.staff', 'staff_id'), COALESCE(MAX(staff_id), 1)) FROM public.staff;
   SELECT setval(pg_get_serial_sequence('public.events', 'event_id'), COALESCE(MAX(event_id), 1)) FROM public.events;
   ```
-* Updated 2026.12.4
+* Updated 2026.12.8

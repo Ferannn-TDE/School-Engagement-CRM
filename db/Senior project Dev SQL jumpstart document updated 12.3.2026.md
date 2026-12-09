@@ -26,7 +26,7 @@ This database powers a multi-state school directory and outreach tracker coverin
    ```bash
    supabase start
    ```
-4. **Build the Schema:** Open your local SQL Editor (`http://localhost:54323`) and run the corrected SQL script from **Section 2 of `Senior Project Architecture and Schema Doc.md`**. *(Never use raw schema exports from the Supabase UI—see Rule #1 below).*
+4. **Build the Schema:** Open your local SQL Editor (`http://localhost:54323`) and run the corrected SQL script from **Section 2 of `Senior Project Architecture and Schema Doc.md`** (for the core 15 tables), followed by migrations **`001`–`033`** in `db/` (or run **`db/033_siue_student_counts.sql`** directly after Section 2 if skipping the three `siue_student_*` `CREATE TABLE` blocks in Section 2) so all triggers, RPCs, views, and RLS policies are created without duplicate table errors. *(Never use raw schema exports from the Supabase UI—see Rule #1 below).*
 5. **Make Yourself an Admin:** Sign up locally using any confirmed email address (the `@siue.edu` signup hook was disabled in migration `025`; new accounts start as `'viewer'`), copy your User UUID from **Authentication > Users**, and run:
    ```sql
    INSERT INTO public.user_roles (user_id, email, role)
@@ -102,8 +102,9 @@ WHERE (st.school_worked_at = 'TARGET_FACILITY_KEY' OR c.school_id = 'TARGET_FACI
 * **RLS is ON & Locked Down:** All 18 `public` tables have Row Level Security enabled, governed by `public.user_roles`, helper functions `can_edit()` and `is_admin()`, and database triggers (`guard_role_change`, `refuse_log_edit`, `guard_bulk_delete`).
 * **Role Permissions:**
   * **`viewer`:** Strictly read-only (`SELECT`) on core directory and analytics data (`county_engagement_rate`, `county_school_summary`), plus ability to submit/view their own `bug_reports`. Zero access to `import_rows` and the `siue_student_*` tables/views.
-  * **`editor` & `admin` (with MFA `aal2`):** Full `SELECT`, `INSERT`, and `UPDATE` access across all operational tables via `can_edit()`.
+  * **`editor` & `admin` (with MFA `aal2`):** Full `SELECT`, `INSERT`, and `UPDATE` access across standard operational tables via `can_edit()` (on `siue_student_*` tables, `UPDATE` is restricted to archiving/restoring—data corrections require a new term upload).
   * **Hard Deletes:** Blocked (`false`) across all tables; use `archived = true` or built-in RPCs instead.
+
 
 ---
 

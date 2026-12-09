@@ -21,7 +21,7 @@ You are working with a **PostgreSQL database hosted on Supabase** managing multi
      * `archive_siue_student_batch(p_batch_id)` / `restore_siue_student_batch(p_batch_id)` *(cascades across `siue_student_batches`, `siue_student_counts`, and `siue_student_other_sources`)*.
 
    * Setting `archived = true` on single rows automatically triggers `stamp_archive()`, which populates `archived_at` and `archived_by`.
-   * **ALWAYS** filter standard queries with `WHERE archived = false`.
+   * **ALWAYS** filter standard base-table queries with `WHERE archived = false` *(exception: pre-filtered views `siue_student_current_batches`, `siue_student_current`, and `siue_student_current_other` already exclude archived rows and have no `archived` column)*.
 3. **DO NOT Manually Manage Scraper Locks or Audit Stamps:**
    * `protect_manual_edits()` on `schools` and `staff` automatically locks user-edited columns into `manual_fields` (when JWT claims exist) and stages conflicting scraper updates into `pending_scraped` (when no JWT claims exist).
    * `stamp_record_changes()` on `schools` and `staff` automatically stamps `updated_by` and `verified_by` from the user's JWT.

@@ -240,6 +240,7 @@ erDiagram
 ---
 
 ## 2. Clean SQL Schema (Corrected & Ordered)
+> **Local Setup Note:** Section 2 defines the table structures only. For a full local environment with all triggers, RPCs, RLS policies, and views, apply the numbered migration files in `db/` (`001`–`033`) in order rather than running Section 2 + `033` together (since `033` creates the three `siue_student_*` tables without `IF NOT EXISTS`).
 
 ```sql
 -- ========================================================
@@ -767,7 +768,8 @@ Term snapshot header for SIUE student feeder uploads (newest non-archived batch 
 | :--- | :--- | :--- | :--- |
 | `batch_id` | `uuid` | **PK**, `gen_random_uuid()` | Unique upload batch ID. |
 | `term` | `text` | `NOT NULL`, `CHECK` (`Spring/Summer/Fall YYYY`) | Academic term covered by the snapshot (e.g., `'Fall 2026'`). |
-| `file_name`, `file_hash` | `text` | `NOT NULL`, `CHECK` (64-char hex) | Uploaded file name and SHA-256 hash. |
+| `file_name` | `text` | `NOT NULL`, `CHECK` (length 1–300) | Original uploaded spreadsheet file name. |
+| `file_hash` | `text` | `NOT NULL`, `CHECK` (64-char hex) | SHA-256 hash of the uploaded file. |
 | `row_count` | `integer` | `NOT NULL`, `CHECK` (`>= 0`) | Total rows parsed from the file. |
 | `created_at`, `created_by` | `timestamptz`, `text` | `now()`, JWT email | Upload audit trail. |
 | `archived`, `archived_at`, `archived_by` | `boolean`, `timestamptz`, `text` | `false` | Soft-delete metadata. |
@@ -841,7 +843,7 @@ Aggregate SIUE student counts from institutions not in `public.schools` (e.g., c
 
 ## 4. Developer Onboarding & System Rules
 
-1. **Always Filter Out Archived Records:** Every frontend query and API endpoint **must** include `WHERE archived = false` unless building an admin recovery view.
+1. **Always Filter Out Archived Records:** Every frontend query on base tables **must** include WHERE archived = false unless building an admin recovery view (exception: pre-filtered views such as `siue_student_current_batches`, `siue_student_current`, and `siue_student_current_other` already exclude archived rows and do not expose an archived column).
 2. **Use Built-In RPCs for Archiving & Batches:** Never write manual multi-table `UPDATE` queries to archive/restore schools, contacts, or import batches—call the RPC functions listed in Section 7.
 3. **Negative IDs Are Intentional Legacy Artifacts:** `district_id`, `staff_id`, and `event_id` contain negative integers (e.g., `-1042`) from the Illinois/Missouri data merge to prevent key collisions. Do not reject IDs `< 1`.
 4. **Dual Staff-to-School Links:** Check both `public.contacts` (many-to-many join for shared staff) and `staff.school_worked_at` (primary assignment) when querying all personnel for a school.
@@ -942,6 +944,7 @@ Unlike the deprecated county views below, these three views are **actively queri
 * **`public.siue_student_current_batches`**: Returns the newest non-archived batch per `term`.
 * **`public.siue_student_current`**: Returns active school counts (`term`, `batch_id`, `school_id`, `student_type`, `student_count`) for each term's current batch.
 * **`public.siue_student_current_other`**: Returns active counts for non-directory institutions (`college`, `not_in_list`, `placeholder`) for each term's current batch.
+* **No `archived` Column:** These three views already filter out archived rows internally and do not expose an `archived` column—do **not** append `WHERE archived = false` when querying them.
 
 > ** Deprecated — Do Not Use for App Counts:** Both views are kept in `public` for backward compatibility, **but nothing reads them anymore**. Their counts differ from the app's logic (e.g., `county_school_summary` ignores `staff.school_worked_at` when no `contacts` link exists, and `county_engagement_rate` misses `activities` and runs slowly due to `LIKE` matching). The frontend computes county metrics directly in `src/services/analyticsService.ts`.
 

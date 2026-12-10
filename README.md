@@ -14,7 +14,9 @@ monthly scraper.
 - Live site: built by Vercel from `main`.
 - Database and sign-in: Supabase (PostgreSQL).
 - Database change log, open items and proposals: [`db/README.md`](db/README.md).
-
+- Database Architecture: [`db\Senior Project Architecture and Schema Doc 12.3.2026update.md`]([db/Senior Project Architecture and Schema Doc 12.3.2026update.md](https://github.com/Ferannn-TDE/School-Engagement-CRM/blob/main/db/Senior%20Project%20Architecture%20and%20Schema%20Doc%2012.3.2026update.md)).
+- Database Developer notes and jumpstart [`db\Senior project Dev SQL jumpstart document updated 12.3.2026.md`]([db\Senior project Dev SQL jumpstart document updated 12.3.2026.md](https://github.com/Ferannn-TDE/School-Engagement-CRM/blob/main/db/Senior%20project%20Dev%20SQL%20jumpstart%20document%20updated%2012.3.2026.md)).
+- Database AI jumpstart Document [`db\Senior AI jumpstart SQL Database updated 12.3.2026.md`]([db\Senior AI jumpstart SQL Database updated 12.3.2026.md](https://github.com/Ferannn-TDE/School-Engagement-CRM/blob/main/db/Senior%20AI%20jumpstart%20SQL%20Database%20updated%2012.3.2026.md)).
 ---
 
 ## Stack
@@ -44,7 +46,7 @@ src/
   utils/        rules shared by screens and tests: reports, priorities, form rules,
                 import matching, plain-English save errors
   hooks/, constants/, types/
-db/             numbered SQL migrations (001–031), db/README.md, db/checks/
+db/             numbered SQL migrations (001–033), db/README.md, db/checks/
 scripts/        the verify scripts and their fixtures
 Scraper/        the Python scraper and its tests
 .github/workflows/
@@ -133,8 +135,8 @@ npm run lint       # ESLint
 
 ## Applying a database migration
 
-Every database change is a numbered file in `db/` (`001_…sql` to `031_…sql`; the next
-is **032**). Nothing is changed by hand in the Supabase dashboard. Changes are
+Every database change is a numbered file in `db/` (`001_…sql` to `033_…sql`; the next
+is **034**). Nothing is changed by hand in the Supabase dashboard. Changes are
 expand/contract: stop using a column in one release, drop it in a later migration.
 
 1. Write the migration as the next number. Each file has a **BEFORE APPLYING** section

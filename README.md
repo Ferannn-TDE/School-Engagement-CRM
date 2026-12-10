@@ -1,6 +1,6 @@
 # SIUE Engineering Outreach CRM
 
-A web app for the **SIUE School of Engineering** K–12 outreach team. It keeps track of
+A web app for the **SIUE School of Engineering** outreach team. It keeps track of
 the high schools in Illinois and Missouri, the people who work there, the college fairs
 and school events SIUE takes part in, and every visit, call, email or event a school has
 had with SIUE. Reports show which schools and counties are being reached and which are

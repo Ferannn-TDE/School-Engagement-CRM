@@ -14,9 +14,9 @@ monthly scraper.
 - Live site: built by Vercel from `main`.
 - Database and sign-in: Supabase (PostgreSQL).
 - Database change log, open items and proposals: [`db/README.md`](db/README.md).
-- Database Architecture: [db/Senior Project Architecture and Schema Doc 12.3.2026update.md](db/Senior Project Architecture and Schema Doc 12.3.2026update.md).
-- Database Developer notes and jumpstart: [db\Senior project Dev SQL jumpstart document updated 12.3.2026.md](db/Senior AI jumpstart SQL Database updated 12.3.2026.md).
-- Database AI jumpstart Document : [db\Senior AI jumpstart SQL Database updated 12.3.2026.md](db/Senior AI jumpstart SQL Database updated 12.3.2026.md).
+- Database Architecture: [`db/Senior Project Architecture and Schema Doc 12.3.2026update.md`](db/Senior Project Architecture and Schema Doc 12.3.2026update.md).
+- Database Developer notes and jumpstart: [`db\Senior project Dev SQL jumpstart document updated 12.3.2026.md`](db/Senior AI jumpstart SQL Database updated 12.3.2026.md).
+- Database AI jumpstart Document : [`db\Senior AI jumpstart SQL Database updated 12.3.2026.md`](db/Senior AI jumpstart SQL Database updated 12.3.2026.md).
 
 ---
 

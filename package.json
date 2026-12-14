@@ -20,7 +20,8 @@
     "verify:errors": "esbuild scripts/verify-write-errors.ts --bundle --platform=node --format=cjs --outfile=node_modules/.cache/verify-write-errors.cjs --log-level=warning && node node_modules/.cache/verify-write-errors.cjs",
     "verify:forms": "esbuild scripts/verify-forms.ts --bundle --platform=node --format=cjs --outfile=node_modules/.cache/verify-forms.cjs --log-level=warning && node node_modules/.cache/verify-forms.cjs",
     "verify:event-schools": "esbuild scripts/verify-event-schools.ts --bundle --platform=node --format=cjs --outfile=node_modules/.cache/verify-event-schools.cjs --log-level=warning && node node_modules/.cache/verify-event-schools.cjs",
-    "verify:exports": "esbuild scripts/verify-exports.ts --bundle --platform=node --format=cjs --external:xlsx --outfile=node_modules/.cache/verify-exports.cjs --log-level=warning && node node_modules/.cache/verify-exports.cjs"
+    "verify:exports": "esbuild scripts/verify-exports.ts --bundle --platform=node --format=cjs --external:xlsx --outfile=node_modules/.cache/verify-exports.cjs --log-level=warning && node node_modules/.cache/verify-exports.cjs",
+    "verify:admin-export": "esbuild scripts/verify-admin-export.ts --bundle --platform=node --format=cjs --outfile=node_modules/.cache/verify-admin-export.cjs --log-level=warning && node node_modules/.cache/verify-admin-export.cjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

@@ -18,9 +18,8 @@ import { Button } from '../components/common/Button';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { useAppContext } from '../context/useAppContext';
 import { useAuth } from '../context/useAuth';
-import { downloadFile } from '../utils/helpers';
+import { exportDatabase } from '../services/databaseExportService';
 import toast from 'react-hot-toast';
-import { format } from 'date-fns';
 import { useRole } from '../context/useRole';
 
 const linkButton =
@@ -58,15 +57,14 @@ export function SettingsPage() {
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
 
   const handleExportDatabase = () => {
-    const data = {
+    exportDatabase({
       schools: state.schools,
       contacts: state.contacts,
       events: state.events,
       activities: state.activities,
-    };
-    const json = JSON.stringify(data, null, 2);
-    downloadFile(json, `siue-crm-backup-${format(new Date(), 'yyyy-MM-dd')}.json`, 'application/json');
-    toast.success('Database exported successfully');
+    })
+      .then(() => toast.success('Database exported successfully'))
+      .catch((err: unknown) => toast.error(err instanceof Error ? err.message : 'The export failed.'));
   };
 
   return (
@@ -77,17 +75,19 @@ export function SettingsPage() {
       />
       <div className="p-4 sm:p-6 lg:p-8">
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          <SettingsCard
-            icon={<Download size={20} />}
-            title="Export database"
-            description="Download a JSON snapshot of all current schools, contacts, events and activities from the live database."
-            action={
-              <Button size="sm" variant="secondary" onClick={handleExportDatabase}>
-                <Download size={15} />
-                Export
-              </Button>
-            }
-          />
+          {isAdmin && (
+            <SettingsCard
+              icon={<Download size={20} />}
+              title="Export database"
+              description="Download a JSON snapshot of all current schools, contacts, events and activities from the live database. Admins only."
+              action={
+                <Button size="sm" variant="secondary" onClick={handleExportDatabase}>
+                  <Download size={15} />
+                  Export
+                </Button>
+              }
+            />
+          )}
 
           <SettingsCard
             icon={<Archive size={20} />}

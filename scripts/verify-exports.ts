@@ -127,7 +127,7 @@ const EXPORTERS: Record<string, string[]> = {
   'src/utils/helpers.ts': ['downloadFile('],
   'src/components/reports/ReportParts.tsx': ['downloadFile('],
   'src/pages/GenerateListsPage.tsx': ['downloadFile(', 'clipboard.writeText('],
-  'src/pages/SettingsPage.tsx': ['downloadFile('],
+  'src/services/databaseExportService.ts': ['downloadFile('], // JSON, admins only (verify:admin-export)
   'src/utils/importParsing.ts': ['aoa_to_sheet('],
   'src/utils/activityImportFile.ts': ['aoa_to_sheet('],
   'src/utils/siueStudentsFile.ts': ['aoa_to_sheet('],

@@ -62,3 +62,5 @@ jobs:
         run: npm run verify:no-mfa
       - name: Exports keep text as text
         run: npm run verify:exports
+      - name: Export database is admins only
+        run: npm run verify:admin-export

@@ -52,10 +52,11 @@ Known, decided not to build yet. Each needs an owner or a client decision.
    switched), but it should go: delete those two assignments, keep them in the INSERT, and
    add a check to `Scraper/tests/test_verified_rows_refresh.py` that a run leaves both
    unchanged. Owner: Sean. No PR yet.
-2. **Open sign-up (025): confirm with the client.** Anyone who confirms an email can sign up
-   as a viewer and read every school and contact, staff emails and phones included.
-   Options: keep it, go back to SIUE-only sign-up (the 004 hook), or require an admin to
-   approve new accounts.
+2. **Closed 2026-12-13: what a viewer may read (open sign-up, 025).** Dr. Gordon decided
+   that viewers may read everything that isn't restricted: school and contact names,
+   titles, emails and phones. Visitor names, SIUE student counts, other people's problem
+   reports and the role tables stay editor or admin only. A viewer reading contacts row
+   by row is intended, not a leak. See "Client decisions" below.
 3. **Run `verify:reports-sql` in CI.** It needs a Postgres; it only runs locally today
    (`REPORTS_TEST_DATABASE_URL`). A Postgres service in `.github/workflows/ci.yml` would
    cover it. CI also only runs on PRs into `main`.
@@ -85,6 +86,8 @@ Known, decided not to build yet. Each needs an owner or a client decision.
    2026-11-13) and `Book1.xlsx` as Visit (36 activities, imported 2026-11-17). That day's
    outreach is double-counted in Reports and Priorities. Dr. Gordon decides which batch to
    archive (Import data → Activities → Recent imports → Archive this batch).
+   **Oct 4, 2025 is the same:** two batches for that day, `67424423-…` and `522f954f-…`.
+   Dr. Gordon decides which one to archive, as for Mar 22.
 11. **Schema drift: production has rules no migration file makes (audit D02).** Found
    2026-12-13, when 037's TEST failed on production: `schools.state_code` is NOT NULL there
    (with a foreign key to `state`), but no file in `db/` says so. The core tables (`schools`,
@@ -94,7 +97,31 @@ Known, decided not to build yet. Each needs an owner or a client decision.
    built from the numbered files alone doesn't match production, and tests written against
    one can pass locally and fail there. Fix: take a reviewed schema-only baseline from
    production as the first file, and check it against the schema doc.
+12. **An import batch dated year 0022.** Batch `8a2048d3-…` has activities dated in the
+   year 0022, most likely 2022 typed as "22". Waiting for Dr. Gordon to confirm the right
+   date; then the dates are corrected in the app. Since PR 1b the importer and the forms
+   refuse dates before 2000-01-01 or more than 2 years ahead (audit A17). A database
+   check on `activities.date` can only be added after this batch is corrected, or the
+   check fails on the existing rows.
+13. **Contact emails with typos a format check can't catch.** Generate Lists leaves out
+   addresses that fail a basic format check (audit B11), but some typos look valid and
+   have to be fixed by hand on the contact. Known: a `.ord` domain (for `.org`),
+   `l12.mo.us` (for `k12.mo.us`), `coleriindian.org`, and `kennett@k12.mo.us` (no
+   district in the domain). Search Contacts for each and correct it.
   
+
+## Client decisions (Dr. Gordon, 2026-12-13)
+
+- **Attendance** means imported lists plus manually logged attendance: both are counted.
+- **Small counts:** a count of zero is shown as "fewer than 5", like every other count
+  under 5.
+- **Problem reports:** viewers may submit them, only as themselves, and can't read other
+  people's (024, unchanged by 037).
+- **What viewers read:** everything that isn't restricted: names, titles, emails and
+  phones. Visitor names, SIUE student counts, other people's problem reports and the role
+  tables stay editor or admin only. A viewer reading contacts row by row is intended.
+  This closes open item 2.
+- **Backups:** no paid backups. A manual backup procedure comes in Phase 6.
 
 ## Proposals (not built, 2026-11-19)
 

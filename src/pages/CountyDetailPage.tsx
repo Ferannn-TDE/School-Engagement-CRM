@@ -464,7 +464,7 @@ export function CountyDetailPage() {
                 );
                 const cls = 'w-full flex items-center justify-between gap-4 py-3 text-left rounded-lg px-2 -mx-2';
                 return imp.batchId ? (
-                  <Link key={imp.key} to={`/import?tab=activities&batch=${encodeURIComponent(imp.batchId)}`}
+                  <Link key={imp.key} to={`/imports/${encodeURIComponent(imp.batchId)}`}
                     className={`${cls} hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-siue-red`}>
                     {body}
                   </Link>

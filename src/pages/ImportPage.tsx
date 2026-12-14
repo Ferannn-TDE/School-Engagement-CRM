@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
+import { Navigate } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
@@ -174,6 +175,7 @@ export function ImportPage() {
   // contacts only, each with its own template and the same rules as before),
   // "Activities" and "SIUE students" (db/033). Kept in the address (?tab=activities,
   // ?tab=students, ?file=schools) so links and Back work.
+  const [oldBatch] = useUrlState('batch');
   const [tabRaw, setTabRaw] = useUrlState('tab', 'people');
   const [fileRaw, setFileRaw] = useUrlState('file', 'combined');
   const fileKind: 'combined' | 'schools' | 'contacts' =
@@ -515,6 +517,8 @@ export function ImportPage() {
   });
 
 
+  // Older links to one import's rows: each import has its own page now.
+  if (oldBatch) return <Navigate to={`/imports/${oldBatch}`} replace />;
   if (!canEdit) {
     return (
       <div>

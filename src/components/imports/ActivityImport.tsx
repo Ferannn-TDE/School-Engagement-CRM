@@ -1,9 +1,9 @@
-import { eventDateText } from '../../utils/eventTime';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
 import * as XLSX from 'xlsx';
 import { format } from 'date-fns';
-import { AlertTriangle, Archive, CheckCircle, Download, Eye, RotateCcw, Search, Upload } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Download, Upload } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Card } from '../common/Card';
 import { Button } from '../common/Button';
@@ -11,15 +11,11 @@ import { Input } from '../common/Input';
 import { Select } from '../common/Select';
 import { Badge } from '../common/Badge';
 import { LoadError } from '../common/ErrorBanner';
-import { ConfirmDialog } from '../common/ConfirmDialog';
-import { IconButton } from '../common/IconButton';
-import { Pagination } from '../common/Pagination';
 import { ArchivedMatchesPanel } from './ArchivedMatchesPanel';
 import { useAppContext } from '../../context/useAppContext';
 import {
   hasSchoolRows,
   matchRows,
-  searchSchools,
   type MatchSchool,
   type RowMatch,
   type RowOutcome,
@@ -28,28 +24,24 @@ import { buildActivityTemplate, fileHash, planActivities, readActivityWorkbook }
 import { looksLikeSpreadsheet } from '../../utils/importParsing';
 import { parseVisitors, visitorRowMessage, visitorsLabel } from '../../utils/visitors';
 import { EventPicker, NEW_EVENT } from '../events/EventPicker';
-import { archiveEvent, createImportedEvent } from '../../services/eventsService';
-import { eventSourceLabel, similarEvents } from '../../utils/events';
+import { SimilarEvents } from './ImportDialogs';
+import { SchoolSearch } from './SchoolSearch';
+import { IMPORT_ACTIVITY_TYPES } from '../../constants';
 import { specifyError } from '../../utils/labels';
 import { MAX, textProblem } from '../../utils/formRules';
-import { AttachRowsButton, BatchRowsModal } from './ImportRows';
 import { useUrlState } from '../../hooks/useUrlState';
 import { activityDateError, EARLIEST_DAY, futureDateNote, latestActivityDay, todayDay } from '../../utils/activityDates';
 import { describeFileRejection, formatBytes, MAX_UPLOAD_BYTES } from '../../utils/helpers';
 import type { ArchivedDecision, ArchivedMatch } from '../../utils/archivedMatches';
 import { restoreItem } from '../../services/archiveService';
 import {
-  archiveImportBatch,
   createImportBatch,
   fetchArchivedSchoolsForMatching,
   fetchImportBatch,
-  fetchImportBatchPage,
   findImportBatchesByHash,
-  restoreImportBatch,
   type ImportBatch,
-  fetchImportRowCounts,
 } from '../../services/importBatchesService';
-import { loadErrorReason, writeErrorMessage } from '../../utils/writeErrors';
+import { isNoAnswer, loadErrorReason, writeErrorMessage } from '../../utils/writeErrors';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../common/tableColumns';
 
 /** Use, Row, In the file, School. */
@@ -61,15 +53,6 @@ const MATCH_COLUMNS: ColumnSpec[] = [{ kind: 'text', width: '4.5rem' }, { kind: 
 // utils/activityImportMatch.ts. Nothing is saved until "Save"; uncertain matches are
 // never picked for the user, schools are never created, archived schools are never
 // restored without asking.
-
-const IMPORT_ACTIVITY_TYPES: Record<string, string> = {
-  event_participation: 'Event attendance',
-  visit: 'Visit',
-  call: 'Phone call',
-  email: 'Email',
-  // Saved with its "Please specify" text since db/030.
-  other: 'Other',
-};
 
 const OUTCOME_LABELS: Record<Exclude<RowOutcome, 'header' | 'blank' | 'not_a_school'>, string> = {
   matched: 'Matched',
@@ -100,193 +83,41 @@ interface Preview {
 
 const placeLabel = (s: { city: string; state: string }) => [s.city, s.state].filter(Boolean).join(', ');
 
-export function SchoolSearch({ schools, preferState, onPick }: { schools: MatchSchool[]; preferState: string; onPick: (s: MatchSchool) => void }) {
-  const [query, setQuery] = useState('');
-  const results = useMemo(() => searchSchools(query, schools, preferState), [query, schools, preferState]);
-  return (
-    <div className="mt-2 max-w-md">
-      <label className="relative block">
-        <span className="sr-only">Search for a school</span>
-        <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-400" />
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search schools by name or city"
-          className="w-full pl-8 pr-3 py-1.5 text-sm border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-siue-red"
-        />
-      </label>
-      {query.trim() && (
-        <ul className="mt-1 border border-neutral-200 rounded-md divide-y divide-neutral-100 bg-white">
-          {results.length === 0 && <li className="px-3 py-2 text-xs text-neutral-500">No school starts with those words.</li>}
-          {results.map((s) => (
-            <li key={s.id}>
-              <button
-                type="button"
-                onClick={() => { onPick(s); setQuery(''); }}
-                className="w-full text-left px-3 py-1.5 text-sm hover:bg-neutral-50"
-              >
-                {s.name} <span className="text-neutral-500">({placeLabel(s)})</span>
-                {s.archived && <Badge variant="default" className="ml-2">Archived</Badge>}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-/** Batches per page in Recent imports. */
-const BATCHES_PER_PAGE = 10;
-
-function RecentImports({ refreshKey, onChanged }: { refreshKey: number; onChanged: () => void }) {
-  const [batches, setBatches] = useState<ImportBatch[] | null>(null);
-  const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(0);
-  const [error, setError] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState<ImportBatch | null>(null);
-  // Saved rows per batch (db/029): "View rows" when there are some, "Add rows from the
-  // original file" for batches saved before rows were kept.
-  const [rowCounts, setRowCounts] = useState<Map<string, number>>(new Map());
-  // ?batch=<id> (the link from a county page) opens that batch's rows.
-  const [batchParam, setBatchParam] = useUrlState('batch');
-  // The linked batch may be on another page: then it's fetched on its own.
-  const [linked, setLinked] = useState<ImportBatch | null>(null);
-  const [linkedError, setLinkedError] = useState<string | null>(null);
-  const [linkedTry, setLinkedTry] = useState(0);
-  const viewing = batches?.find((b) => b.id === batchParam) ?? (linked?.id === batchParam ? linked : null);
-  useEffect(() => {
-    if (!batchParam || !batches || batches.some((b) => b.id === batchParam)) return;
-    let live = true;
-    fetchImportBatch(batchParam)
-      .then((b) => { if (live) { setLinked(b); setLinkedError(null); } })
-      .catch((err: unknown) => { if (live) setLinkedError(loadErrorReason(err)); });
-    return () => { live = false; };
-  }, [batchParam, batches, linkedTry]);
-
-  const load = useCallback(() => {
-    fetchImportBatchPage(page, BATCHES_PER_PAGE)
-      .then(async ({ batches: b, total: n }) => {
-        // A page past the end (batches can't be deleted, but be safe): go to the last one.
-        if (!b.length && n > 0 && page > 0) { setPage(Math.ceil(n / BATCHES_PER_PAGE) - 1); return; }
-        // Part of the list: without the counts every import would look like it had no rows.
-        const counts = await fetchImportRowCounts(b.map((x) => x.id));
-        setBatches(b);
-        setTotal(n);
-        setRowCounts(counts);
-        setError(null);
-      })
-      .catch((err: unknown) => setError(loadErrorReason(err)));
-  }, [page]);
-  useEffect(() => { load(); }, [load, refreshKey]);
-
-  const restore = async (b: ImportBatch) => {
-    try {
-      await restoreImportBatch(b.id);
-      toast.success(`Restored ${b.fileName}`);
-      load();
-      onChanged();
-    } catch (err) {
-      toast.error(writeErrorMessage(err, 'Couldn’t restore the batch'));
-    }
-  };
-
-  return (
-    <Card>
-      <h2 className="text-lg font-semibold text-neutral-800">Recent imports</h2>
-      <p className="text-sm text-neutral-500 mt-1 mb-4">
-        Each saved upload is one batch. Archiving a batch archives its activities and rows; Restore brings them back.
-      </p>
-      {linkedError && batchParam && (
-        <div className="mb-4">
-          <LoadError title="The import you opened couldn’t be loaded" message={linkedError} onRetry={() => setLinkedTry((n) => n + 1)} />
-        </div>
-      )}
-      {error ? (
-        <LoadError title="Recent imports couldn’t be loaded" message={error} onRetry={load} />
-      ) : batches === null ? (
-        <p className="text-sm text-neutral-500">Loading…</p>
-      ) : batches.length === 0 ? (
-        <p className="text-sm text-neutral-500">No activity imports yet.</p>
-      ) : (
-        <ul className="divide-y divide-neutral-200">
-          {batches.map((b) => (
-            <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-neutral-800">
-                  {b.fileName}
-                  {b.archived && <Badge variant="default" className="ml-2">Archived</Badge>}
-                </p>
-                <p className="text-xs text-neutral-500">
-                  {b.activityType === 'other' && b.activityTypeOther ? b.activityTypeOther : IMPORT_ACTIVITY_TYPES[b.activityType] ?? b.activityType} on {format(new Date(`${b.activityDate}T12:00:00`), 'MMM d, yyyy')}
-                  {' · '}{b.activityCount} activit{b.activityCount === 1 ? 'y' : 'ies'} from {b.rowCount} row{b.rowCount === 1 ? '' : 's'}
-                  {' · '}imported {format(new Date(b.createdAt), 'MMM d, yyyy h:mm a')}{b.createdBy ? ` by ${b.createdBy}` : ''}
-                  {b.archived && b.archivedAt ? ` · archived ${format(new Date(b.archivedAt), 'MMM d, yyyy')}${b.archivedBy ? ` by ${b.archivedBy}` : ''}` : ''}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {(rowCounts.get(b.id) ?? 0) > 0 ? (
-                  <IconButton icon={<Eye size={15} />} label="View rows" onClick={() => setBatchParam(b.id)} />
-                ) : !b.archived && (
-                  <AttachRowsButton batch={b} onDone={() => { load(); setBatchParam(b.id); }} />
-                )}
-                {b.archived ? (
-                  <Button size="sm" variant="secondary" onClick={() => void restore(b)}>
-                    <RotateCcw size={14} /> Restore
-                  </Button>
-                ) : (
-                  <IconButton icon={<Archive size={15} />} label="Archive this batch" tone="danger" onClick={() => setConfirm(b)} />
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      {batches !== null && !error && (
-        <Pagination pageIndex={page} pageSize={BATCHES_PER_PAGE} total={total} onPageChange={setPage} noun="batches" flush />
-      )}
-      {viewing && <BatchRowsModal batch={viewing} onClose={() => setBatchParam('')} />}
-      <ConfirmDialog
-        open={confirm !== null}
-        onClose={() => setConfirm(null)}
-        title="Archive this batch?"
-        message={confirm ? `The ${confirm.activityCount - confirm.archivedActivityCount} active activit${confirm.activityCount - confirm.archivedActivityCount === 1 ? 'y' : 'ies'} from "${confirm.fileName}" ${confirm.activityCount - confirm.archivedActivityCount === 1 ? 'leaves' : 'leave'} the school pages and reports. Nothing is deleted: Restore here brings them back.` : ''}
-        confirmLabel="Archive batch"
-        variant="secondary"
-        onConfirm={async () => {
-          if (!confirm) return;
-          try {
-            await archiveImportBatch(confirm.id);
-          } catch (err) {
-            toast.error(writeErrorMessage(err, 'Couldn’t archive the batch'));
-            throw err;
-          }
-          toast.success(`Archived ${confirm.fileName}`);
-          load();
-          onChanged();
-        }}
-      />
-    </Card>
-  );
-}
-
 export function ActivityImport() {
   const { state, reload } = useAppContext();
   const today = todayDay();
   const [details, setDetails] = useState<Details>({ activityType: 'event_participation', activityTypeOther: '', date: '', description: '', eventId: '', newEventName: '' });
+  // ?replace=<id>: a corrected file for an earlier import (its page's "Replace with a
+  // corrected file"). The details start as that import's, and saving rolls it back.
+  const [replaceId, setReplaceId] = useUrlState('replace');
+  const [replacing, setReplacing] = useState<ImportBatch | null>(null);
+  const [replaceError, setReplaceError] = useState('');
+  const [replaceTry, setReplaceTry] = useState(0);
+  useEffect(() => {
+    if (!replaceId) return;
+    let live = true;
+    fetchImportBatch(replaceId)
+      .then((b) => {
+        if (!live) return;
+        if (!b || b.archived) { setReplaceError('That import was rolled back or no longer exists, so it can’t be replaced.'); return; }
+        setReplaceError('');
+        setReplacing(b);
+        setDetails({ activityType: b.activityType, activityTypeOther: b.activityTypeOther ?? '', date: b.activityDate, description: b.description, eventId: b.eventId ?? '', newEventName: '' });
+      })
+      .catch((err: unknown) => { if (live) setReplaceError(loadErrorReason(err)); });
+    return () => { live = false; };
+  }, [replaceId, replaceTry]);
+  const waitingForReplaced = !!replaceId && replacing?.id !== replaceId;
   const [preview, setPreview] = useState<Preview | null>(null);
   const [choices, setChoices] = useState<Record<number, string | null>>({});
   const [searching, setSearching] = useState<Record<number, boolean>>({});
   const [archivedDecisions, setArchivedDecisions] = useState<Record<string, ArchivedDecision>>({});
-  const [repeatAcknowledged, setRepeatAcknowledged] = useState(false);
   const [parsing, setParsing] = useState(false);
   const [parseError, setParseError] = useState<string | null>(null);
   // The file whose checks couldn't be loaded: Retry reads it again.
   const [checkError, setCheckError] = useState<{ file: File; message: string } | null>(null);
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState<{ activities: number; rows: number; fileName: string } | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [saved, setSaved] = useState<{ activities: number; rows: number; fileName: string; importId: string; replaced: boolean } | null>(null);
 
   // From 2000 to 2 years ahead: a list of people coming to tomorrow's event can be
   // imported now, and counts once the day comes (utils/activityDates).
@@ -301,13 +132,8 @@ export function ActivityImport() {
   // offered first so the same event isn't made twice.
   const typingEvent = details.eventId === NEW_EVENT;
   const newEventError = typingEvent ? textProblem(details.newEventName, 'The event name', { required: true, max: MAX.name }) : '';
-  const lookalikes = useMemo(
-    () => (typingEvent && details.newEventName.trim().length >= 3
-      ? similarEvents(details.newEventName, state.events.filter((e) => e.id.startsWith('e_')), details.date)
-      : []),
-    [typingEvent, details.newEventName, details.date, state.events]
-  );
-  const detailsReady = !!details.activityType && !dateError && !otherError && !descriptionError && !newEventError;
+  const detailsReady = !!details.activityType && !dateError && !otherError && !descriptionError && !newEventError
+    && !waitingForReplaced;
 
   const schoolById = useMemo(() => new Map((preview?.schools ?? []).map((s) => [s.id, s])), [preview]);
 
@@ -319,9 +145,11 @@ export function ActivityImport() {
           a.schoolId === schoolId &&
           a.date.slice(0, 10) === details.date &&
           a.activityType === details.activityType &&
-          (a.eventId ?? '') === details.eventId
+          (a.eventId ?? '') === details.eventId &&
+          // The import being replaced goes when this one is saved.
+          a.importBatchId !== replacing?.id
       ),
-    [state.activities, details]
+    [state.activities, details, replacing]
   );
 
   const parseFile = (file: File) => {
@@ -382,7 +210,6 @@ export function ActivityImport() {
         setChoices(initial);
         setSearching({});
         setArchivedDecisions({});
-        setRepeatAcknowledged(false);
         setPreview({ fileName: file.name, hash, results, schools, priorBatches });
       } catch (err) {
         console.error('Activity import parse failed:', err);
@@ -453,7 +280,8 @@ export function ActivityImport() {
   );
   const totalVisitors = plan.reduce((n, p) => n + p.attendeeCount, 0);
   const usedRows = plan.reduce((n, p) => n + p.rows.length, 0);
-  const repeatBlocked = !!preview?.priorBatches.length && !repeatAcknowledged;
+  // The same file can't count twice (db/041): only the import being replaced may have it.
+  const alreadyLive = preview?.priorBatches.find((b) => !b.archived && b.id !== replacing?.id);
 
   const reset = () => {
     setPreview(null);
@@ -470,16 +298,9 @@ export function ActivityImport() {
           await restoreItem('school', m.id);
         }
       }
-      // "Other: type an event name": make the minimal event now, and archive it again if
-      // the batch can't be saved, so a failed import leaves nothing behind.
-      let eventId = details.eventId || undefined;
-      let madeEvent: string | undefined;
-      if (details.eventId === NEW_EVENT) {
-        madeEvent = (await createImportedEvent(details.newEventName, details.date)).id;
-        eventId = madeEvent;
-      }
-      try {
-      await createImportBatch({
+      // The event, the import, its activities and rows, and the rollback of the import it
+      // replaces are one step in the database: all of it is saved, or none (audit A06).
+      const importId = await createImportBatch({
         fileName: preview.fileName,
         fileHash: preview.hash,
         rowCount: preview.results.filter((r) => r.outcome !== 'header' && r.outcome !== 'blank').length,
@@ -487,7 +308,9 @@ export function ActivityImport() {
         activityTypeOther: details.activityType === 'other' ? details.activityTypeOther.trim() : undefined,
         activityDate: details.date,
         description: details.description.trim(),
-        eventId,
+        eventId: typingEvent ? undefined : details.eventId || undefined,
+        newEventName: typingEvent ? details.newEventName.trim() : undefined,
+        replaces: replacing?.id,
         activities: plan,
         // The rows behind the activities (db/029), so the batch can be previewed later.
         rows: (preview.results ?? []).filter((r) => isUsed(r.row)).map((r) => ({
@@ -500,24 +323,20 @@ export function ActivityImport() {
           visitorName: r.visitorName?.trim() || null,
         })),
       });
-      } catch (err) {
-        if (madeEvent) await archiveEvent(madeEvent).catch(() => {});
-        throw err;
-      }
-      setSaved({ activities: plan.length, rows: usedRows, fileName: preview.fileName });
-      // The typed event exists now: pick it, so a second file for the same event links to
-      // it instead of making the event again (and warning about itself).
-      if (madeEvent) {
-        const made = madeEvent;
-        setDetails((d) => ({ ...d, eventId: made, newEventName: '' }));
-      }
+      setSaved({ activities: plan.length, rows: usedRows, fileName: preview.fileName, importId, replaced: !!replacing });
+      // The next file is another list.
+      setDetails((d) => ({ ...d, eventId: '', newEventName: '' }));
+      setReplacing(null);
+      setReplaceId('');
       toast.success(`Saved ${plan.length} activit${plan.length === 1 ? 'y' : 'ies'}`);
       reset();
-      setRefreshKey((k) => k + 1);
       await reload();
     } catch (err) {
       console.error('Activity import save failed:', err);
-      toast.error(writeErrorMessage(err, 'Nothing was saved'));
+      toast.error(isNoAnswer(err)
+        ? 'The connection dropped before the database answered, so this may or may not have been saved. Look for it on the Imports page before you try again.'
+        // Already there: from a colleague, or from this save when the browser sent it twice.
+        : writeErrorMessage(err, (err as { code?: string }).code === '23505' ? 'Not saved again' : 'Nothing was saved'), { duration: 7000 });
     } finally {
       setSaving(false);
     }
@@ -563,9 +382,18 @@ export function ActivityImport() {
             </Button>
           </div>
 
+          {replaceId && (replaceError ? (
+            <div className="mb-4"><LoadError title="The import to replace couldn’t be opened" message={replaceError} onRetry={() => setReplaceTry((n) => n + 1)} /></div>
+          ) : replacing && (
+            <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-neutral-800">
+              <p>You’re replacing <strong>{replacing.fileName}</strong>, imported {format(new Date(replacing.createdAt), 'MMM d, yyyy')}. Check the details, upload the corrected file and save: the old import is rolled back in the same step.</p>
+              <Button size="sm" variant="ghost" onClick={() => { setReplacing(null); setReplaceId(''); }}>Import as a new list instead</Button>
+            </div>
+          ))}
+
           {saved && (
             <p role="status" className="mb-4 flex items-center gap-2 text-sm text-success">
-              <CheckCircle size={16} /> Saved {saved.activities} activit{saved.activities === 1 ? 'y' : 'ies'} from {saved.rows} row{saved.rows === 1 ? '' : 's'} of “{saved.fileName}”. It’s listed under Recent imports.
+              <CheckCircle size={16} /> Saved {saved.activities} activit{saved.activities === 1 ? 'y' : 'ies'} from {saved.rows} row{saved.rows === 1 ? '' : 's'} of “{saved.fileName}”. {saved.replaced ? 'The import it corrects was rolled back. ' : ''}<Link to={`/imports/${saved.importId}`} className="font-medium underline">See this import</Link>
             </p>
           )}
 
@@ -594,6 +422,7 @@ export function ActivityImport() {
               label="Linked event (optional)"
               value={details.eventId}
               near={details.date}
+              linkableOnly
               allowCreate
               allowTypedName
               onChange={(eventId, ev) => {
@@ -635,26 +464,7 @@ export function ActivityImport() {
                 error={details.newEventName ? newEventError || undefined : undefined}
                 onChange={(e) => setDetails((d) => ({ ...d, newEventName: e.target.value }))}
               />
-              {lookalikes.length > 0 && (
-                <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-neutral-800">
-                  <p className="font-medium">Is it one of these? {lookalikes.length === 1 ? 'An event' : 'Events'} with a similar name already {lookalikes.length === 1 ? 'exists' : 'exist'}:</p>
-                  <ul className="mt-1 space-y-1">
-                    {lookalikes.map((e) => (
-                      <li key={e.id} className="flex flex-wrap items-center justify-between gap-2">
-                        <span>{e.name} <span className="text-neutral-500">· {eventDateText(e)} · {eventSourceLabel(e)}</span></span>
-                        <button
-                          type="button"
-                          className="text-siue-red font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-siue-red rounded"
-                          onClick={() => setDetails((d) => ({ ...d, eventId: e.id, newEventName: '' }))}
-                        >
-                          Use this event
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="mt-1 text-xs text-neutral-600">If none of them is it, carry on: a new event is made when you save.</p>
-                </div>
-              )}
+              <SimilarEvents name={details.newEventName} day={details.date} onUse={(eventId) => setDetails((d) => ({ ...d, eventId, newEventName: '' }))} />
             </div>
           )}
 
@@ -711,24 +521,16 @@ export function ActivityImport() {
             <Button size="sm" variant="ghost" onClick={reset} disabled={saving}>Cancel</Button>
           </div>
 
-          {preview.priorBatches.length > 0 && (
-            <div role="alert" className="mb-4 p-3 rounded-lg border border-warning/40 bg-warning/10 text-sm text-neutral-800">
-              <p className="font-medium flex items-center gap-2"><AlertTriangle size={16} className="text-warning" /> This file was imported before</p>
-              <ul className="mt-1 ml-6 list-disc text-neutral-700">
-                {preview.priorBatches.map((b) => (
-                  <li key={b.id}>
-                    {format(new Date(b.createdAt), 'MMM d, yyyy')}{b.createdBy ? ` by ${b.createdBy}` : ''}
-                    {b.archived ? ' (archived since)' : ''}
-                  </li>
-                ))}
-              </ul>
-              {!repeatAcknowledged && (
-                <div className="mt-2 flex gap-2">
-                  <Button size="sm" variant="secondary" onClick={() => setRepeatAcknowledged(true)}>It’s a different visit: continue</Button>
-                  <Button size="sm" variant="ghost" onClick={reset}>Cancel</Button>
-                </div>
-              )}
+          {alreadyLive ? (
+            <div role="alert" className="mb-4 p-3 rounded-lg border border-error/30 bg-error/5 text-sm text-neutral-800">
+              <p className="font-medium flex items-center gap-2"><AlertTriangle size={16} className="text-error" /> This file is already imported</p>
+              <p className="mt-1">
+                {alreadyLive.createdBy ?? 'Someone'} imported it on {format(new Date(alreadyLive.createdAt), 'MMM d, yyyy')}, dated {format(new Date(`${alreadyLive.activityDate}T12:00:00`), 'MMM d, yyyy')}. A file can only count once:{' '}
+                <Link to={`/imports/${alreadyLive.id}`} className="font-medium text-siue-red hover:underline">open that import</Link> to edit it, replace it or roll it back.
+              </p>
             </div>
+          ) : preview.priorBatches.some((b) => b.archived) && (
+            <p role="status" className="mb-4 text-sm text-neutral-600">This file was imported before and rolled back.</p>
           )}
 
           <div className="flex flex-wrap gap-2 mb-6 text-sm">
@@ -884,15 +686,15 @@ export function ActivityImport() {
             )}
             <div className="flex gap-2">
               <Button variant="ghost" onClick={reset} disabled={saving}>Cancel</Button>
-              <Button onClick={() => void save()} loading={saving} disabled={saving || plan.length === 0 || repeatBlocked || visitorErrorRows.length > 0}>
-                Save {plan.length} activit{plan.length === 1 ? 'y' : 'ies'}
+              <Button onClick={() => void save()} loading={saving} disabled={saving || plan.length === 0 || !!alreadyLive || visitorErrorRows.length > 0}>
+                {replacing ? 'Replace with' : 'Save'} {plan.length} activit{plan.length === 1 ? 'y' : 'ies'}
               </Button>
             </div>
           </div>
         </Card>
       )}
 
-      <RecentImports refreshKey={refreshKey} onChanged={() => void reload()} />
+      <Link to="/imports" className="inline-block text-sm font-medium text-siue-red hover:underline">See every import: edit, link to an event, replace or roll back</Link>
     </div>
   );
 }

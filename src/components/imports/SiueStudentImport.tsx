@@ -14,7 +14,7 @@ import { ConfirmDialog } from '../common/ConfirmDialog';
 import { IconButton } from '../common/IconButton';
 import { Pagination } from '../common/Pagination';
 import { ArchivedMatchesPanel } from './ArchivedMatchesPanel';
-import { SchoolSearch } from './ActivityImport';
+import { SchoolSearch } from './SchoolSearch';
 import { useAppContext } from '../../context/useAppContext';
 import { useSiueStudents } from '../../context/useSiueStudents';
 import { matchRows, type MatchSchool, type RowMatch, type RowOutcome } from '../../utils/activityImportMatch';

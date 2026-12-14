@@ -25,6 +25,8 @@ const PAGE_TABLES: [pattern: string, tables: DataTable[]][] = [
   ['/counties/:state/:countyName', ALL],
   // Import Activities checks for duplicate activities and lists events to link.
   ['/import', ['schools', 'contacts', 'events', 'activities']],
+  ['/imports', ['schools', 'events', 'activities']],
+  ['/imports/:id', ['schools', 'events', 'activities']],
   ['/settings', ['schools', 'contacts', 'events', 'activities']],
   // Reads the database itself, so it works whatever failed at startup.
   ['/settings/archived', []],

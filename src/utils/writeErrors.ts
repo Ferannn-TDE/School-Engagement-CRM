@@ -62,6 +62,7 @@ const CHECKS: Array<[RegExp, string]> = [
   [/attendee_count|visitors|attendance/, 'counts must be a whole number of at least 1'],
   [/file_hash/, 'the file’s fingerprint is not valid; upload the file again'],
   [/row_number/, 'a row number is not valid'],
+  [/date_from_2000/, 'the date must be 2000 or later'],
 ];
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -85,6 +86,14 @@ export function writeErrorReason(err: unknown): string {
     return 'your sign-in has expired. Sign in again, then retry';
   }
 
+  // Our own database functions raise plain sentences; pass them on. Postgres's own
+  // messages for these codes name a constraint instead.
+  const check = code === '23514' ? CHECKS.find(([re]) => re.test(message)) : undefined;
+  if (check) return check[1];
+  if (/^(P0001|23505|23514)$/.test(code) && message && !/constraint/i.test(message)) {
+    return message.replace(/\.$/, '');
+  }
+
   switch (code) {
     case '23503': {
       // e.g. Key (school_id)=(X) is not present in table "schools".
@@ -99,10 +108,8 @@ export function writeErrorReason(err: unknown): string {
     }
     case '23505':
       return 'the same record already exists, so it wasn’t added twice';
-    case '23514': {
-      const known = CHECKS.find(([re]) => re.test(message));
-      return known ? known[1] : 'one of the values isn’t allowed';
-    }
+    case '23514':
+      return 'one of the values isn’t allowed';
     case '23502': {
       const col = message.match(/column "([^"]+)"/)?.[1] ?? '';
       return `${FIELD[col] ?? 'a required field'} is empty and must be filled in`;
@@ -116,9 +123,6 @@ export function writeErrorReason(err: unknown): string {
       return 'a date or time isn’t valid';
     case '22003':
       return 'a number is too large';
-    case 'P0001':
-      // Our own database functions raise plain sentences; pass them on.
-      return message.replace(/\.$/, '');
     case 'PGRST116':
       return 'the record wasn’t found. It may have been archived; refresh the page';
     case 'PGRST202':

@@ -9,6 +9,7 @@ import {
   Settings,
   Map,
   ListChecks,
+  History,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -43,6 +44,7 @@ export const navGroups: NavGroup[] = [
     label: 'Tools',
     items: [
       { to: '/import', icon: Download, label: 'Import Data', editsOnly: true },
+      { to: '/imports', icon: History, label: 'Imports' },
       { to: '/generate', icon: Upload, label: 'Generate Lists' },
     ],
   },

@@ -342,7 +342,28 @@ commit;
 -- Checked before applying (paste the BEFORE APPLYING outputs here, inside a comment)
 -- ============================================================================
 /*
-Not applied yet.
+Applied to production on Dec 14, 2026 (SQL Editor, by Ferannn-TDE).
+BEFORE 1a: null          expected: one row, null
+BEFORE 1b: no rows          expected: no rows
+BEFORE 2: activities 7 archived, archived_at, archived_by, created_at, created_by, updated_at, updated_by;
+          import_batches 5 archived, archived_at, archived_by, created_at, created_by;
+          import_rows 5 archived, archived_at, archived_by, created_at, created_by
+          expected: activities 7 (those seven), import_batches 5, import_rows 5 (the same five)
+BEFORE 3: no rows          expected: no rows
+BEFORE 4: 0          expected: 0
+BEFORE 5: activities guard_bulk_delete, require_other_text, stamp_activity_insert, stamp_activity_update,
+          stamp_archive; import_batches guard_bulk_delete, require_other_text, stamp_archive;
+          import_rows guard_bulk_delete, stamp_archive (10 rows)
+          expected: exactly those 10 rows
+BEFORE 6: activities 1106, batches 41, import_rows 1571, newest_edit 2026-11-12 06:54:20.398206+00
+          expected: activities 1106, batches 41; import_rows and newest_edit: record
+Migration: no error. (The editor's generic "destructive operations" warning named no objects;
+          the block's only drops are the five stamp_* triggers, so it was confirmed.)
+TEST: TEST 038 finished: 25 PASS, 0 FAIL. Everything above was rolled back.          expected: 25 PASS, 0 FAIL
+AFTER 1: activities, import_batches, import_rows each 7: archived, archived_at, archived_by, created_at,
+          created_by, updated_at, updated_by          expected: all three 7, the same seven names
+AFTER 2: activities 1106, batches 41, import_rows 1571, newest_edit 2026-11-12 06:54:20.398206+00
+          expected: the same four values as BEFORE 6
 
 Tested locally on Dec 14, 2026, on a Postgres with production's columns, NOT NULLs, foreign
 keys and trigger bodies: TEST 25 PASS, 0 FAIL; 7 rules broken on purpose, each caught; REVERSE

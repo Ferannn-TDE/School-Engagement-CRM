@@ -83,7 +83,15 @@ grant update (visitor_name) on public.import_rows to authenticated;
 -- Checked before applying (paste the BEFORE APPLYING outputs here, inside a comment)
 -- ============================================================================
 /*
-Not applied yet.
+Applied to production on Dec 14, 2026 (SQL Editor, by Ferannn-TDE).
+BEFORE 1: the Phase 4 app is live at school-engagement-crm.vercel.app. A TEST list with one
+          visitor name was imported; Remove name blanked it and the change log showed
+          "Removed a visitor's name" without the name; the TEST list and its TEST school
+          were rolled back.          expected: Remove name works on the live app
+BEFORE 2: visitor_name UPDATE          expected: one row: visitor_name, UPDATE
+Migration: no error. (No warning shown.)
+TEST: TEST 045 finished: 7 PASS, 0 FAIL. Everything above was rolled back.          expected: 7 PASS, 0 FAIL
+After: BEFORE 2 run again: no rows          expected: no rows (nothing but SELECT left)
 
 Tested locally on Dec 14, 2026, on a Postgres with production's columns, NOT NULLs, foreign
 keys and trigger bodies: TEST 7 PASS, 0 FAIL.

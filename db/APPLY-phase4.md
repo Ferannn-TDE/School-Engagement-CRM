@@ -58,8 +58,12 @@ block, what was expected and what came back.
 "Record" below means any value is fine: write it down, because an after-check compares
 with it.
 
-The editor may ask for confirmation before running a query that drops something (038 and
-040 drop old triggers and functions). That is expected for those migration blocks only.
+The editor may ask for confirmation before running a query that drops something. Confirm
+it only for the 038 and 040 migration blocks, and only if every object the warning names
+is one that file drops: in 038 the triggers `stamp_activity_insert`, `stamp_activity_update`
+and `stamp_archive` (on `activities`, `import_batches` and `import_rows`); in 040 the
+function `create_import_batch` (the 10-argument form). Any other warning, or one that
+names anything else: stop.
 
 ## After each migration
 
@@ -153,9 +157,12 @@ unexpected, and wait for "continue".
 - **Migration:** lines 20–22 (3 lines): `begin;` /
   `create unique index import_batches_one_live_per_file on public.import_batches (file_hash) where not archived;` /
   `commit;`.
-- **TEST:** lines 32–73 (42 lines). Expect
+- **TEST:** lines 43–84 (42 lines). Expect
   `TEST 041 finished: 5 PASS, 0 FAIL. Everything above was rolled back.`
-- **After:** none in the file; the TEST covers it.
+- **After 1:** lines 28–30. One row: `import_batches_one_live_per_file`, is_unique `true`,
+  is_valid `true`, only_where `(NOT archived)`, definition
+  `CREATE UNIQUE INDEX import_batches_one_live_per_file ON public.import_batches USING btree (file_hash) WHERE (NOT archived)`.
+- **After 2:** lines 32–33. `0`.
 
 ## 042: school and contact uploads
 
@@ -169,9 +176,20 @@ unexpected, and wait for "continue".
 - **Migration:** lines 48–490 (443 lines). Starts `begin;` /
   `create table public.directory_imports (`; ends `commit;` /
   `notify pgrst, 'reload schema';`.
-- **TEST:** lines 500–641 (142 lines). Expect
+- **TEST:** lines 528–669 (142 lines). Expect
   `TEST 042 finished: 40 PASS, 0 FAIL. Everything above was rolled back.`
-- **After:** none in the file; the TEST covers it.
+- **After 1:** lines 503–518. Exactly these seven rows (name, kind, found, rls_on,
+  signed_in, anon; rls_on is empty for the view and the functions):
+
+  | name | kind | found | rls_on | signed_in | anon |
+  |---|---|---|---|---|---|
+  | all_imports | view | true | | true | false |
+  | directory_import_blockers | function | true | | true | false |
+  | directory_import_items | table | true | true | true | false |
+  | directory_imports | table | true | true | true | false |
+  | import_directory | function | true | | true | false |
+  | restore_directory_import | function | true | | true | false |
+  | roll_back_directory_import | function | true | | true | false |
 
 ## 043: website-update answers
 

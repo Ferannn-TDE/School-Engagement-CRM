@@ -21,6 +21,17 @@ begin;
 create unique index import_batches_one_live_per_file on public.import_batches (file_hash) where not archived;
 commit;
 
+-- AFTER APPLYING (read-only).
+--   -- 1. The index is there, unique, valid and partial. Expect one row:
+--   --      import_batches_one_live_per_file | true | true | (NOT archived)
+--   --      | CREATE UNIQUE INDEX import_batches_one_live_per_file ON public.import_batches USING btree (file_hash) WHERE (NOT archived)
+--   select indexrelid::regclass as index, indisunique as is_unique, indisvalid as is_valid,
+--          pg_get_expr(indpred, indrelid) as only_where, pg_get_indexdef(indexrelid) as definition
+--   from pg_index where indexrelid = to_regclass('public.import_batches_one_live_per_file');
+--   -- 2. Live imports that share a file. Expect 0.
+--   select count(*) as live_duplicate_hashes from (select file_hash from public.import_batches
+--   where not archived group by file_hash having count(*) > 1) x;
+
 
 -- ============================================================================
 -- TEST (after applying). One block; run it whole. It ends with an exception so EVERYTHING it

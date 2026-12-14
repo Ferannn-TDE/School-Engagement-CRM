@@ -489,6 +489,34 @@ commit;
 
 notify pgrst, 'reload schema';
 
+-- AFTER APPLYING (read-only).
+--   -- 1. Every object exists, RLS is on for both tables, signed-in users can read the
+--   --    tables and view and run the four functions, and anon can do neither. Expect these
+--   --    seven rows (rls_on is empty for the view and the functions):
+--   --      all_imports                 view      true         true   false
+--   --      directory_import_blockers   function  true         true   false
+--   --      directory_import_items      table     true  true   true   false
+--   --      directory_imports           table     true  true   true   false
+--   --      import_directory            function  true         true   false
+--   --      restore_directory_import    function  true         true   false
+--   --      roll_back_directory_import  function  true         true   false
+--   select o.name, o.kind, o.id is not null as found,
+--          case when o.kind = 'table' then (select relrowsecurity from pg_class where oid = o.id) end as rls_on,
+--          case when o.kind = 'function' then has_function_privilege('authenticated', o.id, 'execute')
+--               else has_table_privilege('authenticated', o.id, 'select') end as signed_in,
+--          case when o.kind = 'function' then has_function_privilege('anon', o.id, 'execute')
+--               else has_table_privilege('anon', o.id, 'select') end as anon
+--   from (values
+--     ('directory_imports', 'table', to_regclass('public.directory_imports')::oid),
+--     ('directory_import_items', 'table', to_regclass('public.directory_import_items')::oid),
+--     ('all_imports', 'view', to_regclass('public.all_imports')::oid),
+--     ('import_directory', 'function', to_regprocedure('public.import_directory(text, text, text, integer, jsonb, jsonb, text[], integer[])')::oid),
+--     ('directory_import_blockers', 'function', to_regprocedure('public.directory_import_blockers(uuid)')::oid),
+--     ('roll_back_directory_import', 'function', to_regprocedure('public.roll_back_directory_import(uuid)')::oid),
+--     ('restore_directory_import', 'function', to_regprocedure('public.restore_directory_import(uuid)')::oid)
+--   ) as o (name, kind, id)
+--   order by o.name;
+
 
 -- ============================================================================
 -- TEST (after applying). One block; run it whole. It makes two test accounts, schools and

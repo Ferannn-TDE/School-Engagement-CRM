@@ -329,13 +329,13 @@ export function EventsPage() {
                     <span
                       className={classNames(
                         'text-sm leading-none',
-                        isToday ? 'font-bold text-blue-600' : 'text-neutral-500'
+                        isToday ? 'font-bold text-info' : 'text-neutral-500'
                       )}
                     >
                       {format(day, 'd')}
                     </span>
                     {isToday && (
-                      <span className="block text-xs text-blue-400 leading-none mt-0.5">Today</span>
+                      <span className="block text-xs text-info leading-none mt-0.5">Today</span>
                     )}
                     {dayEvents.map((event) => (
                       <div

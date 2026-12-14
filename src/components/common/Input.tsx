@@ -27,7 +27,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             'focus:outline-none focus:ring-2 focus:ring-offset-0',
             error
               ? 'border-error focus:ring-error/30'
-              : 'border-neutral-200 focus:border-siue-red focus:ring-siue-red/30',
+              : 'border-control-border focus:border-siue-red focus:ring-siue-red/30',
             className
           )}
           aria-invalid={error ? 'true' : undefined}

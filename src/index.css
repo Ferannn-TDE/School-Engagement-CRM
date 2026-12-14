@@ -15,7 +15,9 @@
 
   /* Semantic */
   --palette-success: #0F7837;
-  --palette-warning: #FF8C00;
+  /* Ink for warning text and edges: the design system's Attention ink, 7.7:1 on white
+     and 6.6:1 on the pale amber badge (audit E05; was #FF8C00 at 2.09:1). */
+  --palette-warning: #824400;
   --palette-error: #C41E3A;
   --palette-info: #004B87;
 
@@ -38,7 +40,12 @@
   --palette-neutral-100: #E8E9EA;
   --palette-neutral-200: #D1D3D4;
   --palette-neutral-300: #B0B3B5;
-  --palette-neutral-400: #8A8D8F;
+  /* Supporting text (dates, denominators, help): the design system's #526171,
+     6.4:1 on white (audit E05; was #8A8D8F at 3.34:1). */
+  --palette-neutral-400: #526171;
+  /* Edges of inputs, selects and text areas: 3.6:1 on white, so the control can be
+     found (WCAG 1.4.11). Decorative separators stay neutral-200. */
+  --palette-control-border: #798896;
   --palette-neutral-500: #54585A;
   --palette-neutral-600: #444749;
   --palette-neutral-700: #373A3C;
@@ -69,6 +76,7 @@
   --color-neutral-200: var(--palette-neutral-200);
   --color-neutral-300: var(--palette-neutral-300);
   --color-neutral-400: var(--palette-neutral-400);
+  --color-control-border: var(--palette-control-border);
   --color-neutral-500: var(--palette-neutral-500);
   --color-neutral-600: var(--palette-neutral-600);
   --color-neutral-700: var(--palette-neutral-700);

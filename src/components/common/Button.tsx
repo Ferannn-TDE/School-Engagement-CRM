@@ -37,7 +37,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors',
         'active:scale-95 transition-transform duration-100',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
-        'disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100',
+        // Explicit colours, not opacity, so a disabled label stays readable (audit E05).
+        'disabled:bg-neutral-100 disabled:text-neutral-500 disabled:border-neutral-200 disabled:cursor-not-allowed disabled:active:scale-100',
         variantStyles[variant],
         sizeStyles[size],
         className

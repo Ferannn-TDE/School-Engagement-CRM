@@ -1,40 +1,9 @@
 {
   "rules": {
-    "color-contrast": "E05",
     "definition-list": "not in Phase 5 (import detail summary uses <dl> wrongly)",
     "dlitem": "not in Phase 5 (import detail summary uses <dl> wrongly)"
   },
   "pages": {
-    "admin / @1440": [
-      "color-contrast"
-    ],
-    "admin / @375": [
-      "color-contrast"
-    ],
-    "admin /contacts @1440": [
-      "color-contrast"
-    ],
-    "admin /contacts @375": [
-      "color-contrast"
-    ],
-    "admin /counties/IL/Madison @1440": [
-      "color-contrast"
-    ],
-    "admin /events @1440": [
-      "color-contrast"
-    ],
-    "admin /events?view=calendar @1440": [
-      "color-contrast"
-    ],
-    "admin /events?view=calendar @375": [
-      "color-contrast"
-    ],
-    "admin /import @1440": [
-      "color-contrast"
-    ],
-    "admin /import @375": [
-      "color-contrast"
-    ],
     "admin /imports/20000000-0000-4000-8000-000000000001 @1440": [
       "definition-list",
       "dlitem"
@@ -42,54 +11,6 @@
     "admin /imports/20000000-0000-4000-8000-000000000001 @375": [
       "definition-list",
       "dlitem"
-    ],
-    "admin /schools @1440": [
-      "color-contrast"
-    ],
-    "admin /schools/FAKE-002 @1440": [
-      "color-contrast"
-    ],
-    "admin /schools/FAKE-002 @375": [
-      "color-contrast"
-    ],
-    "admin /settings/problem-reports @1440": [
-      "color-contrast"
-    ],
-    "admin /settings/problem-reports @375": [
-      "color-contrast"
-    ],
-    "admin /settings/team @1440": [
-      "color-contrast"
-    ],
-    "admin /settings/team @375": [
-      "color-contrast"
-    ],
-    "signed out /login @1440": [
-      "color-contrast"
-    ],
-    "signed out /login @375": [
-      "color-contrast"
-    ],
-    "signed out /signup @1440": [
-      "color-contrast"
-    ],
-    "signed out /signup @375": [
-      "color-contrast"
-    ],
-    "viewer / @1440": [
-      "color-contrast"
-    ],
-    "viewer / @375": [
-      "color-contrast"
-    ],
-    "viewer /schools @1440": [
-      "color-contrast"
-    ],
-    "viewer /schools/FAKE-002 @1440": [
-      "color-contrast"
-    ],
-    "viewer /schools/FAKE-002 @375": [
-      "color-contrast"
     ]
   }
 }

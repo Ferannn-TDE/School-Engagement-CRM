@@ -117,6 +117,8 @@ jobs:
         run: npm run verify:dates
       - name: Email lists count distinct valid addresses
         run: npm run verify:email-list
+      - name: Text and control colours meet WCAG AA
+        run: npm run verify:contrast
 
   accessibility:
     name: Accessibility and keyboard (browser)

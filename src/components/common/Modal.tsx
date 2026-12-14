@@ -123,7 +123,7 @@ export function Modal({ open, onClose, title, children, size = 'md', describedBy
         aria-labelledby={titleId}
         aria-describedby={describedBy}
         tabIndex={-1}
-        className={`${sizeClasses[size]} w-full bg-white rounded-xl shadow-xl max-h-[90dvh] flex flex-col outline-none animate-slide-up`}
+        className={`${sizeClasses[size]} w-full bg-white rounded-xl border border-transparent shadow-xl max-h-[90dvh] flex flex-col outline-none animate-slide-up`}
       >
         <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-b border-neutral-100">
           <h2 id={titleId} className="min-w-0 break-words text-lg font-semibold text-neutral-800">

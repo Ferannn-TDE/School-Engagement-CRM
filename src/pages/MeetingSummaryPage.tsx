@@ -134,6 +134,7 @@ export function MeetingSummaryPage() {
             <li><b>{fmt(s.priorities.recentlyInTouch)}</b> schools recently in touch (last {RECENT_CONTACT_DAYS} days): keep the connection going</li>
             <li><b>{fmt(s.priorities.neverReached)}</b> have contacts but were never reached</li>
             <li><b>{fmt(s.priorities.noContactPerson)}</b> have no contact person on file</li>
+            <li><b>{fmt(s.priorities.contactedBefore)}</b> have a contact person and were contacted before, but not in the last {RECENT_CONTACT_DAYS} days</li>
           </ul>
           <p className="text-xs text-neutral-500 mt-2">As of today, whatever the term: Priorities is a to-do list, not a history.</p>
         </Section>

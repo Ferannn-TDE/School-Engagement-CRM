@@ -30,7 +30,7 @@ export interface MeetingSummary {
     /** The counties with the lowest share of schools ever contacted. */
     lowestCounties: { county: string; state: string; schools: number; contacted: number }[];
   };
-  priorities: { recentlyInTouch: number; neverReached: number; noContactPerson: number };
+  priorities: { recentlyInTouch: number; neverReached: number; noContactPerson: number; contactedBefore: number };
 }
 
 export function meetingSummary(
@@ -63,6 +63,6 @@ export function meetingSummary(
       neverContacted: snap['gaps.never'], quiet: snap['gaps.quiet'], untouchedCounties: snap['gaps.untouched_counties'],
       lowestCounties: g.byCounty.slice(0, 6).map((c) => ({ county: c.county, state: c.state, schools: c.schoolIds.length, contacted: c.contactedIds.length })),
     },
-    priorities: { recentlyInTouch: p.recent.length, neverReached: p.neverReached.length, noContactPerson: p.noContact.length },
+    priorities: { recentlyInTouch: p.recent.length, neverReached: p.neverReached.length, noContactPerson: p.noContact.length, contactedBefore: p.older.length },
   };
 }

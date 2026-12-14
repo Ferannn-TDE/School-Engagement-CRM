@@ -16,6 +16,8 @@ import { attendanceByEvent, eventSchoolIds, eventTiming, outreachEvents, schools
 import { storedEventTime } from '../src/utils/eventTime';
 import { contactFreshness } from '../src/utils/freshness';
 import { buildContactList } from '../src/utils/generateList';
+import { meetingSummary } from '../src/utils/meetingSummary';
+import { priorityLists } from '../src/utils/priorities';
 import { scopeToRegion, type Region } from '../src/utils/region';
 import { addMonths, reportSnapshot } from '../src/utils/reports';
 import { setupStatus } from '../src/utils/setupStatus';
@@ -170,6 +172,17 @@ check('R16: a student count under 5, zero included, reads "fewer than 5"', () =>
 
 // ── Other findings ────────────────────────────────────────────────────────────────
 
+const groups = (r: Region) => priorityLists(data[r].schools, data[r].contacts, data[r].activities, data[r].events, TODAY);
+
+check('B05: the four Priorities groups hold every listed school once, in each region', () => {
+  for (const r of REGIONS) {
+    const g = groups(r);
+    const ids = [g.recent, g.neverReached, g.noContact, g.older ?? []].flat().map((x) => x.schoolId);
+    assert.deepEqual(ids.sort(), data[r].schools.map((s) => s.id).sort(), r || 'All');
+  }
+  assert.deepEqual(groups('').older.map((x) => x.schoolId), ['c8', 'c1', 'c6'], 'longest wait first, then by name');
+});
+
 check('R3 backup: Export database keeps the rows the counts leave out', () => {
   const page = source('src/pages/SettingsPage.tsx');
   const body = page.slice(page.indexOf('exportDatabase({'), page.indexOf('})', page.indexOf('exportDatabase({')));
@@ -186,6 +199,22 @@ check('Generate Lists: addresses + without email + duplicates + invalid = contac
     const e = buildEmailList(list);
     assert.equal(e.addresses.length + e.noEmail + e.duplicates + e.invalid.length, list.length, r || 'All');
     if (!r) assert.deepEqual([list.length, e.addresses.length, e.noEmail, e.duplicates, e.invalid.length], [8, 3, 2, 2, 1]);
+  }
+});
+
+check('The Dashboard, Reports and Meeting summary show the same figure for the same definition', () => {
+  const year = { start: addMonths(TODAY, -12), end: TODAY };
+  for (const r of REGIONS) {
+    const s = snap[r], d = dash[r], label = r || 'All', g = groups(r);
+    assert.equal(d.upcomingEvents, s['events.upcoming'], `${label}: upcoming events`);
+    assert.equal(d.withContacts, s['coverage.with'], `${label}: schools with a contact`);
+    assert.equal(d.withRecentActivity, s['schools.total'] - s['gaps.never'] - s['gaps.quiet'], `${label}: active in 6 months`);
+    assert.equal(d.activities12, reportSnapshot(data[r], year, TODAY)['activity.total'], `${label}: activities in 12 months`);
+    const m = meetingSummary(data[r], TERM, TODAY);
+    assert.equal(m.events.upcoming, d.upcomingEvents, `${label}: Meeting summary upcoming`);
+    const p = m.priorities;
+    assert.equal(p.recentlyInTouch + p.neverReached + p.noContactPerson + p.contactedBefore, s['schools.total'], `${label}: Meeting summary groups`);
+    assert.equal(p.contactedBefore, g.older.length);
   }
 });
 

@@ -1,4 +1,5 @@
-// The Priorities page: three worklists that never overlap, and the county gaps.
+// The Priorities page: four worklists that never overlap and together hold every listed
+// school (docs/numbers.md, section 4), and the county gaps.
 // Pure functions of the loaded data and "today", like utils/reports.ts, so
 // scripts/verify-reports.ts can check them against a fixture.
 //
@@ -8,8 +9,9 @@
 //      fall out of the window.
 //   2. Has contacts but never reached out — an active contact, nothing ever logged.
 //   3. No contact person on file — no active contact.
-// A school whose last activity is older than the window is on no list. Upcoming
-// (future-dated) activities never count.
+//   4. Contacted before, not lately — an active contact, and a last activity older than
+//      the window. Longest wait first.
+// Upcoming (future-dated) activities never count.
 
 import type { ActivityRecord, Contact, Event, School } from '../types';
 import { RECENT_CONTACT_DAYS } from '../constants/reportSettings';
@@ -39,10 +41,18 @@ export interface NoContactItem {
   lastDay?: Day;
 }
 
+export interface OlderItem {
+  schoolId: string;
+  lastDay: Day;
+  lastType: string;
+  lastTypeOther?: string;
+}
+
 export interface PriorityLists {
   recent: RecentItem[];
   neverReached: NeverReachedItem[];
   noContact: NoContactItem[];
+  older: OlderItem[];
   /** The first day of the window (today minus RECENT_CONTACT_DAYS). */
   windowFrom: Day;
 }
@@ -125,7 +135,14 @@ export function priorityLists(
     return tier(sa) - tier(sb) || wa - wb || sa.name.localeCompare(sb.name);
   });
 
-  return { recent, neverReached, noContact, windowFrom };
+  // Everyone left has an active contact and a last activity before the window.
+  const older: OlderItem[] = schools.filter((s) => !placed.has(s.id)).map((s) => {
+    const l = last.get(s.id)!;
+    return { schoolId: s.id, lastDay: l.day, lastType: l.type, lastTypeOther: l.other };
+  });
+  older.sort((a, b) => (a.lastDay < b.lastDay ? -1 : a.lastDay > b.lastDay ? 1 : nameOrder(byId, a.schoolId, b.schoolId)));
+
+  return { recent, neverReached, noContact, older, windowFrom };
 }
 
 function nameOrder(byId: Map<string, School>, a: string, b: string): number {

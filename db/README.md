@@ -88,13 +88,8 @@ Known, decided not to build yet. Each needs an owner or a client decision.
    commit makes it look unmerged). **Not merged:** `50-states` (Sean, 2026-10-21: "Added
    50 states resolver and data integrity", "Stabilize scraper writes and event
    handling"); ask Sean before touching it.
-9. **Mar 22, 2025 imported twice.** Dr. Gordon imported that day's list as two different
-   files: `activity-import-template(1).xlsx` as Event attendance (35 activities, imported
-   2026-11-13) and `Book1.xlsx` as Visit (36 activities, imported 2026-11-17). That day's
-   outreach is double-counted in Reports and Priorities. Dr. Gordon decides which batch to
-   archive (Import data → Activities → Recent imports → Archive this batch).
-   **Oct 4, 2025 is the same:** two batches for that day, `67424423-…` and `522f954f-…`.
-   Dr. Gordon decides which one to archive, as for Mar 22.
+9. **Closed 2026-12-14: Mar 22 and Oct 4, 2025 imported twice.** Client decision (Dec 14):
+   kept as imported.
 11. **Schema drift: production has rules no migration file makes (audit D02).** Found
    2026-12-13, when 037's TEST failed on production: `schools.state_code` is NOT NULL there
    (with a foreign key to `state`), but no file in `db/` says so. The core tables (`schools`,
@@ -104,34 +99,23 @@ Known, decided not to build yet. Each needs an owner or a client decision.
    built from the numbered files alone doesn't match production, and tests written against
    one can pass locally and fail there. Fix: take a reviewed schema-only baseline from
    production as the first file, and check it against the schema doc.
-12. **An import batch dated year 0022.** Batch `8a2048d3-…` has activities dated in the
-   year 0022, most likely 2022 typed as "22". Waiting for Dr. Gordon to confirm the right
-   date; then the dates are corrected in the app. Since PR 1b the importer and the forms
-   refuse dates before 2000-01-01 or more than 2 years ahead (audit A17). A database
-   check on `activities.date` can only be added after this batch is corrected, or the
-   check fails on the existing rows.
+12. **Closed 2026-12-14: an import batch dated year 0022.** Client decision (Dec 14): the
+   date is 2022-08-15. 039 corrects it, logs it, and makes the database refuse dates before
+   2000-01-01. Not corrected on production until 039 is applied.
 13. **Contact emails with typos a format check can't catch.** Generate Lists leaves out
    addresses that fail a basic format check (audit B11), but some typos look valid and
    have to be fixed by hand on the contact. Known: a `.ord` domain (for `.org`),
    `l12.mo.us` (for `k12.mo.us`), `coleriindian.org`, and `kennett@k12.mo.us` (no
    district in the domain). Search Contacts for each and correct it.
-14. **Phase 4: link attendance to its event.** On 2026-12-13, 0 of 1,077 activities and 0 of
-   33 import batches had an `event_id`, although 397 activities are event attendance, so
-   Event impact has nothing to show. The import screen has a "Linked event (optional)"
-   field, but it starts on "No event" and nothing asks for it. To build:
-   - the import screen asks for the event when the type is Event attendance, suggesting
-     events on the same date;
-   - editors get a "Link to event" action that sets the event on a batch and all its
-     activities together, and is logged. This needs a migration;
-   - no automatic backfill: a person chooses each event.
-
+14. **Closed 2026-12-14: link attendance to its event.** The import screen asks for the event,
+   and Imports → Lists not linked to an event goes through the old ones (040 and the Phase 4
+   app). Each list is still linked by a person.
 
 ## Client decisions (Dr. Gordon, 2026-12-13)
 
 - **Attendance** means imported lists plus manually logged attendance: both are counted.
-- **To confirm with Dr. Gordon:** a follow-up after an event is a call, email, visit *or
-  other* activity within 60 days. "Other" was already counted; the labels now say so
-  (docs/numbers.md, decision 4).
+- **Follow-ups (confirmed by Dr. Gordon, Dec 14):** a follow-up after an event is a call,
+  email, visit *or other* activity within 60 days (docs/numbers.md, decision 4).
 - **Small counts:** a count of zero is shown as "fewer than 5", like every other count
   under 5.
 - **Problem reports:** viewers may submit them, only as themselves, and can't read other
@@ -142,9 +126,25 @@ Known, decided not to build yet. Each needs an owner or a client decision.
   This closes open item 2.
 - **Backups:** no paid backups. A manual backup procedure comes in Phase 6.
 
-## Proposals (not built, 2026-11-19)
+Dec 14, 2026 (Phase 4, migrations 038 to 045):
 
-Written up for a decision. Neither is built yet.
+- **D1. The year-0022 import** is 2022-08-15. 039 corrects the batch and all its activities.
+- **D2. The two dates imported twice** (2025-03-22, 2025-10-04) stay as imported. Nothing is
+  archived.
+- **E1. Imports are editable.** Editors fix the whole import, one row or one activity, undo an
+  edit, replace the file, and roll back or restore. Editing the whole import overwrites
+  activities that were edited one by one; the screen says how many, and Undo puts each back.
+- **E2. School and contact uploads roll back too.** Contacts they updated get their old values
+  and school back, unless someone edited the contact since; those are listed with the reason.
+- **L1. The import screen asks which event an attendance list is from.** "No event" is an answer.
+- **L2. Lists with no event are listed** with the events on their day, then within 3 days.
+  Nothing is linked automatically. Skip is remembered, with who and when.
+- **EV1. Events have an optional end time and notes.** An end time is the same day as the start.
+- **One live import per file.** The same file can't be saved for two dates.
+
+## Proposals (2026-11-19)
+
+Written up for a decision. A isn't built; B was built in Phase 4.
 
 **A. Show matched visitors and total attendees separately.** Today an event's "visitors"
 is the sum of its activities' visitor counts, built from the rows (blank = 1) matched to a listed
@@ -172,31 +172,16 @@ activities (`isUsed`). Proposed:
   equals today's figure. A migration is needed only if old batches are to be filled in
   (the second `attach_import_rows` form above), and that part is optional.
 
-**B. A logged "Change type or event" action for an import batch.** Today a batch saved
-with the wrong activity type or event can only be archived and imported again. Proposed:
-
-- `change_import_batch(p_batch_id, p_activity_type, p_activity_type_other, p_event_id,
-  p_reason)`: editors and admins only (`can_edit()`), one transaction. It updates
-  the batch and every non-archived activity in it to the new type and event. **The date
-  never changes**: activities keep the batch's own date even when the new event is on a
-  different day.
-- A new `import_batch_changes` table (RLS, deny delete, SELECT/INSERT only) records who,
-  when, the old and new type, the old and new event, the reason, and how many activities
-  changed. The function checks the count it changed equals the batch's non-archived
-  activities and fails otherwise.
-- On Import → Recent imports, a "Change type or event" button opens the same pickers as
-  Import, requires a reason, and shows the batch's change history beneath it.
-- Archived batches can't be changed (restore first). Activities edited one by one since
-  the import are still changed, and the log lists them, so nothing is overwritten
-  silently.
+**B. Built (Phase 4, 038 and 040): change an import after it's saved.** It went further than
+the proposal: the date can change too, rows can be changed, removed and restored, and an edit
+to the whole import can be undone. The log is `import_changes`. No reason is asked for.
 
 ## Removing a visitor's name (029)
 
 Visitors' names in `import_rows.visitor_name` are student data. Nothing is ever deleted,
 so a name is removed by blanking it on its row:
 
-1. An editor or admin opens Import data → Activities →
-   Recent imports → **View rows** on the batch.
+1. An editor or admin opens **Imports** and then the import.
 2. On the row, **Remove name**, and confirm. The name is blanked (`visitor_name = null`);
    the row, its school and its visitor count stay, so the activity and Reports are
    unchanged. Without the app, the same from the SQL Editor:

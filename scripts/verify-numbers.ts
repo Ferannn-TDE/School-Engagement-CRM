@@ -8,8 +8,9 @@
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 
-import { engagementRateFromData } from '../src/services/analyticsService';
+import { countySummaryFromData, engagementRateFromData } from '../src/services/analyticsService';
 import { activityDateError, happenedActivities, latestActivityDay, todayDay } from '../src/utils/activityDates';
+import { mergeCountyRows } from '../src/utils/counties';
 import { dashboardFigures } from '../src/utils/dashboard';
 import { buildEmailList } from '../src/utils/emailList';
 import { computeEngagementScore } from '../src/utils/engagementScore';
@@ -195,6 +196,14 @@ check('R13 B04: "updated in the last 12 months" is one line, by Chicago day, in 
   assert.deepEqual([snap['']['health.updated_recent'], snap['']['health.updated_older'], snap['']['health.not_dated']], [7, 1, 1]);
   const flagged = all.contacts.filter((c) => contactFreshness(c).length).map((c) => c.id);
   assert.deepEqual(flagged, ['1'], 'only the person Reports calls older');
+});
+
+check('R14 B09: the two state-run labels are one group, and an event at both counts once', () => {
+  const sum = mergeCountyRows(countySummaryFromData(all.schools, all.contacts, all.events, all.activities, [], TODAY));
+  const events = Object.fromEntries(sum.map((c) => [`${c.county_name}, ${c.state_code}`, c.total_events]));
+  assert.deepEqual(events, { 'Madison, IL': 3, 'State-run schools, IL': 1, 'St Louis, MO': 2, 'Greene, MO': 2, 'Cook, IL': 0 });
+  const reports = Object.keys(snap['']).filter((k) => k.startsWith('gaps.county.'));
+  assert.deepEqual(reports.length, 5, 'Reports groups them too');
 });
 
 check('R10 B09: attendance at an archived event or a testing date puts no school "at events"', () => {

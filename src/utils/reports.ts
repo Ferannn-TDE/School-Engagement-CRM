@@ -12,6 +12,7 @@
  * always passed in.
  */
 import type { ActivityRecord, Contact, Event, School } from '../types';
+import { countyGroupName } from './counties';
 import { eventSchoolIds, eventTiming, isAttendance, isTestingDate } from './events';
 import { chicagoParts } from './eventTime';
 import {
@@ -372,6 +373,12 @@ export interface ContactCoverage {
 
 export const NO_COUNTY = '(no county)';
 
+/** The county a school is counted under: the state-run labels are one group, as on the
+ *  Counties pages (docs/numbers.md R14). */
+export function countyOf(school: Pick<School, 'county'>): string {
+  return countyGroupName(school.county.trim()) || NO_COUNTY;
+}
+
 function bucket(n: number): string {
   if (n === 0) return '0';
   if (n === 1) return '1';
@@ -394,7 +401,7 @@ export function contactCoverage(schools: School[], contacts: Contact[]): Contact
     const n = perSchool.get(s.id) ?? 0;
     const st = (byState[s.state || '(none)'] ??= { total: 0, withoutIds: [] });
     st.total++;
-    const county = s.county.trim() || NO_COUNTY;
+    const county = countyOf(s);
     const key = `${s.state}|${county}`;
     const c = counties.get(key) ?? { state: s.state, county, schoolIds: [], withoutIds: [] };
     c.schoolIds.push(s.id);
@@ -515,7 +522,7 @@ export function gaps(schools: School[], activities: ActivityRecord[], asOf: Day)
   const quietBefore = monthsBack(asOf, QUIET_MONTHS);
   const counties = new Map<string, Gaps['byCounty'][number]>();
   for (const s of schools) {
-    const county = s.county.trim() || NO_COUNTY;
+    const county = countyOf(s);
     const key = `${s.state}|${county}`;
     const c = counties.get(key) ?? { state: s.state, county, schoolIds: [], contactedIds: [] };
     c.schoolIds.push(s.id);

@@ -218,6 +218,12 @@ function onListedSchools(activities: ActivityRecord[], schools: School[]): Activ
   return activities.filter((a) => ids.has(a.schoolId));
 }
 
+/** The activities every count starts from: at a listed school, dated today or earlier
+ *  (docs/numbers.md R3). */
+export function countedActivities(activities: ActivityRecord[], schools: School[], today: Day): ActivityRecord[] {
+  return onListedSchools(activitiesUpTo(activities, today), schools);
+}
+
 /** Each school's first logged activity day. */
 export function firstActivityDays(activities: ActivityRecord[]): Map<string, Day> {
   const first = new Map<string, Day>();
@@ -571,7 +577,7 @@ export interface ReportInput {
  */
 export function reportSnapshot(data: ReportInput, range: DayRange, today: Day): Record<string, number> {
   const { schools, contacts, events } = data;
-  const activities = activitiesUpTo(data.activities, today);
+  const activities = countedActivities(data.activities, schools, today);
   const r = reach(schools, activities, range);
   const act = activitySummary(activities, schools, range);
   const mon = monthly(activities, schools, range);

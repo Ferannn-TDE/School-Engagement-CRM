@@ -16,6 +16,7 @@ import { storedEventTime } from '../src/utils/eventTime';
 import { buildContactList } from '../src/utils/generateList';
 import { scopeToRegion, type Region } from '../src/utils/region';
 import { reportSnapshot } from '../src/utils/reports';
+import { setupStatus } from '../src/utils/setupStatus';
 import { studentCountText } from '../src/utils/siueStudents';
 import { loadFixtureRows, toAppData } from './reportsFixture';
 
@@ -79,6 +80,12 @@ check('R2: archived schools are in no count; IL + MO = All', () => {
   assert.deepEqual(by((r) => dash[r].totalSchools), { All: 9, IL: 5, MO: 4 });
 });
 
+check('R3 B03: activities at archived schools, and future ones, count nowhere', () => {
+  assert.deepEqual(by((r) => dash[r].activitiesAllTime), { All: 11, IL: 6, MO: 5 });
+  const s = setupStatus(all, TODAY);
+  assert.deepEqual([s.logged, s.since], [11, '2025-12-13']);
+});
+
 check('R4: a person belongs to their linked school first, and not at an archived school', () => {
   assert.deepEqual(by((r) => snap[r]['contacts.total']), { All: 9, IL: 5, MO: 4 });
   assert.deepEqual(by((r) => snap[r]['contacts.active']), { All: 8, IL: 4, MO: 4 });
@@ -124,6 +131,15 @@ check('R11: the schools at an event are those listed plus those that attended', 
 
 check('R16: a student count under 5, zero included, reads "fewer than 5"', () => {
   assert.deepEqual([0, 4, 5].map(studentCountText), ['fewer than 5', 'fewer than 5', '5']);
+});
+
+// ── Other findings ────────────────────────────────────────────────────────────────
+
+check('R3 backup: Export database keeps the rows the counts leave out', () => {
+  const page = source('src/pages/SettingsPage.tsx');
+  const body = page.slice(page.indexOf('exportDatabase({'), page.indexOf('})', page.indexOf('exportDatabase({')));
+  assert.match(body, /events: stored\.events/);
+  assert.match(body, /activities: stored\.activities/);
 });
 
 // ── Checks that must hold ─────────────────────────────────────────────────────────

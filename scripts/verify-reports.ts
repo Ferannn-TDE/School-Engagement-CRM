@@ -136,8 +136,9 @@ check('nothing logged at all', () => {
   assert.equal(comparisonFor(FALL, null).label, 'No comparison yet: no outreach has been logged');
 });
 check('logging start is the first non-archived activity, from every state', () => {
-  // 14 of the 17 rows: a10 is archived, a8 (Oct 28) and a17 (Nov 5) haven't happened yet.
-  assert.deepEqual(loggingStatus(activitiesUpTo(data.activities, TODAY)), { start: '2025-09-10', total: 14 });
+  // 13 of the 17 rows: a10 is archived, a8 (Oct 28) and a17 (Nov 5) haven't happened yet,
+  // and one is at an archived school (docs/numbers.md R3).
+  assert.deepEqual(loggingStatus(activitiesUpTo(data.activities, TODAY)), { start: '2025-09-10', total: 13 });
 });
 check('activity dates: past and up to one year ahead are allowed', () => {
   const now = new Date('2026-11-11T09:00:00');

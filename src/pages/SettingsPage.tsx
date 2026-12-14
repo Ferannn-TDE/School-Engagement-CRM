@@ -51,17 +51,17 @@ function SettingsCard({ icon, tone = 'brand', title, description, action, childr
 }
 
 export function SettingsPage() {
-  const { state } = useAppContext();
+  const { stored } = useAppContext();
   const { user, signOut } = useAuth();
   const { role, isAdmin, rolesEnabled } = useRole();
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
 
   const handleExportDatabase = () => {
     exportDatabase({
-      schools: state.schools,
-      contacts: state.contacts,
-      events: state.events,
-      activities: state.activities,
+      schools: stored.schools,
+      contacts: stored.contacts,
+      events: stored.events,
+      activities: stored.activities,
     })
       .then(() => toast.success('Database exported successfully'))
       .catch((err: unknown) => toast.error(err instanceof Error ? err.message : 'The export failed.'));

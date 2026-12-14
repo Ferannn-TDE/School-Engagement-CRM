@@ -3,9 +3,8 @@
 // Reports also shows comes from the same function there.
 import type { ActivityRecord, Contact, Event, School } from '../types';
 import { isAfter, subMonths } from 'date-fns';
-import { happenedActivities } from './activityDates';
 import { outreachEvents } from './events';
-import { contactCoverage, eventSummary, type Day } from './reports';
+import { contactCoverage, countedActivities, eventSummary, type Day } from './reports';
 
 export interface DashboardFigures {
   activeSchools: number;
@@ -28,7 +27,7 @@ export function dashboardFigures(
   data: { schools: School[]; contacts: Contact[]; events: Event[]; activities: ActivityRecord[] }, today: Day
 ): DashboardFigures {
   const { schools, contacts, events } = data;
-  const done = happenedActivities(data.activities, today);
+  const done = countedActivities(data.activities, schools, today);
   const { upcomingIds } = eventSummary(events, { start: today, end: today }, today);
   const byId = new Map(events.map((e) => [e.id, e]));
   const now = new Date();

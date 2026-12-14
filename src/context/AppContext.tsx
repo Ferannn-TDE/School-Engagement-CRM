@@ -11,6 +11,7 @@ import { writeErrorMessage } from '../utils/writeErrors';
 import { AppContext, useAppContext } from './useAppContext';
 import type { School, Contact, Event, ActivityRecord, ActivityChanges, Program } from '../types';
 import { attendanceByEvent, schoolsAtEvent } from '../utils/events';
+import { listedActivities } from '../utils/listed';
 import { useToday } from '../hooks/useToday';
 import { nowISO } from '../utils/helpers';
 import {
@@ -221,6 +222,8 @@ const initialState: AppState = {
 
 export interface AppContextValue {
   state: AppState;
+  /** Everything loaded, rows at archived schools included. For the backup only: counts use `state`. */
+  stored: AppState;
   dispatch: React.Dispatch<Action>;
   loading: boolean;
   /** Tables whose startup load failed. Pages that need one of them show a retry message. */
@@ -302,7 +305,11 @@ async function loadStartupTables(): Promise<StartupLoad> {
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, initialState);
+  const [stored, dispatch] = useReducer(reducer, initialState);
+  // Every page sees only listed schools' activities (docs/numbers.md R3), so archiving a
+  // school takes effect everywhere at once.
+  const activities = useMemo(() => listedActivities(stored.activities, stored.schools), [stored.activities, stored.schools]);
+  const state = useMemo(() => ({ ...stored, activities }), [stored, activities]);
   const today = useToday();
   const [loading, setLoading] = useState(true);
   const [loadErrors, setLoadErrors] = useState<LoadErrors>({});
@@ -539,6 +546,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     <AppContext.Provider
       value={{
         state,
+        stored,
         dispatch,
         loading,
         loadErrors,

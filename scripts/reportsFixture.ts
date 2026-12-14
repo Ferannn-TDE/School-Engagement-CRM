@@ -13,6 +13,7 @@ import type { ActivityRecord, Contact, Event, School } from '../src/types';
 import { ContactRole, EventType } from '../src/types';
 import type { ReportInput } from '../src/utils/reports';
 import { storedEventTime } from '../src/utils/eventTime';
+import { listedActivities } from '../src/utils/listed';
 import type { SiueStudentData, SiueStudentType, OtherKind } from '../src/types/siueStudents';
 
 export interface FixtureRows {
@@ -75,7 +76,8 @@ export function toAppData(rows: FixtureRows): ReportInput & { programs: [] } {
     createdAt: STAMP, updatedAt: STAMP,
   })).filter((c) => !archivedSchools.has(c.schoolId));
 
-  return { schools, contacts, events, activities, programs: [] };
+  // As AppContext does for every page.
+  return { schools, contacts, events, activities: listedActivities(activities, schools), programs: [] };
 }
 
 /**

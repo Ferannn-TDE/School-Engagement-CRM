@@ -10,7 +10,7 @@ import { useStateFilter } from '../hooks/useStateFilter';
 import { useUrlState, useUrlStateBatch } from '../hooks/useUrlState';
 import { MIN_MONTHS_FOR_TREND } from '../constants/reportSettings';
 import {
-  activitiesUpTo, activitySummary, comparisonFor, contactCoverage, dataHealth, eventImpact, eventSummary, formatDay, formatRange,
+  activitySummary, comparisonFor, contactCoverage, countedActivities, dataHealth, eventImpact, eventSummary, formatDay, formatRange,
   gaps, loggingStatus, monthly, reach, resolveRange, type RangePreset,
 } from '../utils/reports';
 import { fmt, listBuilders, type ListSpec } from '../utils/reportLists';
@@ -49,8 +49,8 @@ export function ReportsPage() {
 
   const model: Omit<ReportModel, 'open'> = useMemo(() => {
     // Future-dated (upcoming) activities count nowhere until their day.
-    const data = { schools: state.schools, contacts: state.contacts, events: state.events, activities: activitiesUpTo(state.activities, today) };
-    const fullDone = activitiesUpTo(full.activities, today);
+    const data = { schools: state.schools, contacts: state.contacts, events: state.events, activities: countedActivities(state.activities, state.schools, today) };
+    const fullDone = countedActivities(full.activities, full.schools, today);
     const range = resolveRange(preset, today, DAY.test(from) && DAY.test(to) ? { start: from, end: to } : undefined);
     // Logging is the same for every state: it says when the team started logging at all.
     const started = loggingStatus(fullDone);

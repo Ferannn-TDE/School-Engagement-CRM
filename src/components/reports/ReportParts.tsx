@@ -39,7 +39,8 @@ export function Figure({ value, list, onOpen }: { value: number | string; list: 
     <button
       type="button"
       onClick={() => onOpen(list())}
-      className="underline decoration-dotted decoration-neutral-400 underline-offset-[5px] decoration-1 hover:decoration-siue-red focus-visible:outline-2 focus-visible:outline-info rounded-sm"
+      // At least 24×24 so a small number is still easy to hit (audit E03).
+      className="inline-flex min-h-6 min-w-6 items-center justify-center underline decoration-dotted decoration-neutral-400 underline-offset-[5px] decoration-1 hover:decoration-siue-red rounded-sm"
       title="Show the list behind this number"
     >
       {typeof value === 'number' ? fmt(value) : value}

@@ -2,9 +2,6 @@
   "rules": {
     "color-contrast": "E05",
     "select-name": "E04",
-    "label-content-name-mismatch": "E03",
-    "nested-interactive": "E03",
-    "target-size": "E03",
     "label": "E04",
     "definition-list": "not in Phase 5 (import detail summary uses <dl> wrongly)",
     "dlitem": "not in Phase 5 (import detail summary uses <dl> wrongly)"
@@ -25,21 +22,14 @@
       "select-name"
     ],
     "admin /counties/IL/Madison @1440": [
-      "color-contrast",
-      "label-content-name-mismatch",
-      "target-size"
-    ],
-    "admin /counties/IL/Madison @375": [
-      "label-content-name-mismatch"
+      "color-contrast"
     ],
     "admin /events @1440": [
       "color-contrast",
-      "select-name",
-      "target-size"
+      "select-name"
     ],
     "admin /events @375": [
-      "select-name",
-      "target-size"
+      "select-name"
     ],
     "admin /events?view=calendar @1440": [
       "color-contrast"
@@ -63,28 +53,18 @@
       "definition-list",
       "dlitem"
     ],
-    "admin /reports @375": [
-      "target-size"
-    ],
     "admin /schools @1440": [
       "color-contrast",
-      "select-name",
-      "target-size"
+      "select-name"
     ],
     "admin /schools @375": [
       "select-name"
     ],
     "admin /schools/FAKE-002 @1440": [
-      "color-contrast",
-      "label-content-name-mismatch",
-      "nested-interactive",
-      "target-size"
+      "color-contrast"
     ],
     "admin /schools/FAKE-002 @375": [
-      "color-contrast",
-      "label-content-name-mismatch",
-      "nested-interactive",
-      "target-size"
+      "color-contrast"
     ],
     "admin /settings/problem-reports @1440": [
       "color-contrast"
@@ -118,19 +98,16 @@
     ],
     "viewer /schools @1440": [
       "color-contrast",
-      "select-name",
-      "target-size"
+      "select-name"
     ],
     "viewer /schools @375": [
       "select-name"
     ],
     "viewer /schools/FAKE-002 @1440": [
-      "color-contrast",
-      "label-content-name-mismatch"
+      "color-contrast"
     ],
     "viewer /schools/FAKE-002 @375": [
-      "color-contrast",
-      "label-content-name-mismatch"
+      "color-contrast"
     ]
   }
 }

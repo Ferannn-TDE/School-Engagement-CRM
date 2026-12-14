@@ -102,7 +102,7 @@ test('a dialog opened from inside another: Escape closes only the top one', asyn
   await signIn(page);
   await open(page, '/schools/FAKE-002');
   // Activity details -> Edit (an "Other" activity has an Event field) -> Event picker -> Create new event.
-  await page.getByRole('button', { name: /^Details of Mentoring session/ }).click();
+  await page.getByRole('button', { name: /^Mentoring session/ }).click();
   const outer = page.getByRole('dialog', { name: 'Activity details' });
   await expect(outer).toBeVisible();
   await outer.getByRole('button', { name: 'Edit', exact: true }).click();

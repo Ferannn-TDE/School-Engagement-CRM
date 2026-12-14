@@ -53,7 +53,8 @@ export function MetricCard({ title, value, subtitle, icon, onClick, actionLabel 
               <button
                 type="button"
                 onClick={onClick}
-                aria-label={actionLabel}
+                // Named by what it shows, then what it does (audit E03).
+                aria-label={actionLabel ? `${typeof value === 'number' ? value.toLocaleString('en-US') : value} ${title}: ${actionLabel}` : undefined}
                 title={actionLabel}
                 className="mt-1 text-3xl font-bold text-neutral-800 underline decoration-dotted decoration-neutral-300 underline-offset-4 hover:text-siue-red focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-siue-red rounded"
               >

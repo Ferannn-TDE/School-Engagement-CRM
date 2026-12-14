@@ -6,6 +6,7 @@ import { format } from 'date-fns';
 import { Header } from '../components/layout/Header';
 import { Card } from '../components/common/Card';
 import { Button } from '../components/common/Button';
+import { IconButton } from '../components/common/IconButton';
 import { Badge } from '../components/common/Badge';
 import { Modal } from '../components/common/Modal';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
@@ -354,7 +355,6 @@ export function SchoolDetailPage() {
                     <button
                       type="button"
                       onClick={() => setOpenContact(contact)}
-                      aria-label={`Show phone and email for ${name}`}
                       className="flex-1 min-w-0 flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 py-2 px-2 -ml-2 rounded-lg text-left hover:bg-neutral-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-siue-red/30"
                     >
                       <div className="min-w-0 max-w-full">
@@ -371,6 +371,8 @@ export function SchoolDetailPage() {
                           {contact.isActive ? 'Active' : 'Inactive'}
                         </Badge>
                       </div>
+                      {/* The button's name is what it shows, then what it does (audit E03). */}
+                      <span className="sr-only">: show phone and email for {name}</span>
                     </button>
                     {/* The same menu as Contacts; viewers don't see it. */}
                     {canEdit && <RowMenu name={name || 'this contact'} items={contactMenuItems(contact)} />}
@@ -433,13 +435,13 @@ export function SchoolDetailPage() {
                             )}
                           </div>
                           {canEdit && (
-                            <button
+                            <IconButton
+                              icon={<Archive size={16} />}
+                              label={`Archive program: ${program.name}`}
+                              tone="danger"
+                              className="shrink-0 ml-4"
                               onClick={() => setProgramToArchive(program)}
-                              className="text-neutral-300 hover:text-error transition-colors shrink-0 ml-4 mt-0.5"
-                              aria-label="Archive program"
-                            >
-                              <Archive size={14} />
-                            </button>
+                            />
                           )}
                         </div>
                       ))}
@@ -467,71 +469,68 @@ export function SchoolDetailPage() {
             )}
           </div>
           {activities.length > 0 ? (
-            <div className="space-y-3">
+            // Each activity: a button for its details and, for editors, its own Archive
+            // button beside it, never inside it (audit E03).
+            <ul className="space-y-3">
               {activities
                 .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
                 .map((activity) => {
                   const person = contacts.find((c) => c.id === activity.contactId);
                   const upcoming = !hasHappened(activity, today);
+                  const typeLabel = activityTypeLabel(activity.activityType, activity.activityTypeOther);
+                  const day = format(new Date(activity.date), 'MMM d, yyyy');
                   return (
-                  // The whole row opens the details panel (keyboard too); Archive stays its own button.
-                  <div
-                    key={activity.id}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`Details of ${activityTypeLabel(activity.activityType, activity.activityTypeOther)} on ${format(new Date(activity.date), 'MMM d, yyyy')}`}
-                    onClick={() => setOpenActivityId(activity.id)}
-                    onKeyDown={(e) => {
-                      if (e.target !== e.currentTarget) return;
-                      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenActivityId(activity.id); }
-                    }}
-                    className="flex items-start gap-3 py-2 px-2 -mx-2 rounded-lg border-b border-neutral-50 last:border-0 cursor-pointer hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-siue-red"
-                  >
-                    <div className="w-2 h-2 rounded-full bg-siue-red mt-2 shrink-0" />
-                    <div className="flex-1">
-                      <p className="text-sm font-medium text-neutral-800">
-                        {activityTypeLabel(activity.activityType, activity.activityTypeOther)}
-                        {upcoming && (
-                          <Badge variant="info" className="ml-2 align-middle">
-                            Upcoming
-                          </Badge>
+                  <li key={activity.id} className="flex items-start gap-2 border-b border-neutral-50 last:border-0">
+                    <button
+                      type="button"
+                      onClick={() => setOpenActivityId(activity.id)}
+                      className="flex flex-1 min-w-0 items-start gap-3 py-2 px-2 -mx-2 rounded-lg text-left hover:bg-neutral-50"
+                    >
+                      <span aria-hidden="true" className="w-2 h-2 rounded-full bg-siue-red mt-2 shrink-0" />
+                      <span className="block flex-1 min-w-0">
+                        <span className="block text-sm font-medium text-neutral-800">
+                          {typeLabel}
+                          {upcoming && (
+                            <Badge variant="info" className="ml-2 align-middle">
+                              Upcoming
+                            </Badge>
+                          )}
+                          {person && (
+                            <span className="font-normal text-neutral-500">
+                              {' '}with {`${person.firstName} ${person.lastName}`.trim()}
+                            </span>
+                          )}
+                        </span>
+                        {activity.description && (
+                          <span className="block text-sm text-neutral-700 whitespace-pre-wrap">{activity.description}</span>
                         )}
-                        {person && (
-                          <span className="font-normal text-neutral-500">
-                            {' '}with {`${person.firstName} ${person.lastName}`.trim()}
-                          </span>
+                        {activity.outcome && (
+                          <span className="block text-xs text-neutral-500 mt-0.5">{activity.outcome}</span>
                         )}
-                      </p>
-                      {activity.description && (
-                        <p className="text-sm text-neutral-700 whitespace-pre-wrap">{activity.description}</p>
-                      )}
-                      {activity.outcome && (
-                        <p className="text-xs text-neutral-500 mt-0.5">{activity.outcome}</p>
-                      )}
-                      <p className="text-xs text-neutral-500 mt-1">
-                        {format(new Date(activity.date), 'MMM d, yyyy')}
-                        {activity.attendeeCount != null && (
-                          <span className="ml-2 inline-flex items-center gap-1 text-neutral-600">
-                            <Users size={12} />
-                            {visitorsLabel(activity.attendeeCount)}
-                          </span>
-                        )}
-                      </p>
-                    </div>
+                        <span className="block text-xs text-neutral-500 mt-1">
+                          {day}
+                          {activity.attendeeCount != null && (
+                            <span className="ml-2 inline-flex items-center gap-1 text-neutral-600">
+                              <Users size={12} aria-hidden="true" />
+                              {visitorsLabel(activity.attendeeCount)}
+                            </span>
+                          )}
+                        </span>
+                      </span>
+                    </button>
                     {canEdit && (
-                      <button
-                        type="button"
-                        onClick={(e) => { e.stopPropagation(); setActivityToArchive(activity.id); }}
-                        className="text-neutral-300 hover:text-error transition-colors shrink-0 mt-0.5"
-                        aria-label="Archive logged contact"
-                      >
-                        <Archive size={14} />
-                      </button>
+                      <IconButton
+                        icon={<Archive size={16} />}
+                        label={`Archive activity: ${typeLabel} on ${day}`}
+                        tone="danger"
+                        className="mt-1 shrink-0"
+                        onClick={() => setActivityToArchive(activity.id)}
+                      />
                     )}
-                  </div>
+                  </li>
                   );
                 })}
-            </div>
+            </ul>
           ) : (
             <p className="text-sm text-neutral-500 py-4 text-center">
               No contact logged yet. Use “Log contact” after a call, email or visit.

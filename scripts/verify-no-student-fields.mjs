@@ -8,7 +8,8 @@
  *
  * The upload path is every file under src/ whose name contains "siueStudent" (or
  * "siue-student", "siue_student"), plus every migration under db/ that creates or
- * changes the siue_student tables. In those files, outside comments, no identifier or
+ * changes the siue_student tables. A migration that only asks whether a school has counts
+ * ("from public.siue_student_counts", as db/042 does) isn't part of it. In those files, outside comments, no identifier or
  * string may name a student-level field. Two exceptions, both spelled out below:
  *   * the staff stamp in SQL, created_by / archived_by = auth.jwt() ->> 'email' (who
  *     saved or archived an upload, as on every table);
@@ -78,7 +79,8 @@ for (const path of walk(join(root, 'src'))) {
 for (const name of readdirSync(join(root, 'db'))) {
   if (!/^\d{3}_.*\.sql$/.test(name)) continue;
   const rel = `db/${name}`;
-  if (/siue_student/.test(readFileSync(join(root, rel), 'utf8'))) files.push(rel);
+  const text = stripComments(readFileSync(join(root, rel), 'utf8'), true);
+  if (/siue_student/.test(text.replace(/select '[^']*' from public\.siue_student_counts c where/g, ''))) files.push(rel);
 }
 if (!files.includes('db/033_siue_student_counts.sql')) problems.push('db/033_siue_student_counts.sql was not found or not scanned');
 

@@ -17,6 +17,13 @@ export function isPermissionError(err: unknown): boolean {
   return (err as DbError | null)?.code === '42501';
 }
 
+/** The request got no answer, so the database may have saved it all the same. */
+export function isNoAnswer(err: unknown): boolean {
+  const e = (err ?? {}) as DbError;
+  const message = typeof e.message === 'string' ? e.message : '';
+  return !e.code && /failed to fetch|networkerror|load failed|network request failed|fetch failed/i.test(message);
+}
+
 /** Table names as people say them. */
 const THING: Record<string, string> = {
   schools: 'school',

@@ -25,6 +25,8 @@ export const CONTACT_FIELD_OPTIONS = [
   { value: 'phone', label: 'Phone' },
   { value: 'role', label: 'Role' },
   { value: 'schoolId', label: 'School' },
+  { value: 'schoolCity', label: 'School City' },
+  { value: 'schoolState', label: 'School State' },
   { value: 'notes', label: 'Notes' },
 ] as const;
 

@@ -69,7 +69,7 @@ check('two-sheet workbook reads both sheets with no warnings', () => {
     ['Schools', [{ name: 'Test HS', county: 'Madison' }]],
     ['Contacts', [{ firstName: 'Ada', email: 'a@t.org', schoolName: 'Test HS' }]],
   ]);
-  const r = interpretCombinedWorkbook(wb, []);
+  const r = interpretCombinedWorkbook(wb);
   assert.equal(r.ok, true);
   if (!r.ok) return;
   assert.equal(r.data.schoolRows.length, 1);
@@ -80,7 +80,7 @@ check('two-sheet workbook reads both sheets with no warnings', () => {
 
 check('SINGLE-SHEET workbook warns instead of silently importing zero contacts', () => {
   const wb = workbookFile([['Schools', [{ name: 'Solo School', county: 'Madison' }]]]);
-  const r = interpretCombinedWorkbook(wb, []);
+  const r = interpretCombinedWorkbook(wb);
   assert.equal(r.ok, true);
   if (!r.ok) return;
   assert.equal(r.data.contactSheetName, null, 'single sheet must not be reused as contacts');
@@ -92,14 +92,14 @@ check('SINGLE-SHEET workbook warns instead of silently importing zero contacts',
 check('workbook with headers but no data rows is rejected', () => {
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['name', 'county']]), 'Schools');
-  const r = interpretCombinedWorkbook(wb, []);
+  const r = interpretCombinedWorkbook(wb);
   assert.equal(r.ok, false);
   if (r.ok) return;
   assert.equal(r.reason, 'no-rows');
 });
 
 check('workbook with no sheets at all is rejected', () => {
-  const r = interpretCombinedWorkbook({ SheetNames: [], Sheets: {} } as XLSX.WorkBook, []);
+  const r = interpretCombinedWorkbook({ SheetNames: [], Sheets: {} } as XLSX.WorkBook);
   assert.equal(r.ok, false);
   if (r.ok) return;
   assert.equal(r.reason, 'no-sheets');
@@ -110,7 +110,7 @@ check('empty contacts sheet is called out', () => {
     ['Schools', [{ name: 'Test HS', county: 'Madison' }]],
     ['Contacts', []],
   ]);
-  const r = interpretCombinedWorkbook(wb, []);
+  const r = interpretCombinedWorkbook(wb);
   assert.equal(r.ok, true);
   if (!r.ok) return;
   assert.ok(
@@ -124,24 +124,13 @@ check('contacts sheet missing schoolName column is called out', () => {
     ['Schools', [{ name: 'Test HS', county: 'Madison' }]],
     ['Contacts', [{ firstName: 'Ada', email: 'a@t.org' }]],
   ]);
-  const r = interpretCombinedWorkbook(wb, []);
+  const r = interpretCombinedWorkbook(wb);
   assert.equal(r.ok, true);
   if (!r.ok) return;
   assert.ok(
     r.data.warnings.some((w) => /schoolName/.test(w)),
     'unlinked contacts must be flagged'
   );
-});
-
-check('existing school names are reported as duplicates', () => {
-  const wb = workbookFile([
-    ['Schools', [{ name: 'Test HS', county: 'Madison' }]],
-    ['Contacts', [{ firstName: 'Ada', email: 'a@t.org', schoolName: 'Test HS' }]],
-  ]);
-  const r = interpretCombinedWorkbook(wb, ['test hs']);
-  assert.equal(r.ok, true);
-  if (!r.ok) return;
-  assert.deepEqual(r.data.duplicateNames, ['Test HS']);
 });
 
 // XLSX.read does NOT throw on junk — it returns a workbook with one empty
@@ -152,7 +141,7 @@ check('corrupt file parses to an empty workbook rather than throwing', () => {
   writeFileSync(path, 'this is not a spreadsheet');
   const bytes = new Uint8Array(readFileSync(path));
   const wb = XLSX.read(bytes, { type: 'array' });
-  const r = interpretCombinedWorkbook(wb, []);
+  const r = interpretCombinedWorkbook(wb);
   assert.equal(r.ok, false, 'corrupt input must not produce a usable preview');
   if (r.ok) return;
   assert.equal(r.reason, 'no-rows');
@@ -299,13 +288,13 @@ void (async () => {
     assert.deepEqual(headersOf(wb, 'Contacts'), COMBINED_CONTACT_HEADERS);
   });
   check('the blank combined template re-uploads to the "no data rows" message, not an error', () => {
-    assert.deepEqual(interpretCombinedWorkbook(roundTrip(buildCombinedTemplate()), []), { ok: false, reason: 'no-rows' });
+    assert.deepEqual(interpretCombinedWorkbook(roundTrip(buildCombinedTemplate())), { ok: false, reason: 'no-rows' });
   });
   check('a filled-in combined template reaches the preview with no warnings', () => {
     const wb = buildCombinedTemplate();
     XLSX.utils.sheet_add_aoa(wb.Sheets.Schools, [['Test High', '', 'Madison', '', 'Alton', 'IL', '62002', 'High School']], { origin: -1 });
     XLSX.utils.sheet_add_aoa(wb.Sheets.Contacts, [['Ann', 'Lee', 'ann@test.example', '', 'Counselor', 'Test High']], { origin: -1 });
-    const r = interpretCombinedWorkbook(roundTrip(wb), []);
+    const r = interpretCombinedWorkbook(roundTrip(wb));
     assert.ok(r.ok);
     if (r.ok) {
       assert.equal(r.data.schoolRows.length, 1);
@@ -318,7 +307,7 @@ void (async () => {
     const schools = headersOf(roundTrip(buildSchoolsTemplate()), 'Schools');
     assert.deepEqual(contacts, CONTACTS_TEMPLATE_HEADERS);
     assert.deepEqual(schools, SCHOOLS_TEMPLATE_HEADERS);
-    assert.deepEqual(contacts.map((h) => headerField(h, 'contacts')), ['firstName', 'lastName', 'email', 'phone', 'role', 'schoolId', 'notes']);
+    assert.deepEqual(contacts.map((h) => headerField(h, 'contacts')), ['firstName', 'lastName', 'email', 'phone', 'role', 'schoolId', 'schoolCity', 'schoolState', 'notes']);
     assert.deepEqual(schools.map((h) => headerField(h, 'schools')), ['name', 'district', 'county', 'address', 'city', 'state', 'zipCode', 'schoolType', 'notes']);
   });
 

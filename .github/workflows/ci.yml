@@ -78,3 +78,5 @@ jobs:
         run: npm run verify:generate-lists
       - name: Saves report success only after the database
         run: npm run verify:saves
+      - name: Event edits keep Chicago time and save whole
+        run: npm run verify:event-edit

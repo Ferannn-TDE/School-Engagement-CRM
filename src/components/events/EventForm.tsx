@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { createSaveGuard } from '../../utils/saveGuard';
+import { eventDateFromForm, formDateTime } from '../../utils/eventTime';
 import { useForm } from 'react-hook-form';
 import { Search, X } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { endAfterStartProblem, MAX, optionalText, requiredChoice, requiredText, trimStrings, wholeNumber } from '../../utils/formRules';
+import { MAX, optionalText, requiredChoice, requiredText, trimStrings, wholeNumber } from '../../utils/formRules';
 import { Input } from '../common/Input';
 import { Select } from '../common/Select';
-import { Textarea } from '../common/Textarea';
 import { Button } from '../common/Button';
 import { useAppContext } from '../../context/useAppContext';
 import { EventType, EventTypeLabels } from '../../types';
@@ -20,21 +20,15 @@ const eventSchema = z.object({
   // Starts blank and must be chosen, so no event is saved as "Outreach Fair" by default.
   type: requiredChoice('Choose an event type.'),
   date: requiredChoice('Choose the start date and time.'),
-  endDate: z.string().optional(),
   // Optional: 25 events from school calendars have no location, and requiring one
   // made them impossible to save.
   location: optionalText('Location', MAX.location),
   attendeeCountStr: wholeNumber('Attendee count', { max: 100000 }),
-  notes: optionalText('Notes', MAX.notes),
   participatingSchools: z.array(z.string()).max(2000, 'An event can list at most 2,000 schools.'),
   // Other: "Please specify" is required, and shown instead of "Other" (db/028).
   typeOther: optionalText('"Please specify"', MAX.other),
 })
-  .refine((d) => d.type !== 'other' || !!d.typeOther?.trim(), { path: ['typeOther'], message: 'Say what kind of event it is.' })
-  .superRefine((d, ctx) => {
-    const message = endAfterStartProblem(d.date, d.endDate);
-    if (message) ctx.addIssue({ code: 'custom', path: ['endDate'], message });
-  });
+  .refine((d) => d.type !== 'other' || !!d.typeOther?.trim(), { path: ['typeOther'], message: 'Say what kind of event it is.' });
 
 type EventFormData = z.infer<typeof eventSchema>;
 
@@ -65,11 +59,9 @@ export function EventForm({ event, onClose, onCreated, initialDate }: EventFormP
           // Events saved before db/028 have no type: the form asks for one.
           type: event.type ?? '',
           typeOther: event.typeOther ?? '',
-          date: event.date.slice(0, 16),
-          endDate: event.endDate?.slice(0, 16) || '',
+          date: formDateTime(event.date),
           location: event.location,
           attendeeCountStr: event.attendeeCount ? String(event.attendeeCount) : '',
-          notes: event.notes || '',
           participatingSchools: event.participatingSchools,
         }
       : {
@@ -114,16 +106,16 @@ export function EventForm({ event, onClose, onCreated, initialDate }: EventFormP
       name: data.name,
       type: data.type as EventType,
       typeOther: data.type === 'other' ? data.typeOther?.trim() : undefined,
-      date: new Date(data.date).toISOString(),
-      endDate: data.endDate ? new Date(data.endDate).toISOString() : undefined,
+      // Chicago wall time, kept as typed (utils/eventTime).
+      date: eventDateFromForm(data.date),
       location: data.location ?? '',
-      notes: data.notes || undefined,
       attendeeCount,
       participatingSchools: data.participatingSchools,
     };
 
     if (isEditing && event) {
-      const changes: Partial<Event> = { ...eventData };
+      // Midnight exactly is an all-day event (eventsService localDateTime).
+      const changes: Partial<Event> = { ...eventData, hasTime: !eventData.date.endsWith('T00:00:00') };
       await guard(() => updateEvent({ ...event, ...changes }, changes), () => {
         toast.success('Event updated successfully');
         onClose();
@@ -184,21 +176,13 @@ export function EventForm({ event, onClose, onCreated, initialDate }: EventFormP
           {...register('typeOther')}
         />
       )}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Input
-          label="Start Date & Time"
-          type="datetime-local"
-          required
-          error={errors.date?.message}
-          {...register('date')}
-        />
-        <Input
-          label="End Date & Time"
-          type="datetime-local"
-          error={errors.endDate?.message}
-          {...register('endDate')}
-        />
-      </div>
+      <Input
+        label="Date & Time (Central)"
+        type="datetime-local"
+        required
+        error={errors.date?.message}
+        {...register('date')}
+      />
       <Input
         label="Attendee Count"
         type="text"
@@ -288,12 +272,6 @@ export function EventForm({ event, onClose, onCreated, initialDate }: EventFormP
         </div>
       </div>
 
-      <Textarea
-        label="Notes"
-        rows={3}
-        error={errors.notes?.message}
-        {...register('notes')}
-      />
       <div className="flex justify-end gap-3 pt-4 border-t border-neutral-100">
         <Button variant="ghost" type="button" onClick={onClose}>
           Cancel

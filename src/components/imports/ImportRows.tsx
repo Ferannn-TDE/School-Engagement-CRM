@@ -334,7 +334,7 @@ export function AttachRowsButton({ batch, activities, onDone }: { batch: ImportB
         <FileUp size={14} /> Add rows from the original file
       </Button>
       {review && (
-        <Modal open onClose={busy ? () => {} : () => setReview(null)} title="Check the schools before adding the rows" size="xl">
+        <Modal open busy={busy} onClose={busy ? () => {} : () => setReview(null)} title="Check the schools before adding the rows" size="xl">
           <p className="text-sm text-neutral-700">
             <strong>{review.rows.length - uncertain.length}</strong> row{review.rows.length - uncertain.length === 1 ? ' names one of this import’s schools' : 's name one of this import’s schools'} exactly.{' '}
             {uncertain.length > 0 ? <><strong>{uncertain.length}</strong> {uncertain.length === 1 ? 'isn’t' : 'aren’t'} certain: choose a school, or leave the row out.</> : 'Nothing needs checking.'}

@@ -145,7 +145,7 @@ function RollbackDialog({ upload, restore, onClose, onChanged }: { upload: Direc
   };
 
   return (
-    <Modal open onClose={busy ? () => {} : onClose} title={restore ? 'Restore this upload?' : 'Roll back this upload?'} size="lg">
+    <Modal open busy={busy} onClose={busy ? () => {} : onClose} title={restore ? 'Restore this upload?' : 'Roll back this upload?'} size="lg">
       <div className="space-y-4 text-sm text-neutral-700">
         {restore ? (
           <p>The schools and contacts it added come back, and the contacts it updated get its values again. A contact edited since the rollback is left alone and listed.</p>

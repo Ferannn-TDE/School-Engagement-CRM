@@ -51,6 +51,7 @@ export function EventPicker({ id, label, value, onChange, near, allowCreate, all
   const [creating, setCreating] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
 
   const chosen = value && value !== NEW_EVENT ? state.events.find((e) => e.id === value) : undefined;
   const anchor = new Date(`${near || todayDay()}T12:00:00`).getTime();
@@ -92,6 +93,7 @@ export function EventPicker({ id, label, value, onChange, near, allowCreate, all
       <label htmlFor={id} className="block text-sm font-medium text-neutral-700 mb-1">{label}</label>
       <div className="relative">
         <button
+          ref={trigger}
           id={id}
           type="button"
           aria-haspopup="listbox"
@@ -149,7 +151,7 @@ export function EventPicker({ id, label, value, onChange, near, allowCreate, all
               )}
               {allowCreate && canEdit && (
                 <li className="border-t border-neutral-100 mt-1 pt-1">
-                  <button type="button" className={classNames(itemCls, 'text-siue-red font-medium')} onClick={() => { setOpen(false); setCreating(true); }}>
+                  <button type="button" className={classNames(itemCls, 'text-siue-red font-medium')} onClick={() => { setOpen(false); trigger.current?.focus(); setCreating(true); }}>
                     <Plus size={14} className="shrink-0" /> Create new event
                   </button>
                 </li>

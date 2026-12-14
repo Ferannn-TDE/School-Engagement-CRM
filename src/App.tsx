@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import { createPortal } from 'react-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
 import { useAuth } from './context/useAuth';
@@ -91,24 +92,29 @@ function App() {
           </Route>
         </Routes>
       </BrowserRouter>
-      <Toaster
-        position="top-right"
-        toastOptions={{
-          duration: 3000,
-          style: {
-            borderRadius: '10px',
-            background: '#373A3C',
-            color: '#fff',
-            fontSize: '14px',
-          },
-          success: {
-            iconTheme: { primary: '#0F7837', secondary: '#fff' },
-          },
-          error: {
-            iconTheme: { primary: '#C41E3A', secondary: '#fff' },
-          },
-        }}
-      />
+      {/* Outside #root: a dialog makes the app behind it inert (Modal), and a toast must
+          still be seen and announced while a dialog is open. */}
+      {createPortal(
+        <Toaster
+          position="top-right"
+          toastOptions={{
+            duration: 3000,
+            style: {
+              borderRadius: '10px',
+              background: '#373A3C',
+              color: '#fff',
+              fontSize: '14px',
+            },
+            success: {
+              iconTheme: { primary: '#0F7837', secondary: '#fff' },
+            },
+            error: {
+              iconTheme: { primary: '#C41E3A', secondary: '#fff' },
+            },
+          }}
+        />,
+        document.body,
+      )}
     </AuthProvider>
   );
 }

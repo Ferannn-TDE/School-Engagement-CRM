@@ -66,3 +66,5 @@ jobs:
         run: npm run verify:admin-export
       - name: Sign-in and sign-up don't reveal accounts
         run: npm run verify:auth-messages
+      - name: Security headers and safe external links
+        run: npm run verify:headers

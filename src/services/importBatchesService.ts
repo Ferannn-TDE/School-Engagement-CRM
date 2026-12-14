@@ -5,7 +5,7 @@ import type { PlannedActivity } from '../utils/activityImportFile';
 
 // Activity-import batches (db/022). A batch and its activities are saved together by
 // create_import_batch, and archived or restored together by archive_import_batch /
-// restore_import_batch; all three run as the signed-in user, so RLS and aal2 apply.
+// restore_import_batch; all three run as the signed-in user, so RLS and the role checks apply.
 
 interface ImportBatchRow {
   batch_id: string;

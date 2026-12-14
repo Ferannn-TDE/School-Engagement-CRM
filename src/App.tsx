@@ -8,8 +8,6 @@ import { AppLayout } from './components/layout/AppLayout';
 import { RegionScope } from './components/layout/RegionScope';
 import { LoginPage } from './pages/LoginPage';
 import { SignUpPage } from './pages/SignUpPage';
-import { MfaEnrollPage } from './pages/MfaEnrollPage';
-import { MfaVerifyPage } from './pages/MfaVerifyPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { SchoolsPage } from './pages/SchoolsPage';
 import { SchoolDetailPage } from './pages/SchoolDetailPage';
@@ -29,32 +27,17 @@ import { CountyDetailPage } from './pages/CountyDetailPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 
-function MfaGuard() {
-  const { user, loading } = useAuth();
-  if (loading) return <LoadingSpinner />;
-  if (!user) return <Navigate to="/login" replace />;
-  return <Outlet />;
-}
-
-
 function AuthGuard() {
-  const { user, loading, mfaLevel, mfaLoading, mfaRequired } = useAuth();
+  const { user, loading } = useAuth();
 
   // Only the first check (and a different account signing in) shows the spinner: background
-  // checks after a token refresh or tab focus are quiet (AuthContext), so the app below
+  // events after a token refresh or tab focus are quiet (AuthContext), so the app below
   // stays mounted with its data and the page keeps its place.
-  if (loading || mfaLoading) return <LoadingSpinner />;
+  if (loading) return <LoadingSpinner />;
   if (!user) return <Navigate to="/login" replace />;
 
-  // Viewers go straight in (db/025). Editors and admins must finish the authenticator step.
-  if (mfaRequired) {
-    if (mfaLevel?.nextLevel === 'aal1') return <Navigate to="/mfa/enroll" replace />;
-
-    if (mfaLevel && mfaLevel.currentLevel !== mfaLevel.nextLevel) {
-      return <Navigate to="/mfa/verify" replace />;
-    }
-  }
-
+  // Email and password is the whole sign-in, for every role (db/037). What someone may
+  // change comes from their role (RoleContext), and the database enforces it.
   return (
     // Keyed by account: a different person signing in always gets a fresh load.
     <AppProvider key={user.id}>
@@ -70,10 +53,8 @@ function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignUpPage />} />
-          <Route element={<MfaGuard />}>
-            <Route path="/mfa/enroll" element={<MfaEnrollPage />} />
-            <Route path="/mfa/verify" element={<MfaVerifyPage />} />
-          </Route>
+          {/* The old authenticator screens (removed with db/037): bookmarks go home. */}
+          <Route path="/mfa/*" element={<Navigate to="/" replace />} />
           <Route element={<AuthGuard />}>
             <Route element={<AppLayout />}>
               <Route path="/" element={<DashboardPage />} />

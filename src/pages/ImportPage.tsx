@@ -93,7 +93,7 @@ function DropzoneBody({
   if (isParsing) {
     return (
       <>
-        <Loader2 className="w-12 h-12 mx-auto mb-4 text-siue-red animate-spin" />
+        <Loader2 className="w-12 h-12 mx-auto mb-4 text-siue-red animate-spin" aria-hidden="true" />
         <p className="text-lg text-neutral-700 mb-2">Reading your file…</p>
         <p className="text-sm text-neutral-500">This can take a moment for large spreadsheets.</p>
         <p id={hintId} className="sr-only">{hint}</p>
@@ -824,7 +824,7 @@ export function ImportPage() {
                   >
                     {isImporting ? (
                       <>
-                        <Loader2 size={16} className="animate-spin" />
+                        <Loader2 size={16} className="animate-spin" aria-hidden="true" />
                         Importing…
                       </>
                     ) : toSave === 0 ? (
@@ -1004,7 +1004,7 @@ export function ImportPage() {
                   <Button onClick={() => void save()} disabled={isImporting || !archivedDirectory || toSave === 0}>
                     {isImporting ? (
                       <>
-                        <Loader2 size={16} className="animate-spin" />
+                        <Loader2 size={16} className="animate-spin" aria-hidden="true" />
                         Importing…
                       </>
                     ) : (

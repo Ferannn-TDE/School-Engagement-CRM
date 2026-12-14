@@ -29,6 +29,7 @@ import { schoolsWithAttendance } from '../utils/events';
 import { useToday } from '../hooks/useToday';
 import { CountyStudentsLine } from '../components/siueStudents/CountyStudents';
 import type { School as SchoolRecord } from '../types';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 
 /** Collapsible wrapper for the county-level charts below the directory. */
 function AnalysisSection({
@@ -94,6 +95,7 @@ function engagementBadgeVariant(pct: number): 'success' | 'warning' | 'error' {
 }
 
 export function CountiesPage() {
+  const reduceMotion = useReducedMotion();
   // Engagement is worked out from the schools and events already loaded (the view
   // took several seconds). Every state's data, then limited below like the summary.
   const { state, loading } = useAppContext();
@@ -350,8 +352,8 @@ export function CountiesPage() {
                     <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#8A8D8F' }} />
                     <Tooltip content={<ChartTooltipContent />} />
                     <Legend wrapperStyle={{ fontSize: '12px', color: '#54585A' }} />
-                    <Bar dataKey="total" fill="#54585A" radius={[4, 4, 0, 0]} name="Total Schools" />
-                    <Bar dataKey="engaged" fill="#CE1126" radius={[4, 4, 0, 0]} name="Reached" />
+                    <Bar isAnimationActive={!reduceMotion} dataKey="total" fill="#54585A" radius={[4, 4, 0, 0]} name="Total Schools" />
+                    <Bar isAnimationActive={!reduceMotion} dataKey="engaged" fill="#CE1126" radius={[4, 4, 0, 0]} name="Reached" />
                   </BarChart>
                 </ResponsiveContainer>
               ) : (
@@ -376,6 +378,7 @@ export function CountiesPage() {
                     {Object.values(ProgramCategory).map((cat, i) => (
                       <Bar
                         key={cat}
+                        isAnimationActive={!reduceMotion}
                         dataKey={cat}
                         stackId="a"
                         fill={CHART_COLORS[i % CHART_COLORS.length]}

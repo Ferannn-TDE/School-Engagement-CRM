@@ -30,6 +30,7 @@ import { eventDateText, newestEventFirst } from '../utils/eventTime';
 import { programCoverage as programCoverageOf } from '../utils/programCoverage';
 import { useToday } from '../hooks/useToday';
 import { ScrollRegion } from '../components/common/ScrollRegion';
+import { scrollBehavior } from '../hooks/useReducedMotion';
 
 /** School, Type, Contacts, Score, Engagement (the score's band, not the priority tier). */
 const SCHOOL_COLUMNS: ColumnSpec[] = ['primary', { kind: 'badge', width: '9.5rem' }, 'number', 'number', 'badge'];
@@ -340,7 +341,7 @@ export function CountyDetailPage() {
             title="Events"
             value={eventItems.length}
             subtitle="attended or listed"
-            onClick={() => document.getElementById('county-events')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            onClick={() => document.getElementById('county-events')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })}
             actionLabel="Show the events list"
             icon={<Calendar size={20} />}
           />

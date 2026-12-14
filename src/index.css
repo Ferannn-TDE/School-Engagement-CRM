@@ -224,6 +224,23 @@ select:not([multiple]):disabled {
 }
 
 /* Printing (the Meeting summary): the page alone, on Letter paper. */
+/* Reduce motion (audit E09): when the device asks for less motion, nothing slides,
+   fades, pulses, spins, scales on press or scrolls smoothly. Animations still run once
+   in a moment, so anything that waits for their end still hears it. Motion started from
+   script (smooth scrolling, charts) checks the same setting: hooks/useReducedMotion.ts. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+  *:active {
+    scale: none !important;
+  }
+}
+
 @media print {
   @page { size: letter; margin: 0.5in; }
   aside, .skip-nav, [data-print-hide] { display: none !important; }

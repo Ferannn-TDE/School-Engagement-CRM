@@ -8,6 +8,7 @@ import { Modal } from '../common/Modal';
 import { Missing } from '../common/Missing';
 import { Button } from '../common/Button';
 import { TOOLTIP_CLS } from '../../constants/charts';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { downloadFile, classNames } from '../../utils/helpers';
 import { fmt, listToCsv, pct, type ListSpec } from '../../utils/reportLists';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../common/tableColumns';
@@ -103,6 +104,7 @@ export function Columns({ rows, xKey, series, colorFor, onPick, ariaLabel, heigh
   ariaLabel: string;
   height?: number;
 }) {
+  const reduceMotion = useReducedMotion();
   const stacked = series.length > 1;
   return (
     <div className="space-y-2" role="img" aria-label={ariaLabel}>
@@ -138,6 +140,7 @@ export function Columns({ rows, xKey, series, colorFor, onPick, ariaLabel, heigh
           {series.map((s, si) => (
             <Bar
               key={s.key}
+              isAnimationActive={!reduceMotion}
               dataKey={s.key}
               stackId={stacked ? 'a' : undefined}
               fill={s.color}

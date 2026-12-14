@@ -216,7 +216,7 @@ export function ImportPage() {
   const [combinedPreview, setCombinedPreview] = useState<CombinedPreview | null>(null);
   const [combinedStep, setCombinedStep] = useState<'upload' | 'preview' | 'done'>('upload');
   const [combinedResult, setCombinedResult] = useState<{
-    schoolsCreated: number; schoolsUpdated: number; schoolsFailed: number;
+    schoolsCreated: number; schoolsExisting: number; schoolsFailed: number;
     contactsCreated: number; contactsUpdated: number; contactsFailed: number;
     archivedRestored: number; archivedSkipped: number;
   } | null>(null);
@@ -367,7 +367,7 @@ export function ImportPage() {
 
       const stats = {
         schoolsCreated: schoolResult.created,
-        schoolsUpdated: schoolResult.updated,
+        schoolsExisting: schoolResult.existing,
         schoolsFailed: schoolResult.failed,
         contactsCreated: contactResult.created,
         contactsUpdated: contactResult.updated,
@@ -382,7 +382,7 @@ export function ImportPage() {
       setCombinedStep('done');
 
       const totalNew = stats.schoolsCreated + stats.contactsCreated;
-      const totalUpdated = stats.schoolsUpdated + stats.contactsUpdated;
+      const totalUpdated = stats.contactsUpdated;
       const totalFailed = stats.schoolsFailed + stats.contactsFailed;
 
       if (totalFailed === 0) {
@@ -911,7 +911,7 @@ export function ImportPage() {
                     <p className="text-2xl font-bold text-neutral-800">{combinedPreview.schoolRows.length}</p>
                     {combinedPreview.duplicateNames.length > 0 && (
                       <p className="text-xs text-warning mt-1">
-                        {combinedPreview.duplicateNames.length} already exist (will skip)
+                        {combinedPreview.duplicateNames.length} already exist and won’t be changed. Updating existing schools from a combined file is turned off for now; contacts in the file are still added to them.
                       </p>
                     )}
                     <p className="text-xs text-neutral-500 mt-1">
@@ -973,7 +973,7 @@ export function ImportPage() {
                                   {archivedStatus(combinedRefs.schools[i]) ? (
                                     archivedBadge(archivedStatus(combinedRefs.schools[i])!)
                                   ) : isDup ? (
-                                    <Badge variant="warning">Duplicate — skip</Badge>
+                                    <Badge variant="warning">Exists — not changed</Badge>
                                   ) : (
                                     <Badge variant="success">New</Badge>
                                   )}
@@ -1063,7 +1063,7 @@ export function ImportPage() {
                     <div className="p-3 bg-neutral-50 rounded-lg">
                       <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-1">Schools</p>
                       <p className="text-sm text-neutral-700"><strong className="text-success">{combinedResult.schoolsCreated}</strong> new</p>
-                      <p className="text-sm text-neutral-700"><strong className="text-info">{combinedResult.schoolsUpdated}</strong> updated</p>
+                      <p className="text-sm text-neutral-700"><strong className="text-info">{combinedResult.schoolsExisting}</strong> already existed, not changed</p>
                       {combinedResult.schoolsFailed > 0 && (
                         <p className="text-sm text-neutral-700"><strong className="text-error">{combinedResult.schoolsFailed}</strong> failed</p>
                       )}

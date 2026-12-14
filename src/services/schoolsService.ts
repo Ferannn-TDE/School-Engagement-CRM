@@ -5,6 +5,7 @@ import type { School, SchoolType } from '../types';
 import type { DistrictOption } from '../utils/districts';
 import { nowISO } from '../utils/helpers';
 import { idChunks } from '../utils/bulkVerify';
+import { splitSchoolImport } from '../utils/schoolImport';
 
 interface SchoolRow {
   facility_key: string;
@@ -213,18 +214,20 @@ export async function createSchoolsBulk(
 }
 
 export interface ImportSchoolsResult {
+  /** New schools first (the first `created`), then the existing ones the file named. */
   schools: School[];
   created: number;
-  updated: number;
+  /** Already stored: left exactly as they are (audit A02). */
+  existing: number;
   failed: number;
 }
 
 /**
- * Import-specific bulk upsert. Pre-fetches existing schools by name so:
- *  - new schools are INSERTed with is_verified=false
- *  - existing schools are UPDATEd (address/county/etc.) but is_verified is preserved
- *  - per-row errors are caught so one bad row doesn't abort the batch
- *  - returns all schools (new + existing) so callers can build a name→id map for contacts
+ * The combined import's schools. Pre-fetches stored schools by name, then:
+ *  - new schools are INSERTed with is_verified=false;
+ *  - existing schools are NOT changed: updating them from a combined file is turned off
+ *    for now (audit A02). They are returned as stored so contacts can link to them;
+ *  - per-row errors are caught so one bad row doesn't abort the batch.
  */
 export async function importSchoolsBulk(
   schools: Array<{
@@ -236,11 +239,11 @@ export async function importSchoolsBulk(
     city: string;
     state: string;
     zipCode: string;
-    /** Omitted when the file doesn't say, so an existing school's type is kept. */
+    /** Omitted when the file doesn't say (a new school is then a high school). */
     schoolType?: 'high_school' | 'middle_school';
   }>
 ): Promise<ImportSchoolsResult> {
-  if (schools.length === 0) return { schools: [], created: 0, updated: 0, failed: 0 };
+  if (schools.length === 0) return { schools: [], created: 0, existing: 0, failed: 0 };
 
   const names = [...new Set(schools.map((s) => s.name).filter(Boolean))];
 
@@ -255,98 +258,62 @@ export async function importSchoolsBulk(
     throw fetchError;
   }
 
-  const existingByName = new Map<string, SchoolRow>(
-    (existingData as SchoolRow[]).map((r) => [r.name.toLowerCase(), r])
-  );
-
-  const allSchools: School[] = [];
-  let created = 0;
-  let updated = 0;
+  const { toAdd, alreadyThere } = splitSchoolImport(schools, existingData as SchoolRow[]);
+  const createdSchools: School[] = [];
+  const existingSchools: School[] = alreadyThere.map(rowToSchool);
   let failed = 0;
 
   await Promise.all(
-    schools.map(async (school) => {
-      const existing = existingByName.get(school.name.toLowerCase());
+    toAdd.map(async (school) => {
       try {
-        if (existing) {
-          // UPDATE — fill in only what the file provides. A blank cell never
-          // overwrites a stored value, and is_verified and data_source are kept.
-          const patch: Record<string, string | number> = {};
-          if (school.districtId != null) patch.district_id = school.districtId;
-          if (school.county.trim()) patch.county_name = school.county.trim();
-          if (school.address.trim()) patch.address = school.address.trim();
-          if (school.city.trim()) patch.city = school.city.trim();
-          if (school.zipCode.trim()) patch.zipcode = school.zipCode.trim();
-          if (school.state) patch.state_code = school.state;
-          if (school.schoolType) {
-            patch.type_of_school = school.schoolType === 'high_school' ? 'High School' : 'Middle School';
-          }
-          if (Object.keys(patch).length === 0) {
-            allSchools.push(rowToSchool(existing));
-            updated++;
-            return;
-          }
-          const { data, error } = await supabase
-            .from('schools')
-            .update(patch)
-            .eq('facility_key', existing.facility_key)
-            .select()
-            .single();
-          if (error) throw error;
-          allSchools.push(rowToSchool(data as SchoolRow));
-          updated++;
-        } else {
-          // INSERT — new record, is_verified=false
-          const { data, error } = await supabase
-            .from('schools')
-            .insert({
-              facility_key: crypto.randomUUID(),
-              name: school.name,
-              district_id: school.districtId ?? null,
-              county_name: school.county,
-              address: school.address,
-              city: school.city,
-              zipcode: school.zipCode,
-              state_code: school.state || null,
-              type_of_school: school.schoolType === 'middle_school' ? 'Middle School' : 'High School',
-              is_active: true,
-              data_source: 'imported',
-              is_verified: false,
-              priority_tier: 'standard',
-            })
-            .select()
-            .single();
-          if (error) throw error;
-          allSchools.push(rowToSchool(data as SchoolRow));
-          created++;
-        }
+        const { data, error } = await supabase
+          .from('schools')
+          .insert({
+            facility_key: crypto.randomUUID(),
+            name: school.name,
+            district_id: school.districtId ?? null,
+            county_name: school.county,
+            address: school.address,
+            city: school.city,
+            zipcode: school.zipCode,
+            state_code: school.state || null,
+            type_of_school: school.schoolType === 'middle_school' ? 'Middle School' : 'High School',
+            is_active: true,
+            data_source: 'imported',
+            is_verified: false,
+            priority_tier: 'standard',
+          })
+          .select()
+          .single();
+        if (error) throw error;
+        createdSchools.push(rowToSchool(data as SchoolRow));
       } catch (err) {
         const pgErr = err as { code?: string };
         if (pgErr?.code === '23505') {
-          // Unique-violation: the pre-fetch missed it (race / case mismatch).
-          // Recover the real row so contacts can still link to the correct id.
+          // Unique-violation: the pre-fetch missed it (race / case mismatch). Read the
+          // stored row, unchanged, so contacts can still link to the correct id.
           const { data: recovered } = await supabase
             .from('schools')
             .select('*')
             .ilike('name', school.name)
             .single();
           if (recovered) {
-            allSchools.push(rowToSchool(recovered as SchoolRow));
-            updated++; // counts as "existing, not re-inserted"
-          } else {
-            console.error(`importSchoolsBulk: failed for "${school.name}"`, err);
-            failed++;
+            existingSchools.push(rowToSchool(recovered as SchoolRow));
+            return;
           }
-        } else {
-          console.error(`importSchoolsBulk: failed for "${school.name}"`, err);
-          failed++;
-          if (existing) allSchools.push(rowToSchool(existing));
         }
+        console.error(`importSchoolsBulk: failed for "${school.name}"`, err);
+        failed++;
       }
     })
   );
 
-  return { schools: allSchools, created, updated, failed };
+  return {
+    schools: [...createdSchools, ...existingSchools],
+    created: createdSchools.length,
+    existing: existingSchools.length,
+    failed,
+  };
 }
 
 export async function updateSchool(id: string, updates: Partial<School>): Promise<void> {

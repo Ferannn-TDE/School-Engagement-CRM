@@ -72,3 +72,5 @@ jobs:
         run: npm run verify:workflows
       - name: Bulk Verify changes only the schools shown
         run: npm run verify:bulk-verify
+      - name: Combined import leaves existing schools alone
+        run: npm run verify:combined-import

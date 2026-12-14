@@ -15,9 +15,14 @@
 -- Who can do what, unchanged: everyone signed in reads both; only editors and admins
 -- change them (the "Editors add" and "Editors change" policies cover every column).
 --
+-- A scraped event whose start moves to or past its end time (or loses its date or start)
+-- loses the end time, instead of making the scraper's save fail: one refused event would
+-- undo the scraper's whole run. Today's scraper never updates an existing event (ON CONFLICT
+-- DO NOTHING in Scraper/helpers.py), so this is for a later one. In the app the same edit is
+-- refused, with a message, so the person decides.
+--
 -- What it does NOT change: no existing row and no policy. The scraper names the columns it
--- inserts and never updates an existing event (ON CONFLICT DO NOTHING in
--- Scraper/helpers.py), so it neither writes these nor runs into the rule.
+-- inserts, so it doesn't write these.
 --
 -- Order: this file FIRST, then the app. The app on main ignores both columns. The new app
 -- deployed first still reads and saves events, but saving an end time or notes would say
@@ -57,6 +62,24 @@ alter table public.events
   ),
   add constraint events_notes_check check (char_length(notes) <= 2000);
 
+create function public.clear_stale_event_end()
+returns trigger
+language plpgsql
+set search_path = ''
+as $fn$
+begin
+  if coalesce(current_setting('request.jwt.claims', true), '') = '' and new.is_scraped
+     and (new.date is null or new."time" is null or new."time" = time '00:00' or new.end_time <= new."time")
+     and (new.date, new."time") is distinct from (old.date, old."time") then
+    new.end_time := null;
+  end if;
+  return new;
+end;
+$fn$;
+revoke all on function public.clear_stale_event_end() from public, anon, authenticated;
+create trigger clear_stale_event_end before update on public.events
+  for each row when (new.end_time is not null) execute function public.clear_stale_event_end();
+
 comment on column public.events.end_time is 'Optional end on the same day, America/Chicago wall time; after "time" (db/044).';
 comment on column public.events.notes is 'Optional plain-text notes, up to 2,000 characters (db/044).';
 
@@ -73,7 +96,7 @@ notify pgrst, 'reload schema';
 -- TEST (after applying). One block; run it whole. It makes two test accounts and test
 -- events, works as an editor, a viewer and the scraper, and ends with an exception so
 -- EVERYTHING it did is rolled back (the exception is expected). Its message gives the
--- counts and prints any line that isn't a PASS. Expect 19 PASS, 0 FAIL.
+-- counts and prints any line that isn't a PASS. Expect 22 PASS, 0 FAIL.
 -- ============================================================================
 /*
 do $test$
@@ -158,6 +181,21 @@ begin
   select count(*) into n from public.events where external_id = 'schoolreach:test044' and end_time is null and notes is null;
   res := res || format('%s 7 the scraper''s insert works as before, once', case when n = 1 then 'PASS' else 'FAIL' end);
 
+  -- 7b. A scraped event with an end time whose start the scraper moves.
+  update public.events set "time" = '09:00', end_time = '10:30', notes = 'ours' where external_id = 'schoolreach:test044';
+  update public.events set "time" = '09:30' where external_id = 'schoolreach:test044';
+  select * into s from public.events where external_id = 'schoolreach:test044';
+  res := res || format('%s 7b a start the scraper moves to before the end keeps the end', case when s."time" = '09:30' and s.end_time = '10:30' then 'PASS' else 'FAIL' end);
+  update public.events set "time" = '11:00' where external_id = 'schoolreach:test044';
+  select * into s from public.events where external_id = 'schoolreach:test044';
+  res := res || format('%s 7c a start it moves past the end saves, and only the end time goes', case when s."time" = '11:00' and s.end_time is null and s.notes = 'ours' then 'PASS' else 'FAIL' end);
+  begin
+    update public.events set end_time = '10:00' where external_id = 'schoolreach:test044';
+    res := res || 'FAIL 7d an end before the start typed in the SQL Editor was saved'::text;
+  exception when check_violation then
+    res := res || 'PASS 7d an end before the start is still refused when the start didn''t move'::text;
+  end;
+
   -- 8. No other event was touched.
   select md5(coalesce(string_agg(t::text, '|' order by event_id), '')) into after_text from public.events t
    where fair_name is null or fair_name not like 'TEST 044%';
@@ -173,11 +211,13 @@ $test$;
 
 -- ============================================================================
 -- REVERSE. Deploy the app from before this change first. It keeps both columns and
--- everything typed in them (nothing is deleted); it only lifts the two rules. The older
+-- everything typed in them (nothing is deleted); it only lifts the rules. The older
 -- app ignores the columns.
 -- ============================================================================
 /*
 begin;
+drop trigger clear_stale_event_end on public.events;
+drop function public.clear_stale_event_end();
 alter table public.events drop constraint events_end_time_check, drop constraint events_notes_check;
 commit;
 
@@ -195,4 +235,7 @@ notify pgrst, 'reload schema';
 -- ============================================================================
 /*
 Not applied yet.
+
+Tested locally on Dec 14, 2026, on a Postgres with production's columns, NOT NULLs, foreign
+keys and trigger bodies: TEST 22 PASS, 0 FAIL.
 */

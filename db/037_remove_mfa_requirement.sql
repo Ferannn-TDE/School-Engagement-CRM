@@ -597,5 +597,7 @@ against didn't, so the school insert failed and staff, contacts, event_schools, 
 activities failed after it (no test school to point at). The SKIPs are tables that were empty
 before the TEST ran. The insert now sets state_code; the local copy now has production's NOT
 NULLs and keys for these tables, where the old TEST gives the same 6 FAILs and the fixed one
-138 PASS. Re-run of the fixed TEST on production: (pending).
+138 PASS. Re-run of the fixed TEST on production: 135 PASS, 0 FAIL, 3 SKIP. The 3 SKIPs
+are the SIUE current views (siue_student_current_batches, siue_student_current,
+siue_student_current_other), empty because the only SIUE upload is archived.
 */

@@ -99,6 +99,8 @@ create table backup.policies_before_037 as
   select * from pg_policies where schemaname = 'public' and tablename in ('user_roles', 'role_changes');
 create table backup.app_role_before_037 as
   select pg_get_functiondef('public.app_role()'::regprocedure) as definition;
+revoke all on schema backup from public, anon, authenticated;
+revoke all on all tables in schema backup from public, anon, authenticated;
 
 do $guard$
 begin
@@ -530,7 +532,9 @@ begin
     raise notice '%', line;
     if line like 'PASS%' then pass := pass + 1; elsif line like 'SKIP%' then skip := skip + 1; else fail := fail + 1; end if;
   end loop;
-  raise exception 'TEST 037 finished: % PASS, % FAIL, % SKIP. Everything above was rolled back.', pass, fail, skip;
+  raise exception 'TEST 037 finished: % PASS, % FAIL, % SKIP. Everything above was rolled back.%',
+    pass, fail, skip,
+    coalesce(E'\n' || (select string_agg(x, E'\n') from unnest(res) as x where x not like 'PASS%'), '');
 end
 $test$;
 */

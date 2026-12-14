@@ -243,6 +243,24 @@ Applied on its own instruction, after the Phase 4 app was live.
   `TEST 045 finished: 7 PASS, 0 FAIL. Everything above was rolled back.`
 - **After:** lines 22–23, BEFORE 2 again: no rows.
 
+## 046: rollback compares content only (fix-directory-rollback)
+
+Not applied. Follows the same rules as 038 to 045.
+
+| Check | Lines | Expected |
+|---|---|---|
+| BEFORE 1 | 30 | exactly three rows: `5aff3e75-…` `TEST-p4-directory.xlsx` `false`; `85e78e3d-…` `TEST-p4-contacts-edit.xlsx` `true`; `671fa543-…` `TEST-p5-school.xlsx` `true` |
+| BEFORE 2 | 33–34 | md5 and md5_no_cr both `3b9c59e5a105e3942eb483c3c9f73196`; `true`; `{search_path=""}` |
+| BEFORE 3 | 37 | `5aff3e75-…` 4; `671fa543-…` 1; `85e78e3d-…` 1 |
+
+- **Migration:** lines 39–70 (32 lines). Starts `begin;` / `do $only_test_uploads$`; ends
+  ` where import_id in (…);` / `commit;`. If any other upload exists it stops with
+  `046 stopped, nothing changed: …`: that is a stop.
+- **TEST:** lines 88–211 (124 lines). Expect
+  `TEST 046 finished: 15 PASS, 0 FAIL. Everything above was rolled back.`
+- **After:** lines 74–75: total `6`, stale `0`. Lines 77–78: `true`, `{search_path=""}`, md5 recorded
+  (locally `b9e1bfdea487d03675d7bce8e79759df`).
+
 ## Rehearsed
 
 On Dec 14, 2026 the whole procedure ran on a local Postgres with production's columns,

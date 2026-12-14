@@ -148,13 +148,16 @@ export function unlinkedAttendance(
   return map;
 }
 
-/** Schools with any imported attendance whose day has come, linked to an event or not. */
+/** Schools with attendance whose day has come, at one of these outreach events or with no
+ *  event linked. Attendance linked to an archived event or a testing date doesn't count. */
 export function schoolsWithAttendance(
-  activities: { schoolId: string; activityType: string; date: string }[],
-  today: string
+  activities: { schoolId: string; eventId?: string; activityType: string; date: string }[],
+  today: string,
+  events: { id: string; category?: string }[],
 ): Set<string> {
+  const live = new Set(events.filter((e) => e.category !== TESTING_DATE_CATEGORY).map((e) => e.id));
   return new Set(activities
-    .filter((a) => a.activityType === 'event_participation' && a.date.slice(0, 10) <= today)
+    .filter((a) => isAttendance(a) && a.date.slice(0, 10) <= today && (!a.eventId || live.has(a.eventId)))
     .map((a) => a.schoolId));
 }
 

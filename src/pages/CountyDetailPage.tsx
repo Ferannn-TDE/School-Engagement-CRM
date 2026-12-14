@@ -62,7 +62,7 @@ export function CountyDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.schools, state.contacts, state.events, state.activities, state.programs, countyName, countyState, today]);
   const engagementPct = useMemo(
-    () => mergeCountyRows(engagementRateFromData(state.schools, state.events, schoolsWithAttendance(state.activities, today)).filter(isThis))[0]?.engagement_pct ?? 0,
+    () => mergeCountyRows(engagementRateFromData(state.schools, state.events, schoolsWithAttendance(state.activities, today, state.events)).filter(isThis))[0]?.engagement_pct ?? 0,
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [state.schools, state.events, state.activities, countyName, countyState, today]
   );

@@ -106,7 +106,7 @@ export function CountiesPage() {
     [full.schools, full.contacts, full.events, full.activities, full.programs, today]
   );
   const engagementData = useMemo<CountyEngagementRow[]>(
-    () => engagementRateFromData(full.schools, full.events, schoolsWithAttendance(full.activities, today)),
+    () => engagementRateFromData(full.schools, full.events, schoolsWithAttendance(full.activities, today, full.events)),
     [full.schools, full.events, full.activities, today]
   );
 

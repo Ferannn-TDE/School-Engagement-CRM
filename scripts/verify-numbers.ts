@@ -8,11 +8,12 @@
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 
+import { engagementRateFromData } from '../src/services/analyticsService';
 import { activityDateError, happenedActivities, latestActivityDay, todayDay } from '../src/utils/activityDates';
 import { dashboardFigures } from '../src/utils/dashboard';
 import { buildEmailList } from '../src/utils/emailList';
 import { computeEngagementScore } from '../src/utils/engagementScore';
-import { attendanceByEvent, eventSchoolIds, eventTiming, outreachEvents, schoolsAtEvent } from '../src/utils/events';
+import { attendanceByEvent, eventSchoolIds, eventTiming, outreachEvents, schoolsAtEvent, schoolsWithAttendance } from '../src/utils/events';
 import { storedEventTime } from '../src/utils/eventTime';
 import { contactFreshness } from '../src/utils/freshness';
 import { buildContactList } from '../src/utils/generateList';
@@ -194,6 +195,13 @@ check('R13 B04: "updated in the last 12 months" is one line, by Chicago day, in 
   assert.deepEqual([snap['']['health.updated_recent'], snap['']['health.updated_older'], snap['']['health.not_dated']], [7, 1, 1]);
   const flagged = all.contacts.filter((c) => contactFreshness(c).length).map((c) => c.id);
   assert.deepEqual(flagged, ['1'], 'only the person Reports calls older');
+});
+
+check('R10 B09: attendance at an archived event or a testing date puts no school "at events"', () => {
+  const schools = [{ id: 'c2', county: 'A', state: 'IL' }, { id: 'c5', county: 'B', state: 'MO' }];
+  const none = all.events.filter((e) => e.id === 'e_14');
+  const rate = engagementRateFromData(schools, none, schoolsWithAttendance(all.activities.filter((a) => ['n12', 'n13'].includes(a.id)), TODAY, none));
+  assert.deepEqual(rate.map((r) => r.engaged_schools), [0, 0]);
 });
 
 check('R16: a student count under 5, zero included, reads "fewer than 5"', () => {

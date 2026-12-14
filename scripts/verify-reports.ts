@@ -372,7 +372,7 @@ console.log('Priorities: four lists that never overlap');
   check('attendance with no event linked still counts as attending; future-dated does not', () => {
     const more = [...acts, a('u1', 's6', '2026-10-01', 'event_participation'), a('u2', 's5', '2026-12-01', 'event_participation')];
     assert.deepEqual([...unlinkedAttendance(more, T)], [['s6', 1]]);
-    assert.deepEqual([...schoolsWithAttendance(more, T)].sort(), ['s1', 's2', 's6', 's8']);
+    assert.deepEqual([...schoolsWithAttendance(more, T, events)].sort(), ['s1', 's2', 's6', 's8']);
   });
 }
 

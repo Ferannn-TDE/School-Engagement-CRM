@@ -187,7 +187,7 @@ begin
   reset role;
   perform set_config('request.jwt.claims', '', true);
   update public.staff set phone = '618-555-0777' where staff_id = c_s;
-  update public.staff set last_scraped_at = now(), missed_runs = 2, missing_since = now(), scraper_score = 0.4, scraper_score_at = now(),
+  update public.staff set last_scraped_at = now(), missed_runs = 3, missing_since = now(), scraper_score = 0.4, scraper_score_at = now(),
          pending_scraped = '{"phone": "618-555-0666"}' where staff_id = c_k;
   update public.schools set last_scraped_at = now(), source_status = 'working', source_checked_at = now(), missed_runs = 1 where facility_key = s_k;
   perform set_config('request.jwt.claims', editor_claims, true);

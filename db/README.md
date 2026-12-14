@@ -102,6 +102,16 @@ Known, decided not to build yet. Each needs an owner or a client decision.
    built from the numbered files alone doesn't match production, and tests written against
    one can pass locally and fail there. Fix: take a reviewed schema-only baseline from
    production as the first file, and check it against the schema doc.
+   Found again 2026-12-14, when 046's TEST stopped on production: the local test database
+   lacked `schools_missing_after_three_runs` and `staff_missing_after_three_runs`
+   (`missing_since` only once `missed_runs` reaches 3). Both come from 011, so here the gap was
+   in the hand-built local base, not on production. The same base had seven more of
+   production's CHECK rules under Postgres's default names instead of the names 011, 013, 014
+   and 028 give them (`events_event_type_known`, `schools_missed_runs_not_negative`,
+   `schools_source_status_values`, `schools_staff_page_override_is_a_link`,
+   `schools_website_override_is_a_link`, `staff_missed_runs_not_negative`,
+   `staff_scraper_score_not_negative`). The local base now matches production's list of 49
+   CHECK rules exactly. The baseline above would catch this kind of gap too.
 12. **Closed 2026-12-14: an import batch dated year 0022.** Client decision (Dec 14): the
    date is 2022-08-15. 039 corrects it, logs it, and makes the database refuse dates before
    2000-01-01. Not corrected on production until 039 is applied.

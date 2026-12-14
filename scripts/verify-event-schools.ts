@@ -57,6 +57,7 @@ check('Priorities "on an upcoming event" and the region filter see the host scho
 const ALLOWED = new Set([
   'src/types/index.ts',                  // the Event type
   'src/utils/events.ts',                 // the rule itself
+  'src/utils/listed.ts',                 // takes archived schools off events as they load
   'src/services/eventsService.ts',       // reads and saves the two sources
   'src/components/events/EventForm.tsx', // edits the participants; shows the host read-only
   'src/components/events/EventDetails.tsx', // labels the host apart from the participants

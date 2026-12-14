@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { activityDateError, latestActivityDay, todayDay } from '../src/utils/activityDates';
 import { dashboardFigures } from '../src/utils/dashboard';
 import { buildEmailList } from '../src/utils/emailList';
-import { attendanceByEvent, eventTiming, outreachEvents, schoolsAtEvent } from '../src/utils/events';
+import { attendanceByEvent, eventSchoolIds, eventTiming, outreachEvents, schoolsAtEvent } from '../src/utils/events';
 import { storedEventTime } from '../src/utils/eventTime';
 import { buildContactList } from '../src/utils/generateList';
 import { scopeToRegion, type Region } from '../src/utils/region';
@@ -86,6 +86,12 @@ check('R3 B03: activities at archived schools, and future ones, count nowhere', 
   assert.deepEqual([s.logged, s.since], [11, '2025-12-13']);
 });
 
+check('R3 B03: the app drops them once, where its data is shared with every page', () => {
+  const app = source('src/context/AppContext.tsx');
+  assert.match(app, /listedActivities\(/);
+  assert.match(app, /listedEvents\(/);
+});
+
 check('R4: a person belongs to their linked school first, and not at an archived school', () => {
   assert.deepEqual(by((r) => snap[r]['contacts.total']), { All: 9, IL: 5, MO: 4 });
   assert.deepEqual(by((r) => snap[r]['contacts.active']), { All: 8, IL: 4, MO: 4 });
@@ -122,6 +128,13 @@ check('R8 B02: sorting the Events list by date keeps events with no date last, e
   const column = source('src/pages/EventsPage.tsx').match(/id: 'date',[\s\S]*?cell:/)?.[0] ?? '';
   assert.match(column, /accessorFn: \(e\) => e\.date \?\? undefined/);
   assert.match(column, /sortUndefined: 'last'/);
+});
+
+check('R9 A16: an archived school is on no event', () => {
+  const ids = Object.fromEntries(all.events.map((e) => [e.id, eventSchoolIds(e)]));
+  assert.deepEqual(ids['e_17'], []);
+  assert.deepEqual(ids['e_18'], ['c4', 'c1']);
+  assert.equal(snap['']['events.upcoming_with_schools'], 2);
 });
 
 check('R11: the schools at an event are those listed plus those that attended', () => {

@@ -11,7 +11,7 @@ import { writeErrorMessage } from '../utils/writeErrors';
 import { AppContext, useAppContext } from './useAppContext';
 import type { School, Contact, Event, ActivityRecord, ActivityChanges, Program } from '../types';
 import { attendanceByEvent, schoolsAtEvent } from '../utils/events';
-import { listedActivities } from '../utils/listed';
+import { listedActivities, listedEvents } from '../utils/listed';
 import { useToday } from '../hooks/useToday';
 import { nowISO } from '../utils/helpers';
 import {
@@ -306,10 +306,11 @@ async function loadStartupTables(): Promise<StartupLoad> {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [stored, dispatch] = useReducer(reducer, initialState);
-  // Every page sees only listed schools' activities (docs/numbers.md R3), so archiving a
-  // school takes effect everywhere at once.
+  // Every page sees only listed schools' activities, and events without their archived
+  // schools (docs/numbers.md R3, R9), so archiving a school takes effect everywhere at once.
   const activities = useMemo(() => listedActivities(stored.activities, stored.schools), [stored.activities, stored.schools]);
-  const state = useMemo(() => ({ ...stored, activities }), [stored, activities]);
+  const events = useMemo(() => listedEvents(stored.events, stored.schools), [stored.events, stored.schools]);
+  const state = useMemo(() => ({ ...stored, activities, events }), [stored, activities, events]);
   const today = useToday();
   const [loading, setLoading] = useState(true);
   const [loadErrors, setLoadErrors] = useState<LoadErrors>({});

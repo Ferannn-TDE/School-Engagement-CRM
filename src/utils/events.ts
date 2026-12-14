@@ -20,8 +20,9 @@ export function outreachEvents(events: Event[]): Event[] {
 /**
  * Every school on an event, each once: its host school (events.schools_involved, the
  * school whose calendar listed it) plus the live event_schools rows (db/031). An archived
- * event has none. The app only loads events that aren't archived and event_schools rows
- * that aren't archived (eventsService.fetchEvents), so this is the whole rule. Every
+ * event has none. The app only loads events and event_schools rows that aren't archived
+ * (eventsService.fetchEvents) and drops archived schools from both (utils/listed), so this
+ * is the whole rule. Every
  * count or list of an event's schools goes through here; verify:event-schools checks
  * nothing else reads participatingSchools or hostSchoolId for that.
  */

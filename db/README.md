@@ -112,6 +112,15 @@ Known, decided not to build yet. Each needs an owner or a client decision.
 14. **Closed 2026-12-14: link attendance to its event.** The import screen asks for the event,
    and Imports → Lists not linked to an event goes through the old ones (040 and the Phase 4
    app). Each list is still linked by a person.
+15. **Scraped event dates skipped by 039 are seen only in SQL.** Once 039 is applied, a
+   scraped event with a date before 2000-01-01 is saved without it (a new event has no
+   date; an existing one keeps the date it had), and the skipped date goes to
+   `scraper_skipped_dates` (editors and admins can read it). No app screen lists that
+   table, and the scraper never updates an event it already has, so a new event stays
+   without a date until someone fills it in. Until there's a screen, check after each
+   scraper run: `select * from public.scraper_skipped_dates order by skipped_at desc;`,
+   then fix the date on the event (or on its source) by hand. Owner: not assigned.
+
 ## Client decisions (Dr. Gordon, 2026-12-13)
 
 - **Attendance** means imported lists plus manually logged attendance: both are counted.

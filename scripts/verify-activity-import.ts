@@ -32,7 +32,7 @@ import {
   planActivities,
   readActivityWorkbook,
 } from '../src/utils/activityImportFile.ts';
-import { parseVisitors } from '../src/utils/visitors.ts';
+import { parseVisitors, visitorRowMessage } from '../src/utils/visitors.ts';
 
 const FIXTURES = join(process.cwd(), 'scripts', 'fixtures', 'activity-import');
 let passed = 0;
@@ -210,6 +210,27 @@ async function main() {
     assert.deepEqual(parseVisitors(' 25 '), { value: 25, error: '' });
     assert.deepEqual(parseVisitors('1,200'), { value: 1200, error: '' });
     for (const bad of ['0', '-3', '2.5', 'twelve', '10001']) assert.ok(parseVisitors(bad).error, bad);
+  });
+  check('Visitors: commas only as thousands separators (A15)', () => {
+    for (const ok of [['1,200', 1200], ['10,000', 10000], ['999', 999]] as const) {
+      assert.deepEqual(parseVisitors(ok[0]), { value: ok[1], error: '' }, ok[0]);
+    }
+    for (const bad of ['1,5', '1,,2', ',5', '5,', '1,2345', '12,34,567']) {
+      assert.equal(parseVisitors(bad).value, null, bad);
+      assert.ok(parseVisitors(bad).error, bad);
+    }
+  });
+  check('every Visitors error names the row and shows what was typed (A15)', () => {
+    assert.equal(visitorRowMessage(12, '25'), '');
+    assert.equal(visitorRowMessage(12, ''), '');
+    const message = visitorRowMessage(12, '1,5');
+    assert.match(message, /^Row 12: /);
+    assert.match(message, /“1,5”/);
+  });
+  check('the import preview shows the row-named message (A15)', () => {
+    assert.match(readFileSync('src/components/imports/ActivityImport.tsx', 'utf8'), /visitorRowMessage\(r\.row, /);
+    // Adding rows to an older batch names each row whose Visitors value couldn't be read.
+    assert.match(readFileSync('src/components/imports/ImportRows.tsx', 'utf8'), /visitorRowMessage\(r\.row, /);
   });
   check('skipped rows (no school chosen) are left out', () => {
     assert.deepEqual(planActivities([{ row: 1, schoolId: null }, { row: 2, schoolId: 'a' }]), [

@@ -24,7 +24,7 @@ import {
 } from '../../utils/activityImportMatch';
 import { buildActivityTemplate, fileHash, planActivities, readActivityWorkbook } from '../../utils/activityImportFile';
 import { looksLikeSpreadsheet } from '../../utils/importParsing';
-import { parseVisitors, visitorsLabel } from '../../utils/visitors';
+import { parseVisitors, visitorRowMessage, visitorsLabel } from '../../utils/visitors';
 import { EventPicker, NEW_EVENT } from '../events/EventPicker';
 import { archiveEvent, createImportedEvent } from '../../services/eventsService';
 import { eventSourceLabel, similarEvents } from '../../utils/events';
@@ -773,7 +773,7 @@ export function ActivityImport() {
                               {r.name} <span className="text-neutral-500">({placeLabel(r) || 'no city or state'})</span>
                               {r.visitors && (
                                 visitorsByRow.get(r.row)?.error ? (
-                                  <p className="text-xs text-error mt-0.5">Visitors “{r.visitors}”: {visitorsByRow.get(r.row)!.error.toLowerCase()}</p>
+                                  <p className="text-xs text-error mt-0.5">{visitorRowMessage(r.row, r.visitors)}</p>
                                 ) : (
                                   <p className="text-xs text-neutral-500 mt-0.5">{visitorsLabel(visitorsByRow.get(r.row)!.value!)}</p>
                                 )

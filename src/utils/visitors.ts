@@ -6,10 +6,14 @@ export const MAX_VISITORS = 10000;
  * whole number from 1 to MAX_VISITORS (activities.attendee_count is >= 1, db/022).
  */
 export function parseVisitors(text: string): { value: number | null; error: string } {
-  const t = text.trim().replace(/,/g, '');
-  if (!t) return { value: null, error: '' };
-  if (!/^\d+$/.test(t)) return { value: null, error: 'Enter a whole number, or leave it blank' };
-  const n = Number(t);
+  const typed = text.trim();
+  if (!typed) return { value: null, error: '' };
+  // Commas only as thousands separators ("1,200"): "1,5" or "1,,2" is refused rather than
+  // read as 15 or 12 (audit A15).
+  if (!/^\d+$/.test(typed) && !/^\d{1,3}(,\d{3})+$/.test(typed)) {
+    return { value: null, error: 'Enter a whole number, or leave it blank' };
+  }
+  const n = Number(typed.replace(/,/g, ''));
   if (n < 1) return { value: null, error: 'Enter at least 1, or leave it blank' };
   if (n > MAX_VISITORS) return { value: null, error: `Enter ${MAX_VISITORS.toLocaleString()} or fewer` };
   return { value: n, error: '' };
@@ -17,4 +21,11 @@ export function parseVisitors(text: string): { value: number | null; error: stri
 
 export function visitorsLabel(n: number): string {
   return `${n.toLocaleString()} visitor${n === 1 ? '' : 's'}`;
+}
+
+
+/** A Visitors problem for one file row, naming the row and what was typed; '' if none. */
+export function visitorRowMessage(row: number, typed: string): string {
+  const { error } = parseVisitors(typed);
+  return error ? `Row ${row}: Visitors “${typed.trim()}”: ${error.toLowerCase()}.` : '';
 }

@@ -203,6 +203,7 @@ them needs a database or any secret.
 | `npm run verify:clear-fields` | Clearing an optional field on a school, contact or event saves null; fields not changed are left out, and zero is kept as zero |
 | `npm run verify:paged-reads` | Every database read that can return many rows is paged (1,000 rows per request), ordered by a unique key; fails on a new unpaged read |
 | `npm run verify:dates` | Activity and event dates, in the forms and the importer, must be from 2000-01-01 to 2 years ahead; the message shows the date typed |
+| `npm run verify:email-list` | Generate Lists copy and CSV leave out contacts with no email, keep each address once (any case or spacing), and list malformed addresses to fix on the contact |
 | `npm run verify:no-deletes` | No code under `src/` deletes from the database |
 | `npm run verify:no-names` | Visitors' names can't reach lists, exports or Reports |
 | `npm run verify:no-student-fields` | No student name, ID, birth date or email appears in the SIUE students code or migrations |
@@ -225,7 +226,8 @@ npm run lint && npm run build && npm run verify:import && npm run verify:activit
   && npm run verify:event-edit \
   && npm run verify:clear-fields \
   && npm run verify:paged-reads \
-  && npm run verify:dates
+  && npm run verify:dates \
+  && npm run verify:email-list
 ```
 
 ## Open items and proposals

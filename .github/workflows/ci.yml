@@ -86,3 +86,5 @@ jobs:
         run: npm run verify:paged-reads
       - name: Dates from 2000 to 2 years ahead
         run: npm run verify:dates
+      - name: Email lists count distinct valid addresses
+        run: npm run verify:email-list

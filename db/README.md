@@ -50,6 +50,8 @@ how 001 and 002 went missing once (found and re-applied on 2026-09-26/28).
 | `044_event_end_time_and_notes.sql` | **Not applied.** Adds two optional columns to `events`: `end_time` (the same day as the start, America/Chicago wall time like `time`, and after it; none on an all-day event) and `notes` (plain text, up to 2,000 characters). Existing rows keep NULL in both. Everyone signed in reads them; the existing editor policies cover who writes them. The scraper never writes either; if it moves a start past the end, the end time goes and its save doesn't fail. Apply before deploying the app that shows them. TEST: expect 22 PASS, 0 FAIL. REVERSE lifts the two rules and keeps the columns and what was typed. |
 | `045_import_writes_only_through_functions.sql` | **Not applied.** Only after the Phase 4 app is live. Takes away the last direct write to `import_rows`, blanking a visitor's name, which the app then does through `remove_visitor_name`. TEST: expect 7 PASS, 0 FAIL. |
 
+How 038 to 044 go onto production, with every check's expected result and when to stop: `APPLY-phase4.md`.
+
 ## Open items (handoff, 2026-11-13)
 
 Known, decided not to build yet. Each needs an owner or a client decision.

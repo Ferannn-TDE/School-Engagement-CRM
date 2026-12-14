@@ -108,7 +108,16 @@ Known, decided not to build yet. Each needs an owner or a client decision.
    have to be fixed by hand on the contact. Known: a `.ord` domain (for `.org`),
    `l12.mo.us` (for `k12.mo.us`), `coleriindian.org`, and `kennett@k12.mo.us` (no
    district in the domain). Search Contacts for each and correct it.
-  
+14. **Phase 4: link attendance to its event.** On 2026-12-13, 0 of 1,077 activities and 0 of
+   33 import batches had an `event_id`, although 397 activities are event attendance, so
+   Event impact has nothing to show. The import screen has a "Linked event (optional)"
+   field, but it starts on "No event" and nothing asks for it. To build:
+   - the import screen asks for the event when the type is Event attendance, suggesting
+     events on the same date;
+   - editors get a "Link to event" action that sets the event on a batch and all its
+     activities together, and is logged. This needs a migration;
+   - no automatic backfill: a person chooses each event.
+
 
 ## Client decisions (Dr. Gordon, 2026-12-13)
 

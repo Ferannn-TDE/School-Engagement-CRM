@@ -22,7 +22,7 @@ import { meetingSummary } from '../src/utils/meetingSummary';
 import { priorityLists } from '../src/utils/priorities';
 import { programCoverage } from '../src/utils/programCoverage';
 import { eventStates, scopeToRegion, type Region } from '../src/utils/region';
-import { addMonths, eventImpact, monthly, reach, reportSnapshot } from '../src/utils/reports';
+import { addMonths, eventImpact, monthly, noImpactText, reach, reportSnapshot } from '../src/utils/reports';
 import { setupStatus } from '../src/utils/setupStatus';
 import { studentCountText } from '../src/utils/siueStudents';
 import { readStudentParts } from '../src/utils/studentRead';
@@ -252,6 +252,16 @@ check('Follow-ups: a call, email, visit or other counts, and the label says so',
     assert.doesNotMatch(source(`src/${f}`), /call, email or visit/, f);
     assert.match(source(`src/${f}`), /call, email, visit or other/, f);
   }
+});
+
+check('Event impact: with nothing linked, a plain sentence instead of zeros', () => {
+  const unlinked = all.activities.map((a) => ({ ...a, eventId: undefined }));
+  const none = 'No attendance lists are linked to events yet';
+  assert.deepEqual(eventImpact(all.events, unlinked, all.schools, TERM, TODAY), []);
+  assert.equal(noImpactText(unlinked, 'Fall 2026'), none);
+  assert.equal(noImpactText(all.activities.filter((a) => a.id === 'n9'), 'Fall 2026'), none, 'a linked visit is not attendance');
+  assert.equal(noImpactText(all.activities, 'Spring 2026'), 'No event in Spring 2026 has attendance linked to it');
+  for (const f of ['components/reports/ReportSections', 'pages/MeetingSummaryPage']) assert.match(source(`src/${f}.tsx`), /noImpact/, f);
 });
 
 check('B10: the setup box counts imported activities and lists that count, and says what they are', () => {

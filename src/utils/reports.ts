@@ -496,6 +496,14 @@ export function eventImpact(events: Event[], activities: ActivityRecord[], schoo
       || (a.day < b.day ? 1 : a.day > b.day ? -1 : a.eventId.localeCompare(b.eventId)));
 }
 
+/** What to say when no event in the range has attendance. Pass every state's activities:
+ *  the first answer is about all of them, not the region chosen. */
+export function noImpactText(activities: ActivityRecord[], rangeLabel: string): string {
+  return activities.some((a) => isAttendance(a) && a.eventId)
+    ? `No event in ${rangeLabel} has attendance linked to it`
+    : 'No attendance lists are linked to events yet';
+}
+
 // ── Coverage gaps ───────────────────────────────────────────────────────────────
 
 export interface Gaps {

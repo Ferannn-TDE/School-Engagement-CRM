@@ -10,7 +10,7 @@ import { useUrlState, useUrlStateBatch } from '../hooks/useUrlState';
 import { MIN_MONTHS_FOR_TREND } from '../constants/reportSettings';
 import {
   activitySummary, comparisonFor, contactCoverage, countedActivities, dataHealth, eventImpact, eventSummary, formatDay, formatRange,
-  gaps, monthly, reach, resolveRange, type RangePreset,
+  gaps, monthly, noImpactText, reach, resolveRange, type RangePreset,
 } from '../utils/reports';
 import { fmt, listBuilders, type ListSpec } from '../utils/reportLists';
 import { setupStatus, type SetupStatus } from '../utils/setupStatus';
@@ -65,6 +65,7 @@ export function ReportsPage() {
       coverage: contactCoverage(data.schools, data.contacts),
       events: eventSummary(data.events, range, today),
       impact: eventImpact(data.events, data.activities, data.schools, range, today),
+      noImpact: noImpactText(full.activities, range.label),
       gaps: gaps(data.schools, data.activities, range.end),
       health: dataHealth(data.schools, data.contacts, range.end),
       lists: listBuilders(data, range.end),

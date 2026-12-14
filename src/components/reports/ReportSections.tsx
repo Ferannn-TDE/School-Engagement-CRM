@@ -32,6 +32,8 @@ export interface ReportModel {
   coverage: ContactCoverage;
   events: EventSummary;
   impact: EventImpact[];
+  /** Said instead of figures when no event has attendance. */
+  noImpact: string;
   gaps: Gaps;
   health: DataHealth;
   lists: ReturnType<typeof listBuilders>;
@@ -468,7 +470,7 @@ export function ImpactSection({ m }: { m: ReportModel }) {
       takeaway={best
         ? <><b>{names.get(best.eventId)}</b> drew the most schools ({fmt(best.schoolIds.length)}{best.visitors ? `, ${plural(best.visitors, 'visitor')}` : ''}).{' '}
           {closedSchools ? <><b>{fmt(closedFollowed)} of {plural(closedSchools, 'school')}</b> got a follow-up within {FOLLOW_UP_DAYS} days.</> : `Follow-up rates are final ${FOLLOW_UP_DAYS} days after each event.`}</>
-        : <>{range.label} has <b>{plural(e.pastIds.length, 'past outreach event')}</b>, but none has attendance yet, so there is nothing to rank.</>}
+        : <>{m.noImpact}, so there is nothing to rank.</>}
       source={`events (testing dates left out) dated in the range and before today. Ranked only with attendance: an imported list with the event chosen, or an activity of type Event attendance logged by hand for it. Follow-up = a call, email, visit or other within ${FOLLOW_UP_DAYS} days after, not part of the same event.`}
     >
       <Tiles>
@@ -476,8 +478,10 @@ export function ImpactSection({ m }: { m: ReportModel }) {
           value={<Figure value={e.pastIds.length} onOpen={open} list={() => lists.events(e.pastIds, 'Past outreach events', range.label, `past-events-${slug(range.label)}`)} />} />
         <Tile label="Upcoming outreach events" note={`From ${formatDay(today)}`}
           value={<Figure value={e.upcomingIds.length} onOpen={open} list={() => lists.events(e.upcomingIds, 'Upcoming outreach events', `From ${formatDay(today)}`, 'upcoming-events')} />} />
-        <Tile label="With attendance"
-          value={<Figure value={impact.length} onOpen={open} list={() => lists.events(impact.map((x) => x.eventId), 'Events with attendance', range.label, 'events-with-attendance')} />} />
+        {impact.length > 0 && (
+          <Tile label="With attendance"
+            value={<Figure value={impact.length} onOpen={open} list={() => lists.events(impact.map((x) => x.eventId), 'Events with attendance', range.label, 'events-with-attendance')} />} />
+        )}
       </Tiles>
       {impact.length ? (
         <div className="overflow-x-auto">
@@ -522,8 +526,8 @@ export function ImpactSection({ m }: { m: ReportModel }) {
           </table>
         </div>
       ) : (
-        <Note title="Results appear once attendance is recorded.">
-          Import an attendance list with its event chosen (Import data → Import activities). The event then shows its schools and visitors here, and whether each school got a call, email, visit or other within {FOLLOW_UP_DAYS} days.
+        <Note title={m.noImpact}>
+          To link one, choose the event when importing an attendance list (Import data → Import activities). The event then shows its schools and visitors here, and whether each school got a call, email, visit or other within {FOLLOW_UP_DAYS} days.
         </Note>
       )}
     </ReportSection>

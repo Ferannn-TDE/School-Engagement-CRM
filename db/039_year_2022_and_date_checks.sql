@@ -264,7 +264,20 @@ commit;
 -- Checked before applying (paste the BEFORE APPLYING outputs here, inside a comment)
 -- ============================================================================
 /*
-Not applied yet.
+Applied to production on Dec 14, 2026 (SQL Editor, by Ferannn-TDE).
+BEFORE 1: batch 8a2048d3-5a93-4f18-b3c9-90a26a4861d7, Book16.xlsx, event_participation, 0022-08-15,
+          row_count 176, event_id null, archived false, created_by a CRM email (not written here)
+          expected: that batch, 0022-08-15, 176, false; the other columns: record
+BEFORE 2: 0022-08-15, archived false, count 93, visitors 162 (no archived row)
+          expected: 0022-08-15, false, 93; possibly an archived row; visitors: record
+BEFORE 3: no rows          expected: no rows
+BEFORE 4: no rows          expected: no rows
+BEFORE 5: guard_bulk_delete, require_other_text, stamp_archive          expected: exactly those three
+Migration: no error. (Actor line filled in the editor copy only; no warning shown.)
+TEST: TEST 039 finished: 18 PASS, 0 FAIL. Everything above was rolled back.          expected: 18 PASS, 0 FAIL
+AFTER 1: 2022-08-15, 2022-08-15, false, 93 (one row)
+          expected: 2022-08-15, 2022-08-15, false, 93, and no archived row since BEFORE 2 had none; nothing on 0022
+AFTER 2: no rows          expected: no rows
 
 Tested locally on Dec 14, 2026, on a Postgres with production's columns, NOT NULLs, foreign
 keys and trigger bodies: TEST 18 PASS, 0 FAIL; 5 rules broken on purpose, each caught.

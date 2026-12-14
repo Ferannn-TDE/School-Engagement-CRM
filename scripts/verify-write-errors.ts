@@ -42,6 +42,9 @@ check('missing migration 031 is explained', () => {
 });
 
 const cases: Array<[string, object, RegExp]> = [
+  ['our own "already imported"', { code: '23505', message: 'This file is already imported ("a.xlsx", dated 2026-10-01). Archive or replace that import first.' }, /^This file is already imported/],
+  ['our own date check', { code: '23514', message: 'The date must be from 2000 to 2 years ahead' }, /^The date must be from 2000/],
+  ['old event date', { code: '23514', message: "An event's date must be 2000-01-01 or later (events_date_from_2000)" }, /^the date must be 2000 or later$/],
   ['duplicate', { code: '23505', message: 'duplicate key value violates unique constraint "x"' }, /already exists/],
   ['event type check', { code: '23514', message: 'new row for relation "events" violates check constraint "events_event_type_known"' }, /event type/],
   ['count check', { code: '23514', message: 'violates check constraint "activities_attendee_count_check"' }, /at least 1/],

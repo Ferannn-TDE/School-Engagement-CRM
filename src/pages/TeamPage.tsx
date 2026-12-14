@@ -7,6 +7,7 @@ import { Breadcrumb } from '../components/common/Breadcrumb';
 import { Card } from '../components/common/Card';
 import { Badge } from '../components/common/Badge';
 import { EmptyState } from '../components/common/EmptyState';
+import { LoadError } from '../components/common/ErrorBanner';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { useAuth } from '../context/useAuth';
 import { useRole } from '../context/useRole';
@@ -19,7 +20,7 @@ import {
   type RoleChange,
   type TeamMember,
 } from '../services/rolesService';
-import { databaseMessage } from '../utils/writeErrors';
+import { databaseMessage, loadErrorReason } from '../utils/writeErrors';
 import { useConfirm } from '../hooks/useConfirm';
 import { RowAction, RowActions } from '../components/common/RowActions';
 import { IconButton } from '../components/common/IconButton';
@@ -53,8 +54,33 @@ function describeChange(c: RoleChange): string {
  * raises their own, there is always an admin); its messages are shown as they are.
  */
 export function TeamPage() {
+  const { isAdmin, loading, rolesEnabled } = useRole();
+  const body = () => {
+    if (loading) return <LoadingSpinner />;
+    if (!rolesEnabled) {
+      return <Card><p className="text-sm text-neutral-700">Roles aren’t set up in the database yet (migration 023). Until then every account can edit.</p></Card>;
+    }
+    if (!isAdmin) {
+      return <Card><p className="text-sm text-neutral-700">Only admins can see and change the team. Ask an admin if your access needs to change.</p></Card>;
+    }
+    return <TeamTables />;
+  };
+  return (
+    <div>
+      <Breadcrumb crumbs={[{ label: 'Settings', href: '/settings' }, { label: 'Team' }]} />
+      <Header title="Team" subtitle="Who can do what: admins manage the team, editors change data, viewers read." />
+      <div className="p-4 sm:p-6 lg:p-8 space-y-6">{body()}</div>
+    </div>
+  );
+}
+
+/**
+ * The accounts and the change log. Its own component, so someone who stops being an admin
+ * loses both at once, a confirmation naming an account included (audit C05).
+ */
+function TeamTables() {
   const { user } = useAuth();
-  const { isAdmin, loading: roleLoading, rolesEnabled, refresh } = useRole();
+  const { refresh } = useRole();
   const [team, setTeam] = useState<TeamMember[] | null>(null);
   const [log, setLog] = useState<RoleChange[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -68,14 +94,14 @@ export function TeamPage() {
       setLog(changes);
       setError(null);
     } catch (err) {
-      setError(databaseMessage(err));
-      setTeam([]);
+      console.error('fetchTeam failed:', err);
+      setError(loadErrorReason(err));
     }
   }, []);
 
   useEffect(() => {
-    if (isAdmin) void load();
-  }, [isAdmin, load]);
+    void load();
+  }, [load]);
 
   const change = async (m: TeamMember, run: () => Promise<void>, done: string) => {
     setBusy(m.userId);
@@ -93,15 +119,8 @@ export function TeamPage() {
   };
 
   const body = () => {
-    if (roleLoading) return <LoadingSpinner />;
-    if (!rolesEnabled) {
-      return <Card><p className="text-sm text-neutral-700">Roles aren’t set up in the database yet (migration 023). Until then every account can edit.</p></Card>;
-    }
-    if (!isAdmin) {
-      return <Card><p className="text-sm text-neutral-700">Only admins can see and change the team. Ask an admin if your access needs to change.</p></Card>;
-    }
+    if (error) return <LoadError title="The team couldn’t be loaded" message={error} onRetry={() => void load()} />;
     if (team === null) return <LoadingSpinner />;
-    if (error) return <Card><p className="text-sm text-neutral-700">The team couldn’t be loaded: {error}</p></Card>;
     const active = team.filter((m) => !m.archived);
     const removed = team.filter((m) => m.archived);
     const row = (m: TeamMember) => {
@@ -234,12 +253,5 @@ export function TeamPage() {
     );
   };
 
-  return (
-    <div>
-      <Breadcrumb crumbs={[{ label: 'Settings', href: '/settings' }, { label: 'Team' }]} />
-      <Header title="Team" subtitle="Who can do what: admins manage the team, editors change data, viewers read." />
-      <div className="p-4 sm:p-6 lg:p-8 space-y-6">{body()}</div>
-      {dialog}
-    </div>
-  );
+  return <>{body()}{dialog}</>;
 }

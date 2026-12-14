@@ -41,6 +41,16 @@ how 001 and 002 went missing once (found and re-applied on 2026-09-26/28).
 | `032_drop_legacy_all_policies.sql` | Applied 2026-12-02 (and `event_schools` tidied 2026-12-08): dropped leftover permissive `FOR ALL` policies across the 11 core/reference tables (`state`, `county`, `district`, `schools`, `staff`, `events`, `contacts`, `event_schools`, `programs`, `activities`, `import_batches`) and replaced them with explicit permissive `SELECT`, `INSERT`, and `UPDATE` policies paired with the restrictive `can_edit()` policies, keeping `editor`/`admin` writes working while enforcing read-only access for `viewer` accounts. The next migration is 033. |
 | `033_siue_student_counts.sql` | Applied 2026-12-08 under its draft name `032_siue_student_counts.sql`, renamed to 033 the same day because `032_drop_legacy_all_policies.sql` had taken 032 (only the file name changed). SIUE student counts by high school, editors and admins only for reading too (RLS on `can_edit()`; viewers get no rows). `siue_student_batches` (one row per upload: term, file name and SHA-256, row count, who, when), `siue_student_counts` (per upload, school and student type: a count of at least 1, CEEB as typed) and `siue_student_other_sources` (colleges and schools not in our list, by name as typed). Counts only: no column can hold a student's name, ID, birth date or email. Saved uploads can't be edited. An upload is the term's complete snapshot: the views `siue_student_current_batches`, `siue_student_current` and `siue_student_current_other` give each term's newest non-archived upload, so a new upload replaces the old one (kept as history, never added in) and archiving it brings the old one back. `save_siue_student_batch` saves an upload in one transaction; `archive_siue_student_batch` / `restore_siue_student_batch`. TEST 3: 24 checks PASS. The next migration is 034. |
 | `037_remove_mfa_requirement.sql` | Applied 2026-12-13. Removes the two-factor requirement (client decision: access is by role only). `app_role()` returns the assigned role at any sign-in level (its 023 body; security definer, `search_path = ''` and grants kept), and the restrictive "Require MFA (aal2)" policies on `user_roles` and `role_changes` are dropped. Nothing else checked aal. Problem reports already match the client's rule (viewers submit, only as themselves; only admins read other people's) and are unchanged. `auth.mfa_factors` and `assigned_role()` are left in place. Apply before deploying the app without the authenticator screens. Checks before applying, a rolled-back TEST and REVERSE are in the file. On production the first TEST run gave 129 PASS, 6 FAIL, 3 SKIP; every FAIL came from the TEST's school insert missing `state_code` (open item 11). With that fixed, the re-run gave 135 PASS, 0 FAIL, 3 SKIP (the SIUE current views, empty because the only upload is archived). Numbered 037 by the owner; 034 to 036 are not in the repo. |
+| `038_import_audit_and_log.sql` | **Not applied.** One trigger, `stamp_import_record`, on `activities`, `import_batches` and `import_rows`, in place of `stamp_activity_insert`, `stamp_activity_update` and (there) `stamp_archive`: who and when for created, edited and archived always come from the sign-in, every content column counts as an edit (a changed "Please specify" text wasn't stamped, audit C04), and archiving alone doesn't. Adds `import_changes`, the log of every change to an import: everyone signed in reads it, only the database's functions write it, nobody edits it, and it never holds a visitor's name. Also `updated_at`/`updated_by` on imports and rows, and `created_event_id`, `replaces`, `link_skipped_at`/`_by` and a foreign key on `event_id` for imports. TEST: expect 25 PASS, 0 FAIL. |
+| `039_year_2022_and_date_checks.sql` | **Not applied.** Needs 038. Corrects import `8a2048d3-…` and all its activities from 0022-08-15 to 2022-08-15 (client decision, Dec 14), logged as `corrected`, which the app can't undo. Put your CRM email in the marked place first. Then refuses dates before 2000-01-01: a check on `activities` and `import_batches`, a trigger on `events`. The trigger lets the scraper's run go on: a scraped event is saved without the bad date, which is listed in `scraper_skipped_dates` (editors read it). A check would have undone the whole run. TEST: expect 18 PASS, 0 FAIL. |
+| `040_editable_imports.sql` | **Not applied.** Needs 038. Every change to an import goes through a function that checks the role, does it in one transaction and logs it: `create_import_batch` (now also makes the event, or replaces an import with a corrected file), `change_import_batch`, `undo_import_change`, `change_import_row`, `set_import_row_removed`, `change_import_activity`, `remove_visitor_name`, `attach_import_rows`, `skip_import_link`, `archive_import_batch` and `restore_import_batch` (both take the event the import created along). Editors lose direct INSERT and UPDATE on `import_batches` and `import_rows` (audit C06), except blanking a name until 045. A rule on `activities` and `import_batches` allows only the five activity types the app offers (`event_participation`, `visit`, `call`, `email`, `other`); production uses only these (Dec 14), so no row changes. The app on main keeps working. TEST: expect 67 PASS, 0 FAIL. |
+| `041_one_live_import_per_file.sql` | **Not applied.** Needs 040. A partial unique index: one live import per file (SHA-256), so two people importing the same file at the same moment can't both save it (audit A13). Archived imports don't count. TEST: expect 5 PASS, 0 FAIL. |
+| `042_school_and_contact_uploads.sql` | **Not applied.** `import_directory` saves a whole school or contact upload and records exactly what it created, updated (old and new values) and restored in `directory_imports` and `directory_import_items`. Schools match by name, city and state; contacts by email, or by name plus school when the file gives no email. `roll_back_directory_import` archives what the upload created and puts back the old values and school link of the contacts it updated, skipping and listing any edited since; `restore_directory_import` does the reverse; `directory_import_blockers` says what stands in the way. `all_imports` is the one list of activity lists and uploads. TEST: expect 40 PASS, 0 FAIL. |
+| `043_resolve_website_update.sql` | **Not applied.** `resolve_website_update(table, id, column, choice, value seen)`: answers one "The website now says X" question by changing only that field's lock and pending entry, on a locked row. The fields are the ones the table's own lock trigger protects. The browser used to write the whole lock list and pending map back, so a colleague's lock or answer saved at the same moment was lost (audit C03). Refuses viewers, a question already answered, a value that has changed since it was shown, and archived records. Changes no existing row. Apply before deploying the app that calls it. TEST: expect 25 PASS, 0 FAIL. |
+| `044_event_end_time_and_notes.sql` | **Not applied.** Adds two optional columns to `events`: `end_time` (the same day as the start, America/Chicago wall time like `time`, and after it; none on an all-day event) and `notes` (plain text, up to 2,000 characters). Existing rows keep NULL in both. Everyone signed in reads them; the existing editor policies cover who writes them. The scraper never writes either; if it moves a start past the end, the end time goes and its save doesn't fail. Apply before deploying the app that shows them. TEST: expect 22 PASS, 0 FAIL. REVERSE lifts the two rules and keeps the columns and what was typed. |
+| `045_import_writes_only_through_functions.sql` | **Not applied.** Only after the Phase 4 app is live. Takes away the last direct write to `import_rows`, blanking a visitor's name, which the app then does through `remove_visitor_name`. TEST: expect 7 PASS, 0 FAIL. |
+
+How 038 to 044 go onto production, with every check's expected result and when to stop: `APPLY-phase4.md`.
 
 ## Open items (handoff, 2026-11-13)
 
@@ -80,13 +90,8 @@ Known, decided not to build yet. Each needs an owner or a client decision.
    commit makes it look unmerged). **Not merged:** `50-states` (Sean, 2026-10-21: "Added
    50 states resolver and data integrity", "Stabilize scraper writes and event
    handling"); ask Sean before touching it.
-9. **Mar 22, 2025 imported twice.** Dr. Gordon imported that day's list as two different
-   files: `activity-import-template(1).xlsx` as Event attendance (35 activities, imported
-   2026-11-13) and `Book1.xlsx` as Visit (36 activities, imported 2026-11-17). That day's
-   outreach is double-counted in Reports and Priorities. Dr. Gordon decides which batch to
-   archive (Import data → Activities → Recent imports → Archive this batch).
-   **Oct 4, 2025 is the same:** two batches for that day, `67424423-…` and `522f954f-…`.
-   Dr. Gordon decides which one to archive, as for Mar 22.
+9. **Closed 2026-12-14: Mar 22 and Oct 4, 2025 imported twice.** Client decision (Dec 14):
+   kept as imported.
 11. **Schema drift: production has rules no migration file makes (audit D02).** Found
    2026-12-13, when 037's TEST failed on production: `schools.state_code` is NOT NULL there
    (with a foreign key to `state`), but no file in `db/` says so. The core tables (`schools`,
@@ -96,34 +101,31 @@ Known, decided not to build yet. Each needs an owner or a client decision.
    built from the numbered files alone doesn't match production, and tests written against
    one can pass locally and fail there. Fix: take a reviewed schema-only baseline from
    production as the first file, and check it against the schema doc.
-12. **An import batch dated year 0022.** Batch `8a2048d3-…` has activities dated in the
-   year 0022, most likely 2022 typed as "22". Waiting for Dr. Gordon to confirm the right
-   date; then the dates are corrected in the app. Since PR 1b the importer and the forms
-   refuse dates before 2000-01-01 or more than 2 years ahead (audit A17). A database
-   check on `activities.date` can only be added after this batch is corrected, or the
-   check fails on the existing rows.
+12. **Closed 2026-12-14: an import batch dated year 0022.** Client decision (Dec 14): the
+   date is 2022-08-15. 039 corrects it, logs it, and makes the database refuse dates before
+   2000-01-01. Not corrected on production until 039 is applied.
 13. **Contact emails with typos a format check can't catch.** Generate Lists leaves out
    addresses that fail a basic format check (audit B11), but some typos look valid and
    have to be fixed by hand on the contact. Known: a `.ord` domain (for `.org`),
    `l12.mo.us` (for `k12.mo.us`), `coleriindian.org`, and `kennett@k12.mo.us` (no
    district in the domain). Search Contacts for each and correct it.
-14. **Phase 4: link attendance to its event.** On 2026-12-13, 0 of 1,077 activities and 0 of
-   33 import batches had an `event_id`, although 397 activities are event attendance, so
-   Event impact has nothing to show. The import screen has a "Linked event (optional)"
-   field, but it starts on "No event" and nothing asks for it. To build:
-   - the import screen asks for the event when the type is Event attendance, suggesting
-     events on the same date;
-   - editors get a "Link to event" action that sets the event on a batch and all its
-     activities together, and is logged. This needs a migration;
-   - no automatic backfill: a person chooses each event.
-
+14. **Closed 2026-12-14: link attendance to its event.** The import screen asks for the event,
+   and Imports → Lists not linked to an event goes through the old ones (040 and the Phase 4
+   app). Each list is still linked by a person.
+15. **Scraped event dates skipped by 039 are seen only in SQL.** Once 039 is applied, a
+   scraped event with a date before 2000-01-01 is saved without it (a new event has no
+   date; an existing one keeps the date it had), and the skipped date goes to
+   `scraper_skipped_dates` (editors and admins can read it). No app screen lists that
+   table, and the scraper never updates an event it already has, so a new event stays
+   without a date until someone fills it in. Until there's a screen, check after each
+   scraper run: `select * from public.scraper_skipped_dates order by skipped_at desc;`,
+   then fix the date on the event (or on its source) by hand. Owner: not assigned.
 
 ## Client decisions (Dr. Gordon, 2026-12-13)
 
 - **Attendance** means imported lists plus manually logged attendance: both are counted.
-- **To confirm with Dr. Gordon:** a follow-up after an event is a call, email, visit *or
-  other* activity within 60 days. "Other" was already counted; the labels now say so
-  (docs/numbers.md, decision 4).
+- **Follow-ups (confirmed by Dr. Gordon, Dec 14):** a follow-up after an event is a call,
+  email, visit *or other* activity within 60 days (docs/numbers.md, decision 4).
 - **Small counts:** a count of zero is shown as "fewer than 5", like every other count
   under 5.
 - **Problem reports:** viewers may submit them, only as themselves, and can't read other
@@ -134,9 +136,25 @@ Known, decided not to build yet. Each needs an owner or a client decision.
   This closes open item 2.
 - **Backups:** no paid backups. A manual backup procedure comes in Phase 6.
 
-## Proposals (not built, 2026-11-19)
+Dec 14, 2026 (Phase 4, migrations 038 to 045):
 
-Written up for a decision. Neither is built yet.
+- **D1. The year-0022 import** is 2022-08-15. 039 corrects the batch and all its activities.
+- **D2. The two dates imported twice** (2025-03-22, 2025-10-04) stay as imported. Nothing is
+  archived.
+- **E1. Imports are editable.** Editors fix the whole import, one row or one activity, undo an
+  edit, replace the file, and roll back or restore. Editing the whole import overwrites
+  activities that were edited one by one; the screen says how many, and Undo puts each back.
+- **E2. School and contact uploads roll back too.** Contacts they updated get their old values
+  and school back, unless someone edited the contact since; those are listed with the reason.
+- **L1. The import screen asks which event an attendance list is from.** "No event" is an answer.
+- **L2. Lists with no event are listed** with the events on their day, then within 3 days.
+  Nothing is linked automatically. Skip is remembered, with who and when.
+- **EV1. Events have an optional end time and notes.** An end time is the same day as the start.
+- **One live import per file.** The same file can't be saved for two dates.
+
+## Proposals (2026-11-19)
+
+Written up for a decision. A isn't built; B was built in Phase 4.
 
 **A. Show matched visitors and total attendees separately.** Today an event's "visitors"
 is the sum of its activities' visitor counts, built from the rows (blank = 1) matched to a listed
@@ -164,31 +182,16 @@ activities (`isUsed`). Proposed:
   equals today's figure. A migration is needed only if old batches are to be filled in
   (the second `attach_import_rows` form above), and that part is optional.
 
-**B. A logged "Change type or event" action for an import batch.** Today a batch saved
-with the wrong activity type or event can only be archived and imported again. Proposed:
-
-- `change_import_batch(p_batch_id, p_activity_type, p_activity_type_other, p_event_id,
-  p_reason)`: editors and admins only (`can_edit()`), one transaction. It updates
-  the batch and every non-archived activity in it to the new type and event. **The date
-  never changes**: activities keep the batch's own date even when the new event is on a
-  different day.
-- A new `import_batch_changes` table (RLS, deny delete, SELECT/INSERT only) records who,
-  when, the old and new type, the old and new event, the reason, and how many activities
-  changed. The function checks the count it changed equals the batch's non-archived
-  activities and fails otherwise.
-- On Import → Recent imports, a "Change type or event" button opens the same pickers as
-  Import, requires a reason, and shows the batch's change history beneath it.
-- Archived batches can't be changed (restore first). Activities edited one by one since
-  the import are still changed, and the log lists them, so nothing is overwritten
-  silently.
+**B. Built (Phase 4, 038 and 040): change an import after it's saved.** It went further than
+the proposal: the date can change too, rows can be changed, removed and restored, and an edit
+to the whole import can be undone. The log is `import_changes`. No reason is asked for.
 
 ## Removing a visitor's name (029)
 
 Visitors' names in `import_rows.visitor_name` are student data. Nothing is ever deleted,
 so a name is removed by blanking it on its row:
 
-1. An editor or admin opens Import data → Activities →
-   Recent imports → **View rows** on the batch.
+1. An editor or admin opens **Imports** and then the import.
 2. On the row, **Remove name**, and confirm. The name is blanked (`visitor_name = null`);
    the row, its school and its visitor count stay, so the activity and Reports are
    unchanged. Without the app, the same from the SQL Editor:
@@ -273,6 +276,10 @@ cleared on restore.
   "Editors change" policies. A viewer's write fails with
   `new row violates row-level security policy` (42501). The app hiding buttons is only
   a convenience.
+- An open tab follows a role change by itself: the app reads the role every 15 seconds
+  and when the tab regains focus. On a demotion, visitors' names, SIUE counts, the role
+  tables and other people's problem reports go from the screen without a reload; a failed
+  check (no connection) changes nothing (audit C05).
 - Roles are keyed by account id (`user_roles.user_id`); the email column is only for
   showing who it is.
 - Rules (`guard_role_change`): only admins change roles; nobody raises their own role;
@@ -347,6 +354,8 @@ Protected columns:
 - How 012 tells them apart: an app update that sets a column to exactly the value in
   `pending_scraped` **and** removes that entry in the same update is accepting it, so
   the column is unlocked. Any other app edit locks the column, as in 006.
+  Since 043 the app sends each answer through `resolve_website_update`, which makes that
+  update itself, so one answer never touches another field's lock or pending entry.
 - **SQL Editor edits cannot change a locked column.** They are treated like the
   scraper, so the change is kept aside in `pending_scraped` and the old value stays.
   **Maintainer fallback:** to change a locked column, use the app, or first remove

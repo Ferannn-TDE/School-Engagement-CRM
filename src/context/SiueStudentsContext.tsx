@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { SiueStudentsContext } from './useSiueStudents';
 import { useRole } from './useRole';
 import { fetchSiueStudentData } from '../services/siueStudentsService';
+import { loadErrorReason } from '../utils/writeErrors';
 import type { SiueStudentData } from '../types/siueStudents';
 
 /**
@@ -15,24 +16,33 @@ export function SiueStudentsProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Only the newest load counts, and a demotion ends any still running: counts that
+  // arrive after it are dropped, not kept for later.
+  const newest = useRef(0);
   const load = useCallback(async () => {
+    const mine = ++newest.current;
     setLoading(true);
     try {
-      setData(await fetchSiueStudentData());
+      const fresh = await fetchSiueStudentData();
+      if (mine !== newest.current) return;
+      setData(fresh);
       setError(null);
     } catch (err) {
+      if (mine !== newest.current) return;
       console.error('fetchSiueStudentData failed:', err);
-      setError((err as { message?: string })?.message ?? String(err));
+      setError(loadErrorReason(err));
     } finally {
-      setLoading(false);
+      if (mine === newest.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     if (roleLoading) return;
     if (!canEdit) {
+      newest.current++;
       setData(null);
       setError(null);
+      setLoading(false);
       return;
     }
     void load();

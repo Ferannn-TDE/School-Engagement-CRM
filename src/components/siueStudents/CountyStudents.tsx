@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { GraduationCap } from 'lucide-react';
 import { Card } from '../common/Card';
+import { StudentsLoadError } from './StudentsLoadError';
 import { useSiueStudents } from '../../context/useSiueStudents';
 import type { School } from '../../types';
 import {
@@ -60,7 +61,7 @@ export function CountyStudentsCard({ schools, title }: { schools: School[]; titl
         </div>
       </div>
       {error ? (
-        <p className="text-sm text-neutral-600">SIUE student counts couldn’t be loaded: {error}</p>
+        <StudentsLoadError />
       ) : !term ? (
         <p className="text-sm text-neutral-500">No SIUE student counts uploaded yet (Import → SIUE students).</p>
       ) : (

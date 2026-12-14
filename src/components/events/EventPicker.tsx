@@ -29,6 +29,8 @@ interface EventPickerProps {
   /** Only events that can be linked to an activity: added in the app or scraped into the
    *  events table (ids "e_…"), testing dates left out. */
   linkableOnly?: boolean;
+  /** Shown while nothing has been answered yet, so "No event" is a choice and not a default. */
+  placeholder?: string;
 }
 
 const MAX_SHOWN = 60;
@@ -41,7 +43,7 @@ export const NEW_EVENT = '__new__';
  * filtered as you type by name or place, with "No event" at the top and, for editors,
  * "Create new event" at the bottom.
  */
-export function EventPicker({ id, label, value, onChange, near, allowCreate, allowTypedName, noneLabel = 'No event', linkableOnly = true }: EventPickerProps) {
+export function EventPicker({ id, label, value, onChange, near, allowCreate, allowTypedName, noneLabel = 'No event', linkableOnly = true, placeholder }: EventPickerProps) {
   const { state } = useAppContext();
   const { canEdit } = useRole();
   const [open, setOpen] = useState(false);
@@ -98,7 +100,7 @@ export function EventPicker({ id, label, value, onChange, near, allowCreate, all
           className="flex w-full items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-left text-sm focus:outline-none focus:ring-2 focus:border-siue-red focus:ring-siue-red/30"
         >
           <span className={classNames('truncate', !chosen && 'text-neutral-500')}>
-            {chosen ? `${chosen.name} (${when(chosen)})` : value === NEW_EVENT ? 'Other: a new event (type its name below)' : value ? 'An event that is no longer listed' : noneLabel}
+            {chosen ? `${chosen.name} (${when(chosen)})` : value === NEW_EVENT ? 'Other: a new event (type its name below)' : value ? 'An event that is no longer listed' : placeholder ?? noneLabel}
           </span>
           <ChevronDown size={16} className="shrink-0 text-neutral-400" />
         </button>
@@ -119,8 +121,8 @@ export function EventPicker({ id, label, value, onChange, near, allowCreate, all
             </div>
             <ul role="listbox" aria-label={label} className="max-h-72 overflow-y-auto py-1">
               <li>
-                <button type="button" role="option" aria-selected={!value} className={itemCls} onClick={() => pick('')}>
-                  <span className="w-4 shrink-0">{!value && <Check size={14} className="text-siue-red" />}</span>
+                <button type="button" role="option" aria-selected={!value && !placeholder} className={itemCls} onClick={() => pick('')}>
+                  <span className="w-4 shrink-0">{!value && !placeholder && <Check size={14} className="text-siue-red" />}</span>
                   <span className="text-neutral-600">{noneLabel}</span>
                 </button>
               </li>

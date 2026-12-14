@@ -9,11 +9,12 @@ import { Card } from '../common/Card';
 import { Button } from '../common/Button';
 import { Select } from '../common/Select';
 import { Badge } from '../common/Badge';
+import { LoadError } from '../common/ErrorBanner';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { IconButton } from '../common/IconButton';
 import { Pagination } from '../common/Pagination';
 import { ArchivedMatchesPanel } from './ArchivedMatchesPanel';
-import { SchoolSearch } from './ActivityImport';
+import { SchoolSearch } from './SchoolSearch';
 import { useAppContext } from '../../context/useAppContext';
 import { useSiueStudents } from '../../context/useSiueStudents';
 import { matchRows, type MatchSchool, type RowMatch, type RowOutcome } from '../../utils/activityImportMatch';
@@ -44,7 +45,7 @@ import {
   saveSiueStudentBatch,
 } from '../../services/siueStudentsService';
 import type { SiueStudentBatch, SiueStudentTermUpload } from '../../types/siueStudents';
-import { writeErrorMessage } from '../../utils/writeErrors';
+import { loadErrorReason, writeErrorMessage } from '../../utils/writeErrors';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../common/tableColumns';
 
 // Import → SIUE students: counts of current SIUE students by the high school they came
@@ -82,9 +83,7 @@ interface Preview {
   hasTypeColumn: boolean;
   results: RowMatch[];
   schools: MatchSchool[];
-  priorBatches: SiueStudentBatch[] | null;
-  hashCheckError?: string;
-  archivedCheckError?: string;
+  priorBatches: SiueStudentBatch[];
 }
 
 const placeLabel = (s: { city: string; state: string }) => [s.city, s.state].filter(Boolean).join(', ');
@@ -106,7 +105,7 @@ function ReplacesNote({ upload }: { upload: SiueStudentTermUpload }) {
 const PER_PAGE = 10;
 
 function RecentUploads({ refreshKey, onChanged }: { refreshKey: number; onChanged: () => void }) {
-  const { data } = useSiueStudents();
+  const { data, error: countsError, refresh } = useSiueStudents();
   const [batches, setBatches] = useState<SiueStudentBatch[] | null>(null);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
@@ -122,7 +121,7 @@ function RecentUploads({ refreshKey, onChanged }: { refreshKey: number; onChange
         setTotal(n);
         setError(null);
       })
-      .catch((err: unknown) => setError((err as { message?: string })?.message ?? String(err)));
+      .catch((err: unknown) => setError(loadErrorReason(err)));
   }, [page]);
   useEffect(() => { load(); }, [load, refreshKey]);
 
@@ -152,8 +151,9 @@ function RecentUploads({ refreshKey, onChanged }: { refreshKey: number; onChange
         Each term’s figures come from its newest upload that isn’t archived (Current). Earlier uploads are kept as history.
         Archiving the current upload brings back the one before it; Restore undoes an archive.
       </p>
-      {error ? (
-        <p className="text-sm text-neutral-600">Recent uploads couldn't be loaded: {error}</p>
+      {/* Which upload is current comes with the counts: without them every badge is a guess. */}
+      {error || countsError ? (
+        <LoadError title="Recent uploads couldn’t be loaded" message={error ?? countsError ?? ''} onRetry={() => { load(); void refresh(); }} />
       ) : batches === null ? (
         <p className="text-sm text-neutral-500">Loading…</p>
       ) : batches.length === 0 ? (
@@ -185,7 +185,7 @@ function RecentUploads({ refreshKey, onChanged }: { refreshKey: number; onChange
           })}
         </ul>
       )}
-      {batches !== null && !error && (
+      {batches !== null && !error && !countsError && (
         <Pagination pageIndex={page} pageSize={PER_PAGE} total={total} onPageChange={setPage} noun="uploads" flush />
       )}
       <ConfirmDialog
@@ -226,6 +226,8 @@ export function SiueStudentImport() {
   const [repeatAcknowledged, setRepeatAcknowledged] = useState(false);
   const [parsing, setParsing] = useState(false);
   const [parseError, setParseError] = useState<string | null>(null);
+  // The file whose checks couldn't be loaded: Retry reads it again.
+  const [checkError, setCheckError] = useState<{ file: File; message: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<{ term: string; students: number; fileName: string } | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -235,6 +237,7 @@ export function SiueStudentImport() {
 
   const parseFile = (file: File) => {
     setParseError(null);
+    setCheckError(null);
     setParsing(true);
     const reader = new FileReader();
     reader.onerror = () => {
@@ -262,27 +265,23 @@ export function SiueStudentImport() {
           return;
         }
 
-        let archived: MatchSchool[] = [];
-        let archivedCheckError: string | undefined;
+        // No preview without these two: rows would miss archived schools, and a repeated
+        // file would go unnoticed.
+        const hash = await fileHash(bytes);
+        let archived: MatchSchool[];
+        let priorBatches: SiueStudentBatch[];
         try {
-          archived = await fetchArchivedSchoolsForMatching();
+          [archived, priorBatches] = await Promise.all([fetchArchivedSchoolsForMatching(), findSiueStudentBatchesByHash(hash)]);
         } catch (err) {
-          archivedCheckError = (err as { message?: string })?.message ?? String(err);
+          console.error('Import checks failed:', err);
+          setCheckError({ file, message: loadErrorReason(err) });
+          return;
         }
         const schools: MatchSchool[] = [
           ...state.schools.map((s) => ({ id: s.id, name: s.name, city: s.city, state: s.state })),
           ...archived,
         ];
         const results = matchRows(read.rows.map(({ row, name, city, state: st }) => ({ row, name, city, state: st })), schools);
-
-        const hash = await fileHash(bytes);
-        let priorBatches: SiueStudentBatch[] | null = null;
-        let hashCheckError: string | undefined;
-        try {
-          priorBatches = await findSiueStudentBatchesByHash(hash);
-        } catch (err) {
-          hashCheckError = (err as { message?: string })?.message ?? String(err);
-        }
 
         // Matched rows start ticked; every other row starts kept by name.
         const initial: Record<number, string | null> = {};
@@ -291,7 +290,7 @@ export function SiueStudentImport() {
         setSearching({});
         setArchivedDecisions({});
         setRepeatAcknowledged(false);
-        setPreview({ fileName: file.name, hash, term, rows: read.rows, hasTypeColumn: read.hasTypeColumn, results, schools, priorBatches, hashCheckError, archivedCheckError });
+        setPreview({ fileName: file.name, hash, term, rows: read.rows, hasTypeColumn: read.hasTypeColumn, results, schools, priorBatches });
       } catch (err) {
         console.error('SIUE students parse failed:', err);
         setParseError(`We couldn't read "${file.name}". It may be damaged or not a real spreadsheet. Try re-saving it as .xlsx, then upload again.`);
@@ -353,7 +352,7 @@ export function SiueStudentImport() {
   }, [preview, usedSchool]);
   const fileRowByNumber = useMemo(() => new Map((preview?.rows ?? []).map((r) => [r.row, r])), [preview]);
 
-  const repeatBlocked = !!preview?.priorBatches?.length && !repeatAcknowledged;
+  const repeatBlocked = !!preview?.priorBatches.length && !repeatAcknowledged;
   const atSchools = plan ? plan.counts.reduce((n, c) => n + c.studentCount, 0) : 0;
   const elsewhere = plan ? plan.other.reduce((n, c) => n + c.studentCount, 0) : 0;
   const schoolCount = plan ? new Set(plan.counts.map((c) => c.schoolId)).size : 0;
@@ -472,6 +471,15 @@ export function SiueStudentImport() {
           </div>
           {termUpload && <div className="mb-4"><ReplacesNote upload={termUpload} /></div>}
 
+          {checkError && (
+            <div className="mb-4">
+              <LoadError
+                title={`“${checkError.file.name}” wasn’t opened: earlier uploads and archived schools couldn’t be checked`}
+                message={checkError.message}
+                onRetry={() => parseFile(checkError.file)}
+              />
+            </div>
+          )}
           {parseError && (
             <div role="alert" className="mb-4 flex items-start gap-2 p-3 rounded-lg border border-error/30 bg-error/5 text-sm text-neutral-800">
               <AlertTriangle size={16} className="text-error shrink-0 mt-0.5" />
@@ -516,7 +524,7 @@ export function SiueStudentImport() {
             {previewUpload && <ReplacesNote upload={previewUpload} />}
           </div>
 
-          {preview.priorBatches && preview.priorBatches.length > 0 && (
+          {preview.priorBatches.length > 0 && (
             <div role="alert" className="mb-4 p-3 rounded-lg border border-warning/40 bg-warning/10 text-sm text-neutral-800">
               <p className="font-medium flex items-center gap-2"><AlertTriangle size={16} className="text-warning" /> This file was uploaded before</p>
               <ul className="mt-1 ml-6 list-disc text-neutral-700">
@@ -533,12 +541,6 @@ export function SiueStudentImport() {
                 </div>
               )}
             </div>
-          )}
-          {preview.hashCheckError && (
-            <p className="mb-4 text-sm text-neutral-600">Couldn’t check whether this file was uploaded before ({preview.hashCheckError}).</p>
-          )}
-          {preview.archivedCheckError && (
-            <p className="mb-4 text-sm text-neutral-600">Couldn’t check for archived schools ({preview.archivedCheckError}); a row naming one will show as Not found.</p>
           )}
 
           <div className="flex flex-wrap gap-2 mb-6 text-sm">
@@ -676,7 +678,8 @@ export function SiueStudentImport() {
               <Button
                 onClick={() => void save()}
                 loading={saving}
-                disabled={saving || plan.savedTotal === 0 || plan.problems.length > 0 || repeatBlocked}
+                // Without the current uploads it couldn't say that this one replaces another.
+                disabled={saving || !data || plan.savedTotal === 0 || plan.problems.length > 0 || repeatBlocked}
               >
                 {previewUpload ? `Save and replace ${preview.term}` : `Save ${preview.term}`}
               </Button>

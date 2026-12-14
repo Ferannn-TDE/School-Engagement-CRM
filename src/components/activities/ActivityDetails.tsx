@@ -9,6 +9,7 @@ import { Select } from '../common/Select';
 import { Textarea } from '../common/Textarea';
 import { Button } from '../common/Button';
 import { Badge } from '../common/Badge';
+import { LoadError } from '../common/ErrorBanner';
 import { useAppContext } from '../../context/useAppContext';
 import { useRole } from '../../context/useRole';
 import { IN_PERSON_ACTIVITY_TYPES } from '../../types';
@@ -17,7 +18,7 @@ import { activityTypeLabel } from '../../utils/reportLists';
 import { specifyError } from '../../utils/labels';
 import { parseVisitors, visitorsLabel } from '../../utils/visitors';
 import { activityDateError, EARLIEST_DAY, futureDateNote, hasHappened, latestActivityDay, todayDay } from '../../utils/activityDates';
-import { writeErrorMessage } from '../../utils/writeErrors';
+import { loadErrorReason, writeErrorMessage } from '../../utils/writeErrors';
 import { fetchImportBatch, fetchVisitorNames, type ImportBatch } from '../../services/importBatchesService';
 import { EventPicker } from '../events/EventPicker';
 
@@ -43,26 +44,17 @@ export function ActivityDetails({ activity, onClose, onArchive }: ActivityDetail
   const { canEdit } = useRole();
   const [editing, setEditing] = useState(false);
   const [batch, setBatch] = useState<ImportBatch | null>(null);
-  const [batchError, setBatchError] = useState(false);
-
-  // Visitors' names from the import's rows (db/029). Student data: only editors and admins
-  // can read them (RLS); for everyone else this stays empty and the count is shown.
-  const [names, setNames] = useState<string[]>([]);
-  useEffect(() => {
-    if (!activity.importBatchId || !canEdit) return;
-    let live = true;
-    fetchVisitorNames(activity.id).then((n) => { if (live) setNames(n); }).catch(() => undefined);
-    return () => { live = false; };
-  }, [activity.id, activity.importBatchId, canEdit]);
+  const [batchError, setBatchError] = useState<string | null>(null);
+  const [batchTry, setBatchTry] = useState(0);
 
   useEffect(() => {
     if (!activity.importBatchId) return;
     let live = true;
     fetchImportBatch(activity.importBatchId)
-      .then((b) => { if (live) setBatch(b); })
-      .catch(() => { if (live) setBatchError(true); });
+      .then((b) => { if (live) { setBatch(b); setBatchError(null); } })
+      .catch((err: unknown) => { if (live) setBatchError(loadErrorReason(err)); });
     return () => { live = false; };
-  }, [activity.importBatchId]);
+  }, [activity.importBatchId, batchTry]);
 
   const contacts = getContactsBySchool(activity.schoolId);
   const person = contacts.find((c) => c.id === activity.contactId);
@@ -72,7 +64,7 @@ export function ActivityDetails({ activity, onClose, onArchive }: ActivityDetail
   const loggedBy = activity.createdBy
     ?? (batch?.createdBy ? `${batch.createdBy} (imported)` : undefined);
 
-  if (editing) {
+  if (editing && canEdit) {
     return (
       <ActivityEditForm
         activity={activity}
@@ -95,11 +87,7 @@ export function ActivityDetails({ activity, onClose, onArchive }: ActivityDetail
         {IN_PERSON_ACTIVITY_TYPES.includes(activity.activityType) && (
           <Field label="Number of visitors">
             {activity.attendeeCount != null ? visitorsLabel(activity.attendeeCount) : <Muted>Not recorded</Muted>}
-            {names.length > 0 && (
-              <ul className="mt-1 text-sm text-neutral-700 list-disc ml-4">
-                {names.map((n, i) => <li key={i}>{n}</li>)}
-              </ul>
-            )}
+            {canEdit && activity.importBatchId && <VisitorNames key={activity.id} activityId={activity.id} />}
           </Field>
         )}
         <Field label="Who you spoke to">
@@ -135,7 +123,9 @@ export function ActivityDetails({ activity, onClose, onArchive }: ActivityDetail
                   {batch.archived ? ' · batch archived' : ''}
                 </span>
               </>
-            ) : batchError ? <Muted>Couldn’t load the import details</Muted> : <Muted>Loading…</Muted>}
+            ) : batchError ? (
+              <LoadError title="The import’s details couldn’t be loaded" message={batchError} onRetry={() => setBatchTry((n) => n + 1)} />
+            ) : <Muted>Loading…</Muted>}
           </Field>
         )}
       </dl>
@@ -156,6 +146,38 @@ export function ActivityDetails({ activity, onClose, onArchive }: ActivityDetail
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Visitors' names from the import's rows (db/029). Student data: only editors and admins
+ * can read them (RLS). Shown only while the account can edit, so a demotion throws the
+ * names away with this component (audit C05); everyone else sees the count alone.
+ */
+function VisitorNames({ activityId }: { activityId: string }) {
+  const [names, setNames] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [tries, setTries] = useState(0);
+  useEffect(() => {
+    let live = true;
+    fetchVisitorNames(activityId)
+      .then((n) => { if (live) { setNames(n); setError(null); } })
+      .catch((err: unknown) => { if (live) setError(loadErrorReason(err)); });
+    return () => { live = false; };
+  }, [activityId, tries]);
+
+  if (error) {
+    return (
+      <div className="mt-2">
+        <LoadError title="The visitors’ names couldn’t be loaded" message={error} onRetry={() => setTries((n) => n + 1)} />
+      </div>
+    );
+  }
+  if (!names.length) return null;
+  return (
+    <ul className="mt-1 text-sm text-neutral-700 list-disc ml-4">
+      {names.map((n, i) => <li key={i}>{n}</li>)}
+    </ul>
   );
 }
 

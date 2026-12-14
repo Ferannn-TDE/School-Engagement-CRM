@@ -8,6 +8,7 @@ import {
   BarChart3, ChevronDown, ChevronUp,
 } from 'lucide-react';
 import { Header } from '../components/layout/Header';
+import { StudentsLoadError } from '../components/siueStudents/StudentsLoadError';
 import { Card } from '../components/common/Card';
 import { Badge } from '../components/common/Badge';
 import { EmptyState } from '../components/common/EmptyState';
@@ -184,6 +185,7 @@ export function CountiesPage() {
         }
       />
       <div className="p-4 sm:p-6 lg:p-8">
+        <div className="mb-6 empty:hidden"><StudentsLoadError /></div>
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" aria-busy="true" aria-label="Loading counties">
             {Array.from({ length: 9 }).map((_, i) => (

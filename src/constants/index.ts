@@ -25,6 +25,8 @@ export const CONTACT_FIELD_OPTIONS = [
   { value: 'phone', label: 'Phone' },
   { value: 'role', label: 'Role' },
   { value: 'schoolId', label: 'School' },
+  { value: 'schoolCity', label: 'School City' },
+  { value: 'schoolState', label: 'School State' },
   { value: 'notes', label: 'Notes' },
 ] as const;
 
@@ -39,3 +41,13 @@ export const SCHOOL_FIELD_OPTIONS = [
   { value: 'schoolType', label: 'School Type' },
   { value: 'notes', label: 'Notes' },
 ] as const;
+
+/** The activity types a list of schools can be imported as. */
+export const IMPORT_ACTIVITY_TYPES: Record<string, string> = {
+  event_participation: 'Event attendance',
+  visit: 'Visit',
+  call: 'Phone call',
+  email: 'Email',
+  // Saved with its "Please specify" text since db/030.
+  other: 'Other',
+};

@@ -7,17 +7,18 @@ import { Card } from '../components/common/Card';
 import { Button } from '../components/common/Button';
 import { Badge } from '../components/common/Badge';
 import { EmptyState } from '../components/common/EmptyState';
+import { LoadError } from '../components/common/ErrorBanner';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import {
   fetchBugReports,
-  fetchIsAdmin,
   setBugReportArchived,
   setBugReportStatus,
   type BugReport,
 } from '../services/bugReportsService';
 import toast from 'react-hot-toast';
-import { writeErrorMessage } from '../utils/writeErrors';
+import { loadErrorReason, writeErrorMessage } from '../utils/writeErrors';
 import { browserName } from '../utils/browserName';
+import { useRole } from '../context/useRole';
 import { useConfirm } from '../hooks/useConfirm';
 
 type View = 'open' | 'resolved' | 'archived';
@@ -64,8 +65,24 @@ function ReportDetails({ report: r }: { report: BugReport }) {
  * resolved or archive it; anyone else sees only the reports they filed.
  */
 export function BugReportsPage() {
+  const { isAdmin, loading } = useRole();
+  return (
+    <div>
+      <Breadcrumb crumbs={[{ label: 'Settings', href: '/settings' }, { label: 'Problem reports' }]} />
+      <Header
+        title="Problem reports"
+        subtitle="Sent with the Report a problem button on every page. Nothing is deleted: archive what's done with."
+      />
+      <div className="p-4 sm:p-6 lg:p-8 space-y-6">
+        {/* Starts again when admin comes or goes: other people's reports go at once (audit C05). */}
+        {loading ? <LoadingSpinner /> : <ReportList key={String(isAdmin)} admin={isAdmin} />}
+      </div>
+    </div>
+  );
+}
+
+function ReportList({ admin }: { admin: boolean }) {
   const [reports, setReports] = useState<BugReport[] | null>(null);
-  const [admin, setAdmin] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<View>('open');
   const [busy, setBusy] = useState<string | null>(null);
@@ -73,14 +90,11 @@ export function BugReportsPage() {
 
   const load = useCallback(async () => {
     try {
-      const [list, isAdmin] = await Promise.all([fetchBugReports(), fetchIsAdmin()]);
-      setReports(list);
-      setAdmin(isAdmin);
+      setReports(await fetchBugReports());
       setError(null);
     } catch (err) {
       console.error('fetchBugReports failed:', err);
-      setError((err as { message?: string })?.message ?? String(err));
-      setReports([]);
+      setError(loadErrorReason(err));
     }
   }, []);
 
@@ -108,113 +122,104 @@ export function BugReportsPage() {
   };
 
   return (
-    <div>
-      <Breadcrumb crumbs={[{ label: 'Settings', href: '/settings' }, { label: 'Problem reports' }]} />
-      <Header
-        title="Problem reports"
-        subtitle="Sent with the Report a problem button on every page. Nothing is deleted: archive what's done with."
-      />
-      <div className="p-4 sm:p-6 lg:p-8 space-y-6">
-        {reports === null ? (
-          <LoadingSpinner />
-        ) : error ? (
-          <Card>
-            <p className="text-sm text-neutral-700">Problem reports couldn’t be loaded: {error}</p>
-          </Card>
-        ) : (
-          <>
-            {!admin && (
-              <p className="text-sm text-neutral-600">
-                You’re seeing only the reports you sent. Admins see every report and mark them resolved.
-              </p>
-            )}
-            <div className="flex overflow-x-auto border-b border-neutral-200" role="tablist">
-              {VIEWS.map((v) => (
-                <button
-                  key={v.key}
-                  role="tab"
-                  aria-selected={view === v.key}
-                  onClick={() => setView(v.key)}
-                  className={`shrink-0 whitespace-nowrap px-4 py-2 pointer-coarse:min-h-10 text-sm font-medium border-b-2 transition-colors ${
-                    view === v.key ? 'border-siue-red text-siue-red' : 'border-transparent text-neutral-500 hover:text-neutral-700'
-                  }`}
-                >
-                  {v.label} <span className="text-neutral-400">({counts[v.key]})</span>
-                </button>
-              ))}
-            </div>
+    <>
+      {error ? (
+        <LoadError title="Problem reports couldn’t be loaded" message={error} onRetry={() => void load()} />
+      ) : reports === null ? (
+        <LoadingSpinner />
+      ) : (
+        <>
+          {!admin && (
+            <p className="text-sm text-neutral-600">
+              You’re seeing only the reports you sent. Admins see every report and mark them resolved.
+            </p>
+          )}
+          <div className="flex overflow-x-auto border-b border-neutral-200" role="tablist">
+            {VIEWS.map((v) => (
+              <button
+                key={v.key}
+                role="tab"
+                aria-selected={view === v.key}
+                onClick={() => setView(v.key)}
+                className={`shrink-0 whitespace-nowrap px-4 py-2 pointer-coarse:min-h-10 text-sm font-medium border-b-2 transition-colors ${
+                  view === v.key ? 'border-siue-red text-siue-red' : 'border-transparent text-neutral-500 hover:text-neutral-700'
+                }`}
+              >
+                {v.label} <span className="text-neutral-400">({counts[v.key]})</span>
+              </button>
+            ))}
+          </div>
 
-            {shown.length === 0 ? (
-              <Card>
-                <EmptyState
-                  icon={<Bug size={32} />}
-                  title={view === 'open' ? 'No open reports' : view === 'resolved' ? 'No resolved reports' : 'Nothing archived'}
-                  description="Reports appear here when someone uses Report a problem."
-                />
-              </Card>
-            ) : (
-              <Card padding={false}>
-                <ul className="divide-y divide-neutral-100">
-                  {shown.map((r) => (
-                    <li key={r.id} className="px-6 py-4 space-y-3">
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-                          <div><dt className="text-xs text-neutral-500">When</dt><dd className="text-neutral-800">{format(new Date(r.createdAt), 'MMM d, yyyy h:mm a')}</dd></div>
-                          <div><dt className="text-xs text-neutral-500">Who</dt><dd className="text-neutral-800 break-all">{r.reporterEmail ?? 'Unknown'}</dd></div>
-                          <div className="min-w-0"><dt className="text-xs text-neutral-500">Page</dt><dd className="font-mono text-xs text-neutral-800 break-all pt-0.5">{r.page}</dd></div>
-                        </dl>
-                        {r.status === 'resolved' && <Badge variant="success">Resolved</Badge>}
-                      </div>
-                      <p className="text-sm text-neutral-800 whitespace-pre-wrap break-words">{r.description}</p>
-                      <ReportDetails report={r} />
-                      {(r.resolvedAt || r.archivedAt) && (
-                        <p className="text-xs text-neutral-500">
-                          {r.resolvedAt ? `Resolved ${format(new Date(r.resolvedAt), 'MMM d, yyyy')}${r.resolvedBy ? ` by ${r.resolvedBy}` : ''}` : ''}
-                          {r.resolvedAt && r.archivedAt ? ' · ' : ''}
-                          {r.archivedAt ? `Archived ${format(new Date(r.archivedAt), 'MMM d, yyyy')}${r.archivedBy ? ` by ${r.archivedBy}` : ''}` : ''}
-                        </p>
-                      )}
-                      {admin && (
-                        <div className="flex flex-wrap gap-2">
-                          {!r.archived && (
-                            r.status === 'open' ? (
-                              <Button size="sm" variant="secondary" disabled={busy !== null}
-                                onClick={() => void act(r, () => setBugReportStatus(r.id, 'resolved'), 'Marked resolved')}>
-                                <CheckCircle size={14} /> Mark resolved
-                              </Button>
-                            ) : (
-                              <Button size="sm" variant="secondary" disabled={busy !== null}
-                                onClick={() => void act(r, () => setBugReportStatus(r.id, 'open'), 'Reopened')}>
-                                <RotateCcw size={14} /> Reopen
-                              </Button>
-                            )
-                          )}
-                          {r.archived ? (
+          {shown.length === 0 ? (
+            <Card>
+              <EmptyState
+                icon={<Bug size={32} />}
+                title={view === 'open' ? 'No open reports' : view === 'resolved' ? 'No resolved reports' : 'Nothing archived'}
+                description="Reports appear here when someone uses Report a problem."
+              />
+            </Card>
+          ) : (
+            <Card padding={false}>
+              <ul className="divide-y divide-neutral-100">
+                {shown.map((r) => (
+                  <li key={r.id} className="px-6 py-4 space-y-3">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+                        <div><dt className="text-xs text-neutral-500">When</dt><dd className="text-neutral-800">{format(new Date(r.createdAt), 'MMM d, yyyy h:mm a')}</dd></div>
+                        <div><dt className="text-xs text-neutral-500">Who</dt><dd className="text-neutral-800 break-all">{r.reporterEmail ?? 'Unknown'}</dd></div>
+                        <div className="min-w-0"><dt className="text-xs text-neutral-500">Page</dt><dd className="font-mono text-xs text-neutral-800 break-all pt-0.5">{r.page}</dd></div>
+                      </dl>
+                      {r.status === 'resolved' && <Badge variant="success">Resolved</Badge>}
+                    </div>
+                    <p className="text-sm text-neutral-800 whitespace-pre-wrap break-words">{r.description}</p>
+                    <ReportDetails report={r} />
+                    {(r.resolvedAt || r.archivedAt) && (
+                      <p className="text-xs text-neutral-500">
+                        {r.resolvedAt ? `Resolved ${format(new Date(r.resolvedAt), 'MMM d, yyyy')}${r.resolvedBy ? ` by ${r.resolvedBy}` : ''}` : ''}
+                        {r.resolvedAt && r.archivedAt ? ' · ' : ''}
+                        {r.archivedAt ? `Archived ${format(new Date(r.archivedAt), 'MMM d, yyyy')}${r.archivedBy ? ` by ${r.archivedBy}` : ''}` : ''}
+                      </p>
+                    )}
+                    {admin && (
+                      <div className="flex flex-wrap gap-2">
+                        {!r.archived && (
+                          r.status === 'open' ? (
                             <Button size="sm" variant="secondary" disabled={busy !== null}
-                              onClick={() => void act(r, () => setBugReportArchived(r.id, false), 'Restored')}>
-                              <RotateCcw size={14} /> Restore
+                              onClick={() => void act(r, () => setBugReportStatus(r.id, 'resolved'), 'Marked resolved')}>
+                              <CheckCircle size={14} /> Mark resolved
                             </Button>
                           ) : (
-                            <Button size="sm" variant="ghost" disabled={busy !== null}
-                              onClick={() => confirm({
-                                title: 'Archive this report?',
-                                message: 'It moves to the Archived tab. Nothing is deleted, and you can restore it from there.',
-                                confirmLabel: 'Archive report',
-                              }, () => act(r, () => setBugReportArchived(r.id, true), 'Archived'))}>
-                              <Archive size={14} /> Archive
+                            <Button size="sm" variant="secondary" disabled={busy !== null}
+                              onClick={() => void act(r, () => setBugReportStatus(r.id, 'open'), 'Reopened')}>
+                              <RotateCcw size={14} /> Reopen
                             </Button>
-                          )}
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </Card>
-            )}
-          </>
-        )}
-      </div>
+                          )
+                        )}
+                        {r.archived ? (
+                          <Button size="sm" variant="secondary" disabled={busy !== null}
+                            onClick={() => void act(r, () => setBugReportArchived(r.id, false), 'Restored')}>
+                            <RotateCcw size={14} /> Restore
+                          </Button>
+                        ) : (
+                          <Button size="sm" variant="ghost" disabled={busy !== null}
+                            onClick={() => confirm({
+                              title: 'Archive this report?',
+                              message: 'It moves to the Archived tab. Nothing is deleted, and you can restore it from there.',
+                              confirmLabel: 'Archive report',
+                            }, () => act(r, () => setBugReportArchived(r.id, true), 'Archived'))}>
+                            <Archive size={14} /> Archive
+                          </Button>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+        </>
+      )}
       {dialog}
-    </div>
+    </>
   );
 }

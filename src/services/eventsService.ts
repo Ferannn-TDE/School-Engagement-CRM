@@ -25,6 +25,9 @@ interface EventRow {
   /** db/028: NULL = "Not set". */
   event_type?: string | null;
   event_type_other?: string | null;
+  /** db/044; absent until it's applied. */
+  end_time?: string | null;
+  notes?: string | null;
   created_at: string | null;
   updated_at: string | null;
 }
@@ -45,6 +48,8 @@ function rowToEvent(row: EventRow, listed: string[] = []): Event {
     typeOther: row.event_type_other ?? undefined,
     date,
     hasTime,
+    endTime: row.end_time?.slice(0, 5) ?? undefined,
+    notes: row.notes ?? undefined,
     source: row.external_id?.startsWith('schoolreach:')
       ? 'school_calendar'
       : row.external_id?.startsWith('iacac:')
@@ -137,6 +142,9 @@ export async function createEvent(
       is_scraped: false,
       event_type: event.type ?? null,
       event_type_other: event.type === 'other' ? event.typeOther ?? null : null,
+      // Named only when filled in, so other events still save before db/044 is applied.
+      ...(event.endTime ? { end_time: event.endTime } : {}),
+      ...(event.notes ? { notes: event.notes } : {}),
     })
     .select()
     .single();
@@ -152,29 +160,6 @@ export async function createEvent(
     }
   }
   return rowToEvent(row, event.participatingSchools);
-}
-
-/**
- * A minimal event made from Import Activities ("Other: type an event name"): the name,
- * the batch's day as an all-day event, type Not set, and an external_id of
- * "import:<uuid>" so it shows as "Added from an import". The scraper only writes its own
- * "schoolreach:" and "iacac:" rows, and only where is_scraped is true.
- */
-export async function createImportedEvent(name: string, day: string): Promise<Event> {
-  const { data, error } = await supabase
-    .from('events')
-    .insert({
-      fair_name: name.trim(),
-      date: day,
-      time: '00:00:00',
-      is_scraped: false,
-      event_type: null,
-      external_id: `import:${crypto.randomUUID()}`,
-    })
-    .select()
-    .single();
-  if (error) throw error;
-  return rowToEvent(data as EventRow);
 }
 
 /** `schoolsBefore`: the participating schools the form opened with (listed schools only). */

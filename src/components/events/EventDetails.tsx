@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
-import { Calendar, Clock, MapPin, School } from 'lucide-react';
+import { Calendar, Clock, MapPin, School, StickyNote } from 'lucide-react';
 import type { Event } from '../../types';
 import { eventSchoolIds, eventSourceLabel } from '../../utils/events';
-import { eventDateText } from '../../utils/eventTime';
+import { eventTimeText, eventDateText } from '../../utils/eventTime';
 import { eventTypeLabel } from '../../utils/labels';
 import { Button } from '../common/Button';
 import { useAppContext } from '../../context/useAppContext';
@@ -46,7 +46,7 @@ export function EventDetails({ event, onEdit }: { event: Event; onEdit?: () => v
           <dt className="sr-only">Time</dt>
           <Clock size={16} className="text-neutral-400 mt-0.5 shrink-0" aria-hidden="true" />
           <dd className={event.hasTime ? 'text-neutral-800' : 'text-neutral-500'}>
-            {event.hasTime ? `${eventDateText(event, 'h:mm a')} Central` : 'All day, or no time given'}
+            {eventTimeText(event)}
           </dd>
         </div>
         <div className="flex items-start gap-3">
@@ -54,6 +54,14 @@ export function EventDetails({ event, onEdit }: { event: Event; onEdit?: () => v
           <MapPin size={16} className="text-neutral-400 mt-0.5 shrink-0" aria-hidden="true" />
           <dd className={event.location ? 'text-neutral-800 break-words' : 'text-neutral-400'}>
             {event.location || 'No location given'}
+          </dd>
+        </div>
+        <div className="flex items-start gap-3">
+          <dt className="sr-only">Notes</dt>
+          <StickyNote size={16} className="text-neutral-400 mt-0.5 shrink-0" aria-hidden="true" />
+          {/* Plain text: shown as typed, line breaks included, never as HTML. */}
+          <dd className={event.notes ? 'min-w-0 text-neutral-800 whitespace-pre-wrap break-words' : 'text-neutral-400'}>
+            {event.notes || 'No notes'}
           </dd>
         </div>
         <div className="flex items-start gap-3">

@@ -247,17 +247,27 @@ This part is for the people who use the app day to day.
 
 1. Go to **Import data → Activities** and click **Download template** if you need one.
    It has columns for school name, city and state, plus an optional Visitors count.
-2. Choose the **activity type** and the **date** first. Pick the event if it's in the
-   list, or choose "Other: type an event name" to add it.
+2. Choose the **activity type** and the **date** first. For event attendance, say which
+   event the list is from: events on that date come first. Choose "No event", or "Other:
+   type an event name" to add it.
 3. Drop in your file (.xlsx, .xls or .csv). The app matches each row to a school.
 4. **Review the matches** before saving: check the schools it found; for rows it was
    unsure about or couldn't match, search for the right school or leave them skipped;
    and decide about any archived schools it lists.
-5. Save. The whole upload becomes one **batch** under Recent imports.
+5. Save. The upload gets its own page under **Imports**. The same file can't be saved twice.
 
-**Rolling back a bad import:** under Import data → Activities → Recent imports, find
-the batch and click **Archive this batch**. Its activities leave the school pages and
-Reports at once. Nothing is deleted: **Restore** on the same batch brings it back.
+**Fixing an import:** open it under **Imports**. **Edit** changes the date, type, event or
+description of everything it added; each row can be changed, removed or restored; and
+**Replace with a corrected file** swaps the whole list in one step. Every change is in the
+change log, and an edit to the whole import has an **Undo**.
+
+**Rolling back a bad import:** on the same page, click **Roll back**. Its activities leave the
+school pages and Reports at once. Nothing is deleted: **Restore** brings them back. School and
+contact uploads work the same way: contacts they updated get their old details back, unless
+someone edited them since.
+
+**Linking old attendance lists:** **Imports → Lists not linked to an event** shows each list
+with the events near its date. Link it, create its event, or skip it.
 
 **Uploading SIUE student counts (Import data → SIUE students)**
 
@@ -284,7 +294,7 @@ each high school. Viewers never see these counts anywhere in the app.
 
 **Restoring something archived:** Settings → **Archived** lists archived schools,
 contacts, events, programs and logged contacts, each with a Restore button. Archived
-import batches and SIUE student uploads are restored from their Recent imports and
+imports are restored from their page under **Imports**, and SIUE student uploads from
 Recent uploads, as above.
 
 **Reporting a problem:** click **Report a problem** at the bottom right of any page,

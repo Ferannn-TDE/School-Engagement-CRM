@@ -1,22 +1,18 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
+import { Navigate } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
-import { Upload, FileSpreadsheet, CheckCircle, AlertCircle, AlertTriangle, X, Download, Loader2, Users, School as SchoolIcon } from 'lucide-react';
+import { Upload, FileSpreadsheet, AlertCircle, AlertTriangle, X, Download, Loader2, Users, School as SchoolIcon } from 'lucide-react';
 import { Header } from '../components/layout/Header';
 import { Card } from '../components/common/Card';
 import { Button } from '../components/common/Button';
+import { LoadError } from '../components/common/ErrorBanner';
 import { Select } from '../components/common/Select';
 import { Badge } from '../components/common/Badge';
 import { useAppContext } from '../context/useAppContext';
 import { useUrlState } from '../hooks/useUrlState';
-import { roleFromTitle } from '../utils/contactRoles';
-import {
-  isValidEmail,
-  describeFileRejection,
-  formatBytes,
-  MAX_UPLOAD_BYTES,
-} from '../utils/helpers';
+import { describeFileRejection, formatBytes, MAX_UPLOAD_BYTES } from '../utils/helpers';
 import { CONTACT_FIELD_OPTIONS, SCHOOL_FIELD_OPTIONS } from '../constants';
 import {
   buildCombinedTemplate,
@@ -27,28 +23,28 @@ import {
   looksLikeSpreadsheet,
   type ParsedRow,
 } from '../utils/importParsing';
-import { importContactsBulk } from '../services/contactsService';
-import { getDistricts, importSchoolsBulk } from '../services/schoolsService';
+import { getDistricts } from '../services/schoolsService';
+import { fetchArchivedDirectory, saveDirectoryImport } from '../services/directoryImportsService';
+import { fileHash } from '../utils/activityImportFile';
+import { planDirectoryImport, summarizeDirectoryImport, type Directory, type DirectorySummary, type FileContact, type FileSchool } from '../utils/directoryImport';
+import { DirectoryImportDone, ProblemRows, RowStatusBadge } from '../components/imports/DirectoryImportPanels';
 import { districtProblem, matchDistrict } from '../utils/districts';
-import { fetchArchivedLookup, restoreItem } from '../services/archiveService';
 import { ArchivedMatchesPanel } from '../components/imports/ArchivedMatchesPanel';
 import { ActivityImport } from '../components/imports/ActivityImport';
 import { SiueStudentImport } from '../components/imports/SiueStudentImport';
-import {
-  findArchivedMatches,
-  isRowSkipped,
-  restoredSchoolId,
-} from '../utils/archivedMatches';
-import type { ArchivedDecision, ArchivedLookup, ArchivedMatch, ImportRowRef } from '../utils/archivedMatches';
+import type { ArchivedDecision } from '../utils/archivedMatches';
 import toast from 'react-hot-toast';
 import { useRole } from '../context/useRole';
-import { NO_EDIT_ACCESS, writeErrorMessage } from '../utils/writeErrors';
+import { isNoAnswer, loadErrorReason, NO_EDIT_ACCESS, writeErrorMessage } from '../utils/writeErrors';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../components/common/tableColumns';
 
 /** Name, County, City, Type, Status. */
 const SCHOOL_PREVIEW: ColumnSpec[] = ['primary', 'text', 'text', { kind: 'text', width: '9rem' }, { kind: 'badge', width: '11rem' }];
-/** Name, Email, Role, School. */
-const CONTACT_PREVIEW: ColumnSpec[] = ['primary', { kind: 'text', width: '15rem' }, { kind: 'text', width: '9rem' }, { kind: 'text', width: '14rem' }];
+/** Name, Email, Role, School, Status. */
+const CONTACT_PREVIEW: ColumnSpec[] = ['primary', { kind: 'text', width: '15rem' }, { kind: 'text', width: '9rem' }, { kind: 'text', width: '14rem' }, { kind: 'badge', width: '11rem' }];
+
+/** Until the archived records have loaded; nothing can be imported before then. */
+const NOT_LOADED: Directory = { schools: [], contacts: [] };
 
 type ImportTab = 'contacts' | 'schools' | 'combined' | 'activities' | 'students';
 
@@ -110,18 +106,11 @@ function DropzoneBody({
   );
 }
 
-interface ValidationResult {
-  row: number;
-  field: string;
-  message: string;
-  severity: 'error' | 'warning';
-}
-
 interface CombinedPreview {
   schoolRows: ParsedRow[];
   contactRows: ParsedRow[];
-  duplicateNames: string[];
   fileName: string;
+  hash: string;
   schoolSheetName: string;
   contactSheetName: string | null;
   warnings: string[];
@@ -157,36 +146,36 @@ function DistrictWarnings({ rows }: { rows: { row: number; school: string; distr
 }
 
 export function ImportPage() {
-  const { state, dispatch, addSchoolsBulk, reload } = useAppContext();
+  const { state, reload } = useAppContext();
   const { canEdit } = useRole();
 
   // Archived schools and contacts (db/009). Rows that match one are listed in the
   // preview; the person restores the record or skips those rows (the default).
-  const [archivedLookup, setArchivedLookup] = useState<ArchivedLookup>({ schools: [], contacts: [] });
+  // null until they have loaded, and after a failed load: importing without them would
+  // add an archived school or contact a second time, so the import buttons wait.
+  const [archivedDirectory, setArchivedDirectory] = useState<Directory | null>(null);
+  const [lookupError, setLookupError] = useState<string | null>(null);
   const [archivedDecisions, setArchivedDecisions] = useState<Record<string, ArchivedDecision>>({});
-  const refreshArchivedLookup = useCallback(async () => {
+  const refreshArchivedDirectory = useCallback(async () => {
     try {
-      setArchivedLookup(await fetchArchivedLookup());
+      setArchivedDirectory(await fetchArchivedDirectory());
+      setLookupError(null);
     } catch (err) {
-      console.error('fetchArchivedLookup failed:', err);
+      console.error('fetchArchivedDirectory failed:', err);
+      setArchivedDirectory(null);
+      setLookupError(loadErrorReason(err));
     }
   }, []);
   useEffect(() => {
-    void refreshArchivedLookup();
-  }, [refreshArchivedLookup]);
-
-  /** Restores the archived records the person chose to restore. Returns how many. */
-  const restoreChosen = async (matches: ArchivedMatch[]): Promise<number> => {
-    const chosen = matches.filter((m) => archivedDecisions[m.key] === 'restore');
-    for (const m of chosen) await restoreItem(m.kind, m.id);
-    return chosen.length;
-  };
+    void refreshArchivedDirectory();
+  }, [refreshArchivedDirectory]);
 
   // Single-entity import state
   // Three tabs: "Schools & contacts" (with "What's in your file?": both, schools only or
   // contacts only, each with its own template and the same rules as before),
   // "Activities" and "SIUE students" (db/033). Kept in the address (?tab=activities,
   // ?tab=students, ?file=schools) so links and Back work.
+  const [oldBatch] = useUrlState('batch');
   const [tabRaw, setTabRaw] = useUrlState('tab', 'people');
   const [fileRaw, setFileRaw] = useUrlState('file', 'combined');
   const fileKind: 'combined' | 'schools' | 'contacts' =
@@ -200,10 +189,10 @@ export function ImportPage() {
   const previewSpecs: ColumnSpec[] = [
     { kind: 'number', width: '4.5rem' },
     ...mappedFields.map((f, i): ColumnSpec => (f === 'name' || (!mappedFields.includes('name') && i === 0) ? 'primary' : 'text')),
-    { kind: 'badge', width: '10rem' },
+    { kind: 'badge', width: '11rem' },
   ];
-  const [validationErrors, setValidationErrors] = useState<ValidationResult[]>([]);
   const [fileName, setFileName] = useState('');
+  const [hash, setHash] = useState('');
   const [step, setStep] = useState<'upload' | 'mapping' | 'preview' | 'done'>('upload');
   const [isImporting, setIsImporting] = useState(false);
 
@@ -215,32 +204,89 @@ export function ImportPage() {
   // Combined import state
   const [combinedPreview, setCombinedPreview] = useState<CombinedPreview | null>(null);
   const [combinedStep, setCombinedStep] = useState<'upload' | 'preview' | 'done'>('upload');
-  const [combinedResult, setCombinedResult] = useState<{
-    schoolsCreated: number; schoolsExisting: number; schoolsFailed: number;
-    contactsCreated: number; contactsUpdated: number; contactsFailed: number;
-    archivedRestored: number; archivedSkipped: number;
-  } | null>(null);
+  const [result, setResult] = useState<{ summary: DirectorySummary; importId: string } | null>(null);
 
   const fieldOptions = activeTab === 'contacts' ? CONTACT_FIELD_OPTIONS : SCHOOL_FIELD_OPTIONS;
 
-  const combinedRefs = useMemo(() => {
-    if (!combinedPreview) return { schools: [] as ImportRowRef[], contacts: [] as ImportRowRef[] };
-    return {
-      schools: combinedPreview.schoolRows.map((r, i) => ({
-        label: `Schools row ${i + 1}`,
-        schoolName: ((r['name'] as string) || '').trim(),
-      })),
-      contacts: combinedPreview.contactRows.map((r, i) => ({
-        label: `Contacts row ${i + 1}`,
-        schoolName: ((r['schoolName'] as string) || '').trim(),
-        email: ((r['email'] as string) || '').trim(),
-      })),
-    };
-  }, [combinedPreview]);
-  const combinedMatches = useMemo(
-    () => findArchivedMatches(archivedLookup, [...combinedRefs.schools, ...combinedRefs.contacts]),
-    [archivedLookup, combinedRefs]
-  );
+  const mapRow = useCallback((row: ParsedRow): Record<string, string> => {
+    const mapped: Record<string, string> = {};
+    for (const [header, field] of Object.entries(columnMapping)) {
+      if (field && row[header] !== undefined) mapped[field] = String(row[header]).trim();
+    }
+    return mapped;
+  }, [columnMapping]);
+
+  // The file's rows in one shape, whichever of the three uploads it is.
+  const rowLabel = useCallback((kind: 'school' | 'contact', i: number) => (
+    activeTab === 'combined' ? `${kind === 'school' ? 'Schools' : 'Contacts'} row ${i + 2}` : `Row ${i + 2}`
+  ), [activeTab]);
+  const plan = useMemo(() => {
+    const text = (r: ParsedRow, field: string) => String(r[field] ?? '').trim();
+    const school = (r: ParsedRow): FileSchool => ({
+      name: text(r, 'name'), city: text(r, 'city'),
+      // Only what the file says; never assume Illinois.
+      state: text(r, 'state').toUpperCase(),
+      county: text(r, 'county'), address: text(r, 'address'), zipCode: text(r, 'zipCode'),
+      schoolType: text(r, 'schoolType').toLowerCase().includes('middle') ? 'middle_school' : 'high_school',
+      notes: text(r, 'notes'), districtId: districtIdFor(text(r, 'district'), text(r, 'state')),
+    });
+    const contact = (r: ParsedRow): FileContact => ({
+      firstName: text(r, 'firstName'), lastName: text(r, 'lastName'), email: text(r, 'email'), phone: text(r, 'phone'),
+      title: text(r, 'role'), notes: text(r, 'notes'),
+      schoolName: text(r, 'schoolName') || text(r, 'schoolId'), schoolCity: text(r, 'schoolCity'), schoolState: text(r, 'schoolState').toUpperCase(),
+    });
+    const rows = activeTab === 'combined'
+      ? { schools: combinedPreview?.schoolRows ?? [], contacts: combinedPreview?.contactRows ?? [] }
+      : activeTab === 'schools' ? { schools: parsedData.map(mapRow), contacts: [] } : { schools: [], contacts: parsedData.map(mapRow) };
+    return planDirectoryImport({
+      schools: rows.schools.map(school), contacts: rows.contacts.map(contact),
+      live: {
+        schools: state.schools,
+        contacts: state.contacts.map((c) => ({ id: c.id, name: `${c.firstName} ${c.lastName}`, email: c.email, schoolId: c.schoolId })),
+      },
+      archived: archivedDirectory ?? NOT_LOADED,
+      decisions: archivedDecisions, oneSheet: activeTab !== 'combined', label: rowLabel,
+    });
+  }, [activeTab, combinedPreview, parsedData, mapRow, state.schools, state.contacts, archivedDirectory, archivedDecisions, rowLabel]);
+  const problems = [
+    ...plan.schoolRows.map((r, i) => ({ ...r, label: rowLabel('school', i) })),
+    ...plan.contactRows.map((r, i) => ({ ...r, label: rowLabel('contact', i) })),
+  ].filter((r) => r.status === 'problem').map((r) => ({ label: r.label, reason: r.note ?? '' }));
+  const toSave = plan.schools.length + plan.contacts.length + plan.restoreSchools.length;
+  const existingSchools = plan.schoolRows.filter((r) => r.status === 'existing').length;
+
+  /** Saves the whole upload in one step: either all of it is recorded, or nothing is. */
+  const save = async () => {
+    if (!archivedDirectory || (activeTab !== 'combined' && activeTab !== 'schools' && activeTab !== 'contacts')) return;
+    const file = activeTab === 'combined'
+      ? { kind: 'schools_and_contacts' as const, name: combinedPreview?.fileName ?? '', hash: combinedPreview?.hash ?? '', rowCount: (combinedPreview?.schoolRows.length ?? 0) + (combinedPreview?.contactRows.length ?? 0) }
+      : { kind: activeTab, name: fileName, hash, rowCount: parsedData.length };
+    setIsImporting(true);
+    setParseError(null);
+    try {
+      const saved = await saveDirectoryImport(file, plan);
+      const summary = summarizeDirectoryImport(plan, saved, rowLabel);
+      setResult({ summary, importId: saved.importId });
+      setStep('done');
+      setCombinedStep('done');
+      const added = summary.schoolsCreated + summary.contactsCreated;
+      if (summary.problems.length) toast.error(`Imported, but ${summary.problems.length} row${summary.problems.length === 1 ? '' : 's'} couldn’t be saved. See the summary.`);
+      else toast.success(`Import complete: ${added} new, ${summary.contactsUpdated} updated`);
+    } catch (err) {
+      console.error('Import failed:', err);
+      const lost = isNoAnswer(err);
+      // Without an answer from the database, it may or may not have saved: say so.
+      const message = lost
+        ? 'The connection dropped before the database answered, so this upload may or may not have been saved. Look for it on the Imports page before you try again.'
+        : writeErrorMessage(err, 'Nothing was saved');
+      setParseError(message);
+      toast.error(lost ? 'No answer from the database. Check the Imports page.' : message);
+      setIsImporting(false);
+      return;
+    }
+    setIsImporting(false);
+    await Promise.all([reload(), refreshArchivedDirectory()]);
+  };
 
   // ── Combined import helpers ─────────────────────────────────────────────────
 
@@ -258,17 +304,14 @@ export function ImportPage() {
         );
       };
 
-      reader.onload = (e) => {
+      reader.onload = async (e) => {
         try {
           const data = e.target?.result;
           if (!data) throw new Error('empty read result');
 
           const bytes = new Uint8Array(data as ArrayBuffer);
           const workbook = XLSX.read(bytes, { type: 'array' });
-          const result = interpretCombinedWorkbook(
-            workbook,
-            state.schools.map((s) => s.name)
-          );
+          const result = interpretCombinedWorkbook(workbook);
 
           if (!result.ok) {
             setIsParsing(false);
@@ -284,7 +327,7 @@ export function ImportPage() {
             return;
           }
 
-          setCombinedPreview({ ...result.data, fileName: file.name });
+          setCombinedPreview({ ...result.data, fileName: file.name, hash: await fileHash(bytes) });
           setIsParsing(false);
           setCombinedStep('preview');
         } catch (err) {
@@ -298,117 +341,14 @@ export function ImportPage() {
 
       reader.readAsArrayBuffer(file);
     },
-    [state.schools]
+    []
   );
-
-  const handleCombinedImport = async () => {
-    if (!combinedPreview) return;
-    setIsImporting(true);
-    try {
-      // ── Archived matches: restore what the person chose, skip the rest ─────
-      const restored = await restoreChosen(combinedMatches);
-      const keepSchool = combinedPreview.schoolRows.map((_, i) => !isRowSkipped(archivedLookup, combinedRefs.schools[i], archivedDecisions));
-      const keepContact = combinedPreview.contactRows.map((_, i) => !isRowSkipped(archivedLookup, combinedRefs.contacts[i], archivedDecisions));
-      const archivedSkipped = keepSchool.filter((k) => !k).length + keepContact.filter((k) => !k).length;
-
-      // ── Schools ──────────────────────────────────────────────────────────────
-      // importSchoolsBulk does a fresh DB pre-fetch so it handles duplicates
-      // correctly even across sessions (not relying on potentially-stale state).
-      const schoolResult = await importSchoolsBulk(
-        combinedPreview.schoolRows
-          .filter((r, i) => keepSchool[i] && (r['name'] as string)?.trim())
-          .map((r) => ({
-            name: (r['name'] as string).trim(),
-            districtId: districtIdFor(r['district'] as string, r['state'] as string),
-            county: (r['county'] as string) || '',
-            address: (r['address'] as string) || '',
-            city: (r['city'] as string) || '',
-            // Only what the file says; never assume Illinois.
-            state: ((r['state'] as string) || '').trim().toUpperCase(),
-            zipCode: (r['zipCode'] as string) || '',
-            // Left out when the file doesn't say, so an existing school keeps its type.
-            schoolType: ((r['schoolType'] as string) || '').trim()
-              ? ((r['schoolType'] as string).toLowerCase().includes('middle') ? 'middle_school' : 'high_school')
-              : undefined,
-          }))
-      );
-
-      // Dispatch only newly created schools — importSchoolsBulk returns new ones first
-      dispatch({ type: 'ADD_SCHOOLS_BULK', payload: schoolResult.schools.slice(0, schoolResult.created) });
-
-      // Build name→id map from ALL schools (new + existing returned by importSchoolsBulk)
-      const nameToId = new Map<string, string>();
-      for (const s of state.schools) nameToId.set(s.name.toLowerCase(), s.id);
-      for (const s of schoolResult.schools) nameToId.set(s.name.toLowerCase(), s.id);
-      // Restored schools aren't in state yet.
-      for (const s of archivedLookup.schools) {
-        const id = restoredSchoolId(archivedLookup, s.name, archivedDecisions);
-        if (id) nameToId.set(s.name.toLowerCase(), id);
-      }
-
-      // ── Contacts ─────────────────────────────────────────────────────────────
-      const contactsToImport = combinedPreview.contactRows
-        .filter((_, i) => keepContact[i])
-        .map((r) => ({
-          firstName: (r['firstName'] as string) || '',
-          lastName: (r['lastName'] as string) || '',
-          email: ((r['email'] as string) || '').trim(),
-          phone: (r['phone'] as string) || undefined,
-          title: ((r['role'] as string) || '').trim(),
-          role: roleFromTitle(r['role'] as string),
-          schoolId: nameToId.get(((r['schoolName'] as string) || '').toLowerCase()) ?? '',
-        }))
-        .filter((c) => c.firstName && c.email && isValidEmail(c.email));
-
-      const contactResult = await importContactsBulk(contactsToImport);
-
-      // Dispatch newly created contacts only
-      dispatch({ type: 'ADD_CONTACTS_BULK', payload: contactResult.contacts.slice(0, contactResult.created) });
-
-      const stats = {
-        schoolsCreated: schoolResult.created,
-        schoolsExisting: schoolResult.existing,
-        schoolsFailed: schoolResult.failed,
-        contactsCreated: contactResult.created,
-        contactsUpdated: contactResult.updated,
-        contactsFailed: contactResult.failed,
-        archivedRestored: restored,
-        archivedSkipped,
-      };
-
-      setCombinedResult(stats);
-      if (restored > 0) await reload();
-      void refreshArchivedLookup();
-      setCombinedStep('done');
-
-      const totalNew = stats.schoolsCreated + stats.contactsCreated;
-      const totalUpdated = stats.contactsUpdated;
-      const totalFailed = stats.schoolsFailed + stats.contactsFailed;
-
-      if (totalFailed === 0) {
-        toast.success(`Import complete — ${totalNew} new, ${totalUpdated} updated`);
-      } else {
-        toast.error(
-          `Import finished, but ${totalFailed} record${totalFailed !== 1 ? 's' : ''} couldn't be saved. See the summary below.`
-        );
-      }
-    } catch (err) {
-      console.error('Combined import failed:', err);
-      setParseError(
-        'The import could not be completed and nothing was saved. Check your internet connection and try again.'
-      );
-      setCombinedStep('upload');
-      toast.error(writeErrorMessage(err, 'Import failed — nothing was saved'));
-    } finally {
-      setIsImporting(false);
-    }
-  };
 
   const resetCombined = () => {
     setArchivedDecisions({});
     setCombinedPreview(null);
     setCombinedStep('upload');
-    setCombinedResult(null);
+    setResult(null);
     setIsParsing(false);
     setParseError(null);
   };
@@ -449,6 +389,7 @@ export function ImportPage() {
       };
 
       if (file.name.toLowerCase().endsWith('.csv')) {
+        void file.arrayBuffer().then((b) => fileHash(new Uint8Array(b))).then(setHash);
         Papa.parse<ParsedRow>(file, {
           header: true,
           skipEmptyLines: true,
@@ -475,7 +416,7 @@ export function ImportPage() {
         );
       };
 
-      reader.onload = (e) => {
+      reader.onload = async (e) => {
         try {
           const data = e.target?.result;
           if (!data) throw new Error('empty read result');
@@ -488,6 +429,7 @@ export function ImportPage() {
             return;
           }
 
+          setHash(await fileHash(bytes));
           const sheet = workbook.Sheets[workbook.SheetNames[0]];
           const jsonData = XLSX.utils.sheet_to_json<ParsedRow>(sheet, { defval: '' });
           accept(
@@ -518,182 +460,13 @@ export function ImportPage() {
     setColumnMapping(mapping);
   };
 
-  const singleRefs = useMemo<ImportRowRef[]>(
-    () =>
-      parsedData.map((row, i) => {
-        const mapped: Record<string, string> = {};
-        for (const [header, field] of Object.entries(columnMapping)) {
-          if (field && row[header] !== undefined) mapped[field] = String(row[header]).trim();
-        }
-        return activeTab === 'contacts'
-          ? { label: `Row ${i + 1}`, schoolName: mapped.schoolId, email: mapped.email }
-          : { label: `Row ${i + 1}`, schoolName: mapped.name };
-      }),
-    [parsedData, columnMapping, activeTab]
-  );
-  const singleMatches = useMemo(() => findArchivedMatches(archivedLookup, singleRefs), [archivedLookup, singleRefs]);
-
-  /** How a row that matches an archived record will be handled, for the Status column. */
-  const archivedStatus = (ref: ImportRowRef | undefined): ArchivedDecision | null => {
-    if (!ref || findArchivedMatches(archivedLookup, [ref]).length === 0) return null;
-    return isRowSkipped(archivedLookup, ref, archivedDecisions) ? 'skip' : 'restore';
-  };
-  const archivedBadge = (status: ArchivedDecision) =>
-    status === 'skip' ? (
-      <Badge variant="default">Archived — skip</Badge>
-    ) : (
-      <Badge variant="info">Archived — restore</Badge>
-    );
-  const singleSkippedCount = singleRefs.filter(
-    (ref, i) =>
-      archivedStatus(ref) === 'skip' &&
-      !validationErrors.some((e) => e.row === i && e.severity === 'error')
-  ).length;
-
-  const validateData = () => {
-    const errors: ValidationResult[] = [];
-
-    if (activeTab === 'contacts') {
-      parsedData.forEach((row, i) => {
-        const mapped = mapRow(row);
-        if (!mapped.firstName) errors.push({ row: i, field: 'firstName', message: 'Missing first name', severity: 'error' });
-        if (!mapped.lastName) errors.push({ row: i, field: 'lastName', message: 'Missing last name', severity: 'error' });
-        if (!mapped.email) {
-          errors.push({ row: i, field: 'email', message: 'Missing email', severity: 'error' });
-        } else if (!isValidEmail(mapped.email)) {
-          errors.push({ row: i, field: 'email', message: 'Invalid email format', severity: 'error' });
-        }
-        const existingEmail = state.contacts.find((c) => c.email.toLowerCase() === mapped.email?.toLowerCase());
-        if (existingEmail) {
-          errors.push({ row: i, field: 'email', message: 'Duplicate email (already exists)', severity: 'warning' });
-        }
-        if (mapped.schoolId) {
-          const schoolMatch = state.schools.find(
-            (s) => s.name.toLowerCase() === mapped.schoolId.toLowerCase()
-          );
-          // A school that is archived is listed under "rows that match archived records" instead.
-          const archivedSchool = archivedLookup.schools.some((s) => s.name.toLowerCase() === mapped.schoolId.toLowerCase());
-          if (!schoolMatch && !archivedSchool) {
-            errors.push({ row: i, field: 'schoolId', message: `School "${mapped.schoolId}" not found — row will be skipped`, severity: 'error' });
-          }
-        }
-      });
-    } else {
-      parsedData.forEach((row, i) => {
-        const mapped = mapRow(row);
-        if (!mapped.name) errors.push({ row: i, field: 'name', message: 'Missing school name', severity: 'error' });
-        if (!mapped.county) errors.push({ row: i, field: 'county', message: 'Missing county', severity: 'error' });
-        const dup = state.schools.find((s) => s.name.toLowerCase() === mapped.name?.toLowerCase());
-        if (dup) errors.push({ row: i, field: 'name', message: 'School already exists — will be skipped', severity: 'warning' });
-      });
-    }
-
-    setValidationErrors(errors);
-    setStep('preview');
-  };
-
-  const mapRow = (row: ParsedRow): Record<string, string> => {
-    const mapped: Record<string, string> = {};
-    for (const [header, field] of Object.entries(columnMapping)) {
-      if (field && row[header] !== undefined) {
-        mapped[field] = String(row[header]).trim();
-      }
-    }
-    return mapped;
-  };
-
-  const handleImport = async () => {
-    setIsImporting(true);
-    try {
-      const errorRows = new Set(validationErrors.filter((e) => e.severity === 'error').map((e) => e.row));
-      // Archived matches: restore what the person chose; rows matching a record they
-      // skipped are left out, like rows with errors.
-      const restored = await restoreChosen(singleMatches);
-      parsedData.forEach((_, i) => {
-        if (isRowSkipped(archivedLookup, singleRefs[i], archivedDecisions)) errorRows.add(i);
-      });
-
-      if (activeTab === 'contacts') {
-        const validContacts = parsedData
-          .map((row, i) => ({ row, i }))
-          .filter(({ i }) => !errorRows.has(i))
-          .map(({ row }) => {
-            const mapped = mapRow(row);
-            const school = state.schools.find(
-              (s) => s.name.toLowerCase() === (mapped.schoolId || '').toLowerCase()
-            );
-            return {
-              firstName: mapped.firstName || '',
-              lastName: mapped.lastName || '',
-              email: mapped.email || '',
-              phone: mapped.phone || undefined,
-              title: (mapped.role || '').trim() || undefined,
-              role: roleFromTitle(mapped.role),
-              schoolId: school?.id ?? restoredSchoolId(archivedLookup, mapped.schoolId || '', archivedDecisions) ?? '',
-              isActive: true,
-              dataSource: 'imported' as const,
-              isVerified: false as const,
-              notes: mapped.notes || undefined,
-            };
-          });
-
-        const result = await importContactsBulk(validContacts);
-        dispatch({ type: 'ADD_CONTACTS_BULK', payload: result.contacts.slice(0, result.created) });
-        toast.success(`Imported ${result.created} new, ${result.updated} updated (${result.failed + errorRows.size} skipped/failed)`);
-      } else {
-        // Restored archived schools already exist, so they aren't added again.
-        const existingNames = new Set([
-          ...state.schools.map((s) => s.name.toLowerCase()),
-          ...archivedLookup.schools.map((s) => s.name.toLowerCase()),
-        ]);
-        const validSchools = parsedData
-          .map((row, i) => ({ row, i }))
-          .filter(({ i }) => !errorRows.has(i))
-          .map(({ row }) => {
-            const mapped = mapRow(row);
-            return {
-              name: mapped.name || '',
-              districtId: districtIdFor(mapped.district, mapped.state),
-              county: mapped.county || '',
-              address: mapped.address || '',
-              city: mapped.city || '',
-              state: (mapped.state || '').trim().toUpperCase(),
-              zipCode: mapped.zipCode || '',
-              schoolType: (mapped.schoolType === 'middle_school' ? 'middle_school' : 'high_school') as 'high_school' | 'middle_school',
-              isActive: true,
-              dataSource: 'imported' as const,
-              isVerified: false as const,
-              notes: mapped.notes || undefined,
-            };
-          })
-          .filter((s) => !existingNames.has(s.name.toLowerCase()));
-
-        await addSchoolsBulk(validSchools);
-        toast.success(`Imported ${validSchools.length} schools (${errorRows.size + (parsedData.length - validSchools.length - errorRows.size)} skipped)`);
-      }
-      if (restored > 0) {
-        toast.success(`Restored ${restored} archived record${restored !== 1 ? 's' : ''}`);
-        await reload();
-      }
-      void refreshArchivedLookup();
-      setStep('done');
-    } catch (err) {
-      console.error('Import failed:', err);
-      setParseError(
-        'The import could not be completed and nothing was saved. Check your internet connection and try again.'
-      );
-      toast.error(writeErrorMessage(err, 'Import failed — nothing was saved'));
-    } finally {
-      setIsImporting(false);
-    }
-  };
-
   const reset = () => {
     setArchivedDecisions({});
     setParsedData([]);
     setHeaders([]);
     setColumnMapping({});
-    setValidationErrors([]);
+    setHash('');
+    setResult(null);
     setFileName('');
     setStep('upload');
     setIsParsing(false);
@@ -744,6 +517,8 @@ export function ImportPage() {
   });
 
 
+  // Older links to one import's rows: each import has its own page now.
+  if (oldBatch) return <Navigate to={`/imports/${oldBatch}`} replace />;
   if (!canEdit) {
     return (
       <div>
@@ -818,6 +593,13 @@ export function ImportPage() {
           </fieldset>
         )}
 
+        {lookupError && activeTab !== 'activities' && activeTab !== 'students' && (
+          <LoadError
+            title="Archived schools and contacts couldn’t be loaded, so importing is paused"
+            message={`${lookupError} Without them, an archived record could be added a second time.`}
+            onRetry={() => void refreshArchivedDirectory()}
+          />
+        )}
         {parseError && (
           <UploadError message={parseError} onDismiss={() => setParseError(null)} />
         )}
@@ -861,7 +643,8 @@ export function ImportPage() {
                 <div className="mt-4 p-4 bg-neutral-50 rounded-lg text-sm text-neutral-600 space-y-1">
                   <p className="font-medium text-neutral-700">Expected column names:</p>
                   <p><span className="font-mono text-xs bg-white px-1.5 py-0.5 rounded border border-neutral-200">Schools sheet:</span> name, district, county, address, city, state, zipCode, schoolType</p>
-                  <p><span className="font-mono text-xs bg-white px-1.5 py-0.5 rounded border border-neutral-200">Contacts sheet:</span> firstName, lastName, email, phone, role, schoolName</p>
+                  <p><span className="font-mono text-xs bg-white px-1.5 py-0.5 rounded border border-neutral-200">Contacts sheet:</span> firstName, lastName, email, phone, role, schoolName, schoolCity, schoolState</p>
+                  <p>School city and state are only needed when two schools share a name.</p>
                 </div>
               </Card>
             )}
@@ -909,13 +692,13 @@ export function ImportPage() {
                       <p className="text-base font-semibold text-neutral-800">Schools</p>
                     </div>
                     <p className="text-2xl font-bold text-neutral-800">{combinedPreview.schoolRows.length}</p>
-                    {combinedPreview.duplicateNames.length > 0 && (
+                    {existingSchools > 0 && (
                       <p className="text-xs text-warning mt-1">
-                        {combinedPreview.duplicateNames.length} already exist and won’t be changed. Updating existing schools from a combined file is turned off for now; contacts in the file are still added to them.
+                        {existingSchools} already exist{existingSchools === 1 ? 's' : ''} and won’t be changed. Updating existing schools from a combined file is turned off for now; contacts in the file are still added to them.
                       </p>
                     )}
                     <p className="text-xs text-neutral-500 mt-1">
-                      {combinedPreview.schoolRows.length - combinedPreview.duplicateNames.length} new schools
+                      {plan.schools.length} new school{plan.schools.length === 1 ? '' : 's'}
                     </p>
                   </div>
                   <div className="p-4 bg-neutral-50 rounded-lg">
@@ -924,7 +707,7 @@ export function ImportPage() {
                       <p className="text-base font-semibold text-neutral-800">Contacts</p>
                     </div>
                     <p className="text-2xl font-bold text-neutral-800">{combinedPreview.contactRows.length}</p>
-                    <p className="text-xs text-neutral-500 mt-1">will be linked by school name</p>
+                    <p className="text-xs text-neutral-500 mt-1">linked by school name, with its city and state when the file gives them</p>
                   </div>
                 </div>
 
@@ -934,11 +717,13 @@ export function ImportPage() {
                 </div>
 
                 <ArchivedMatchesPanel
-                  matches={combinedMatches}
+                  matches={plan.archived}
                   decisions={archivedDecisions}
                   onChange={setArchivedDecisions}
                   disabled={isImporting}
                 />
+
+                <ProblemRows problems={problems} />
 
                 <DistrictWarnings
                   rows={combinedPreview.schoolRows.map((r, i) => ({ row: i + 2, school: String(r['name'] ?? ''), district: String(r['district'] ?? ''), state: String(r['state'] ?? '') }))}
@@ -960,23 +745,14 @@ export function ImportPage() {
                         </thead>
                         <tbody className="divide-y divide-neutral-50">
                           {combinedPreview.schoolRows.slice(0, 8).map((row, i) => {
-                            const isDup = combinedPreview.duplicateNames.some(
-                              (n) => n.toLowerCase() === ((row['name'] as string) ?? '').toLowerCase()
-                            );
                             return (
-                              <tr key={i} className={isDup ? 'bg-amber-50/50' : ''}>
+                              <tr key={i}>
                                 <td className={`${cellClass(SCHOOL_PREVIEW[0])} truncate font-medium text-neutral-700`}>{row['name'] as string}</td>
                                 <td className={`${cellClass(SCHOOL_PREVIEW[1])} truncate text-neutral-500`}>{row['county'] as string}</td>
                                 <td className={`${cellClass(SCHOOL_PREVIEW[2])} truncate text-neutral-500`}>{row['city'] as string}</td>
                                 <td className={`${cellClass(SCHOOL_PREVIEW[3])} truncate text-neutral-500`}>{row['schoolType'] as string}</td>
                                 <td className={cellClass(SCHOOL_PREVIEW[4])}>
-                                  {archivedStatus(combinedRefs.schools[i]) ? (
-                                    archivedBadge(archivedStatus(combinedRefs.schools[i])!)
-                                  ) : isDup ? (
-                                    <Badge variant="warning">Exists — not changed</Badge>
-                                  ) : (
-                                    <Badge variant="success">New</Badge>
-                                  )}
+                                  <RowStatusBadge row={plan.schoolRows[i]} />
                                 </td>
                               </tr>
                             );
@@ -1001,7 +777,7 @@ export function ImportPage() {
                         <ColGroup specs={CONTACT_PREVIEW} />
                         <thead className="bg-neutral-50">
                           <tr>
-                            {['Name', 'Email', 'Role', 'School'].map((h, i) => (
+                            {['Name', 'Email', 'Role', 'School', 'Status'].map((h, i) => (
                               <th key={h} className={headClass(CONTACT_PREVIEW[i])}>{h}</th>
                             ))}
                           </tr>
@@ -1015,6 +791,7 @@ export function ImportPage() {
                               <td className={`${cellClass(CONTACT_PREVIEW[1])} truncate text-neutral-500`}>{row['email'] as string}</td>
                               <td className={`${cellClass(CONTACT_PREVIEW[2])} truncate text-neutral-500`}>{row['role'] as string}</td>
                               <td className={`${cellClass(CONTACT_PREVIEW[3])} truncate text-neutral-500`}>{row['schoolName'] as string}</td>
+                              <td className={cellClass(CONTACT_PREVIEW[4])}><RowStatusBadge row={plan.contactRows[i]} /></td>
                             </tr>
                           ))}
                         </tbody>
@@ -1031,67 +808,25 @@ export function ImportPage() {
                 <div className="flex justify-end gap-3 pt-4 border-t border-neutral-100">
                   <Button variant="ghost" onClick={resetCombined} disabled={isImporting}>Cancel</Button>
                   <Button
-                    onClick={() => void handleCombinedImport()}
-                    disabled={
-                      isImporting ||
-                      (combinedPreview.schoolRows.length - combinedPreview.duplicateNames.length === 0 &&
-                        combinedPreview.contactRows.length === 0)
-                    }
+                    onClick={() => void save()}
+                    disabled={isImporting || !archivedDirectory || toSave === 0}
                   >
                     {isImporting ? (
                       <>
                         <Loader2 size={16} className="animate-spin" />
                         Importing…
                       </>
-                    ) : combinedPreview.schoolRows.length - combinedPreview.duplicateNames.length === 0 &&
-                      combinedPreview.contactRows.length === 0 ? (
+                    ) : toSave === 0 ? (
                       <>Nothing new to import</>
                     ) : (
-                      <>Import {combinedPreview.schoolRows.length - combinedPreview.duplicateNames.length} Schools + {combinedPreview.contactRows.length} Contacts</>
+                      <>Import {plan.schools.length} school{plan.schools.length === 1 ? '' : 's'} and {plan.contacts.length} contact{plan.contacts.length === 1 ? '' : 's'}</>
                     )}
                   </Button>
                 </div>
               </Card>
             )}
 
-            {combinedStep === 'done' && combinedResult && (
-              <Card>
-                <div className="text-center py-8">
-                  <CheckCircle size={48} className="mx-auto mb-4 text-success" />
-                  <h2 className="text-xl font-semibold text-neutral-800 mb-2">Import Complete</h2>
-                  <div className="grid grid-cols-2 gap-4 max-w-sm mx-auto mb-6 text-left">
-                    <div className="p-3 bg-neutral-50 rounded-lg">
-                      <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-1">Schools</p>
-                      <p className="text-sm text-neutral-700"><strong className="text-success">{combinedResult.schoolsCreated}</strong> new</p>
-                      <p className="text-sm text-neutral-700"><strong className="text-info">{combinedResult.schoolsExisting}</strong> already existed, not changed</p>
-                      {combinedResult.schoolsFailed > 0 && (
-                        <p className="text-sm text-neutral-700"><strong className="text-error">{combinedResult.schoolsFailed}</strong> failed</p>
-                      )}
-                    </div>
-                    <div className="p-3 bg-neutral-50 rounded-lg">
-                      <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-1">Contacts</p>
-                      <p className="text-sm text-neutral-700"><strong className="text-success">{combinedResult.contactsCreated}</strong> new</p>
-                      <p className="text-sm text-neutral-700"><strong className="text-info">{combinedResult.contactsUpdated}</strong> updated</p>
-                      {combinedResult.contactsFailed > 0 && (
-                        <p className="text-sm text-neutral-700"><strong className="text-error">{combinedResult.contactsFailed}</strong> failed</p>
-                      )}
-                    </div>
-                  </div>
-                  {(combinedResult.archivedRestored > 0 || combinedResult.archivedSkipped > 0) && (
-                    <p className="text-sm text-neutral-600 mb-4">
-                      Archived records: <strong>{combinedResult.archivedRestored}</strong> restored,{' '}
-                      <strong>{combinedResult.archivedSkipped}</strong> row{combinedResult.archivedSkipped !== 1 ? 's' : ''} skipped.
-                    </p>
-                  )}
-                  <p className="text-sm text-amber-700 bg-amber-50 rounded-lg px-4 py-2 inline-block mb-6">
-                    New records are marked <strong>Unverified</strong> — navigate to Schools to review and verify.
-                  </p>
-                  <div className="flex justify-center gap-3">
-                    <Button variant="secondary" onClick={resetCombined}>Import More</Button>
-                  </div>
-                </div>
-              </Card>
-            )}
+            {combinedStep === 'done' && result && <DirectoryImportDone {...result} onAgain={resetCombined} />}
           </>
         )}
 
@@ -1172,7 +907,7 @@ export function ImportPage() {
                 </div>
                 <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-neutral-100">
                   <Button variant="ghost" onClick={reset}>Cancel</Button>
-                  <Button onClick={validateData}>Validate & Preview</Button>
+                  <Button onClick={() => setStep('preview')} disabled={!archivedDirectory}>Validate & Preview</Button>
                 </div>
               </Card>
             )}
@@ -1184,17 +919,6 @@ export function ImportPage() {
                     <h2 className="text-lg font-semibold text-neutral-800">Import Preview</h2>
                     <div className="flex gap-4 mt-1">
                       <span className="text-sm text-neutral-500">{parsedData.length} total rows</span>
-                      {validationErrors.filter((e) => e.severity === 'error').length > 0 && (
-                        <Badge variant="error">
-                          <AlertCircle size={12} className="mr-1" />
-                          {validationErrors.filter((e) => e.severity === 'error').length} errors
-                        </Badge>
-                      )}
-                      {validationErrors.filter((e) => e.severity === 'warning').length > 0 && (
-                        <Badge variant="warning">
-                          {validationErrors.filter((e) => e.severity === 'warning').length} warnings
-                        </Badge>
-                      )}
                     </div>
                   </div>
                   <Button variant="ghost" size="sm" onClick={reset}>
@@ -1204,7 +928,7 @@ export function ImportPage() {
                 </div>
 
                 <ArchivedMatchesPanel
-                  matches={singleMatches}
+                  matches={plan.archived}
                   decisions={archivedDecisions}
                   onChange={setArchivedDecisions}
                   disabled={isImporting}
@@ -1216,28 +940,7 @@ export function ImportPage() {
                   />
                 )}
 
-                {validationErrors.length > 0 && (
-                  <div className="mb-4 p-4 bg-red-50 rounded-lg border border-red-100">
-                    <h4 className="text-sm font-medium text-error mb-2">Validation Issues</h4>
-                    <ul className="space-y-1 max-h-40 overflow-y-auto">
-                      {validationErrors.slice(0, 20).map((err, i) => (
-                        <li key={i} className="text-xs flex items-center gap-2">
-                          <span className={err.severity === 'error' ? 'text-error' : 'text-warning'}>
-                            {err.severity === 'error' ? <AlertCircle size={12} /> : '⚠'}
-                          </span>
-                          <span className="text-neutral-600">
-                            Row {err.row + 1}: {err.message} ({err.field})
-                          </span>
-                        </li>
-                      ))}
-                      {validationErrors.length > 20 && (
-                        <li className="text-xs text-neutral-500">
-                          ...and {validationErrors.length - 20} more issues
-                        </li>
-                      )}
-                    </ul>
-                  </div>
-                )}
+                <ProblemRows problems={problems} />
 
                 <div className="overflow-x-auto border border-neutral-100 rounded-lg">
                   <table {...tableProps(previewSpecs, 'divide-y divide-neutral-100 text-sm')}>
@@ -1257,11 +960,10 @@ export function ImportPage() {
                     </thead>
                     <tbody className="divide-y divide-neutral-50">
                       {parsedData.slice(0, 10).map((row, i) => {
-                        const rowErrors = validationErrors.filter((e) => e.row === i);
-                        const hasError = rowErrors.some((e) => e.severity === 'error');
+                        const rowPlan = (activeTab === 'schools' ? plan.schoolRows : plan.contactRows)[i];
                         return (
-                          <tr key={i} className={hasError ? 'bg-red-50/50' : ''}>
-                            <td className={`${cellClass(previewSpecs[0])} text-neutral-400`}>{i + 1}</td>
+                          <tr key={i} className={rowPlan?.status === 'problem' ? 'bg-red-50/50' : ''}>
+                            <td className={`${cellClass(previewSpecs[0])} text-neutral-400`}>{i + 2}</td>
                             {Object.entries(columnMapping)
                               .filter(([, v]) => v)
                               .map(([h], ci) => (
@@ -1270,18 +972,7 @@ export function ImportPage() {
                                 </td>
                               ))}
                             <td className={cellClass(previewSpecs[previewSpecs.length - 1])}>
-                              {!hasError && archivedStatus(singleRefs[i]) ? (
-                                archivedBadge(archivedStatus(singleRefs[i])!)
-                              ) : hasError ? (
-                                <Badge variant="error">Error</Badge>
-                              ) : rowErrors.length > 0 ? (
-                                <Badge variant="warning">Warning</Badge>
-                              ) : (
-                                <Badge variant="success">
-                                  <CheckCircle size={12} className="mr-1" />
-                                  OK
-                                </Badge>
-                              )}
+                              <RowStatusBadge row={rowPlan} />
                             </td>
                           </tr>
                         );
@@ -1297,32 +988,21 @@ export function ImportPage() {
 
                 <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-neutral-100">
                   <Button variant="ghost" onClick={() => setStep('mapping')} disabled={isImporting}>Back to Mapping</Button>
-                  <Button onClick={() => void handleImport()} disabled={isImporting}>
+                  <Button onClick={() => void save()} disabled={isImporting || !archivedDirectory || toSave === 0}>
                     {isImporting ? (
                       <>
                         <Loader2 size={16} className="animate-spin" />
                         Importing…
                       </>
                     ) : (
-                      <>Import {parsedData.length - validationErrors.filter((e) => e.severity === 'error').length - singleSkippedCount} Valid Rows</>
+                      <>Import {toSave} row{toSave === 1 ? '' : 's'}</>
                     )}
                   </Button>
                 </div>
               </Card>
             )}
 
-            {step === 'done' && (
-              <Card>
-                <div className="text-center py-8">
-                  <CheckCircle size={48} className="mx-auto mb-4 text-success" />
-                  <h2 className="text-xl font-semibold text-neutral-800 mb-2">Import Complete</h2>
-                  <p className="text-neutral-400 mb-6">
-                    Your data has been successfully imported as <strong>Unverified</strong> records.
-                  </p>
-                  <Button onClick={reset}>Import More Data</Button>
-                </div>
-              </Card>
-            )}
+            {step === 'done' && result && <DirectoryImportDone {...result} onAgain={reset} />}
           </>
         )}
       </div>

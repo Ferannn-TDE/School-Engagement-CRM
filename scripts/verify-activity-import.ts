@@ -230,7 +230,7 @@ async function main() {
   check('the import preview shows the row-named message (A15)', () => {
     assert.match(readFileSync('src/components/imports/ActivityImport.tsx', 'utf8'), /visitorRowMessage\(r\.row, /);
     // Adding rows to an older batch names each row whose Visitors value couldn't be read.
-    assert.match(readFileSync('src/components/imports/ImportRows.tsx', 'utf8'), /visitorRowMessage\(r\.row, /);
+    assert.match(readFileSync('src/components/imports/ImportRows.tsx', 'utf8'), /visitorRowMessage\(row\.row, /);
   });
   check('skipped rows (no school chosen) are left out', () => {
     assert.deepEqual(planActivities([{ row: 1, schoolId: null }, { row: 2, schoolId: 'a' }]), [

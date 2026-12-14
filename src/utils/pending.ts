@@ -25,30 +25,6 @@ export function openPending(pending: PendingMap | undefined, locked: string[] | 
     .map(([column, p]) => ({ column, value: p.value, seenAt: p.seen_at }));
 }
 
-/**
- * "Use this": the website's value, with the entry removed and the column unlocked.
- * db/012 treats exactly this update as accepting the value, so it doesn't re-lock.
- */
-export function acceptPatch(column: string, pending: PendingMap, locked: string[]): Record<string, unknown> {
-  const rest = { ...pending };
-  delete rest[column];
-  return {
-    [column]: pending[column].value,
-    pending_scraped: rest,
-    manual_fields: locked.filter((c) => c !== column),
-  };
-}
-
-/** "Keep yours": the value and the lock stay; the answer is recorded so it isn't asked again. */
-export function dismissPatch(column: string, pending: PendingMap, who: string): Record<string, unknown> {
-  return {
-    pending_scraped: {
-      ...pending,
-      [column]: { ...pending[column], dismissed: true, dismissed_at: new Date().toISOString(), dismissed_by: who },
-    },
-  };
-}
-
 const LABELS: Record<string, string> = {
   name: 'Name', phone: 'Phone', address: 'Address', type_of_school: 'School type', admin: 'Administrator',
   city: 'City', zipcode: 'ZIP code', grades_served: 'Grades served', website: 'Website', county_name: 'County',

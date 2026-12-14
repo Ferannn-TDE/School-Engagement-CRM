@@ -29,3 +29,24 @@ export function ErrorBanner({ message, title = 'Failed to load data', onRetry }:
     </div>
   );
 }
+
+/**
+ * The same inside a card or above a list: what didn't load, why, and Retry. Shown in
+ * place of the list, so a failed load never looks like an empty one (audit A14).
+ */
+export function LoadError({ title, message, onRetry }: { title: string; message: string; onRetry: () => void }) {
+  return (
+    <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-error/30 bg-error/5 p-3">
+      <div className="flex min-w-0 items-start gap-2 text-sm">
+        <AlertTriangle size={16} className="mt-0.5 shrink-0 text-error" aria-hidden="true" />
+        <div className="min-w-0 break-words">
+          <p className="font-medium text-neutral-800">{title}</p>
+          <p className="text-neutral-600">{message}</p>
+        </div>
+      </div>
+      <Button size="sm" variant="secondary" onClick={onRetry}>
+        <RefreshCw size={14} /> Retry
+      </Button>
+    </div>
+  );
+}

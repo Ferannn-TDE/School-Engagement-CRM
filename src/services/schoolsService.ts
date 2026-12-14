@@ -1,11 +1,10 @@
-import { supabase, fetchAllRows, readAllPages } from './supabase';
-import { acceptPatch, dismissPatch } from '../utils/pending';
+import { supabase, fetchAllRows } from './supabase';
+import { resolveWebsiteUpdate } from './websiteUpdates';
 import type { PendingMap } from '../utils/pending';
 import type { School, SchoolType } from '../types';
 import type { DistrictOption } from '../utils/districts';
 import { nowISO } from '../utils/helpers';
 import { idChunks } from '../utils/bulkVerify';
-import { splitSchoolImport } from '../utils/schoolImport';
 import { schoolPatch } from '../utils/rowPatches';
 
 interface SchoolRow {
@@ -187,139 +186,6 @@ export async function createSchool(
   return rowToSchool(data as SchoolRow);
 }
 
-export async function createSchoolsBulk(
-  schools: Omit<School, 'id' | 'createdAt' | 'updatedAt'>[]
-): Promise<School[]> {
-  if (schools.length === 0) return [];
-  const rows = schools.map((school) => ({
-    facility_key: crypto.randomUUID(),
-    name: school.name,
-    district_id: school.districtId ?? null,
-    county_name: school.county,
-    address: school.address,
-    city: school.city,
-    zipcode: school.zipCode,
-    state_code: school.state || null,
-    type_of_school: school.schoolType === 'high_school' ? 'High School' : 'Middle School',
-    is_active: school.isActive,
-    notes: school.notes ?? null,
-    enrollment: school.enrollment ?? null,
-    grade_range: school.gradeRange ?? null,
-    priority_tier: school.priorityTier ?? 'standard',
-    data_source: school.dataSource ?? 'imported',
-    is_verified: school.isVerified ?? false,
-  }));
-  const { data, error } = await supabase.from('schools').insert(rows).select();
-  if (error) throw error;
-  return (data as SchoolRow[]).map(rowToSchool);
-}
-
-export interface ImportSchoolsResult {
-  /** New schools first (the first `created`), then the existing ones the file named. */
-  schools: School[];
-  created: number;
-  /** Already stored: left exactly as they are (audit A02). */
-  existing: number;
-  failed: number;
-}
-
-/**
- * The combined import's schools. Pre-fetches stored schools by name, then:
- *  - new schools are INSERTed with is_verified=false;
- *  - existing schools are NOT changed: updating them from a combined file is turned off
- *    for now (audit A02). They are returned as stored so contacts can link to them;
- *  - per-row errors are caught so one bad row doesn't abort the batch.
- */
-export async function importSchoolsBulk(
-  schools: Array<{
-    name: string;
-    /** The matched district (utils/districts matchDistrict); unmatched names are left out. */
-    districtId?: number;
-    county: string;
-    address: string;
-    city: string;
-    state: string;
-    zipCode: string;
-    /** Omitted when the file doesn't say (a new school is then a high school). */
-    schoolType?: 'high_school' | 'middle_school';
-  }>
-): Promise<ImportSchoolsResult> {
-  if (schools.length === 0) return { schools: [], created: 0, existing: 0, failed: 0 };
-
-  const names = [...new Set(schools.map((s) => s.name).filter(Boolean))];
-
-  // Fresh DB look-up — not relying on potentially-stale in-memory state
-  let existingData: SchoolRow[];
-  try {
-    existingData = await readAllPages<SchoolRow>((from, to) => supabase
-      .from('schools')
-      .select('*')
-      .in('name', names)
-      .order('facility_key')
-      .range(from, to));
-  } catch (fetchError) {
-    console.error('importSchoolsBulk: fetch existing failed', fetchError);
-    throw fetchError;
-  }
-
-  const { toAdd, alreadyThere } = splitSchoolImport(schools, existingData as SchoolRow[]);
-  const createdSchools: School[] = [];
-  const existingSchools: School[] = alreadyThere.map(rowToSchool);
-  let failed = 0;
-
-  await Promise.all(
-    toAdd.map(async (school) => {
-      try {
-        const { data, error } = await supabase
-          .from('schools')
-          .insert({
-            facility_key: crypto.randomUUID(),
-            name: school.name,
-            district_id: school.districtId ?? null,
-            county_name: school.county,
-            address: school.address,
-            city: school.city,
-            zipcode: school.zipCode,
-            state_code: school.state || null,
-            type_of_school: school.schoolType === 'middle_school' ? 'Middle School' : 'High School',
-            is_active: true,
-            data_source: 'imported',
-            is_verified: false,
-            priority_tier: 'standard',
-          })
-          .select()
-          .single();
-        if (error) throw error;
-        createdSchools.push(rowToSchool(data as SchoolRow));
-      } catch (err) {
-        const pgErr = err as { code?: string };
-        if (pgErr?.code === '23505') {
-          // Unique-violation: the pre-fetch missed it (race / case mismatch). Read the
-          // stored row, unchanged, so contacts can still link to the correct id.
-          const { data: recovered } = await supabase
-            .from('schools')
-            .select('*')
-            .ilike('name', school.name)
-            .single();
-          if (recovered) {
-            existingSchools.push(rowToSchool(recovered as SchoolRow));
-            return;
-          }
-        }
-        console.error(`importSchoolsBulk: failed for "${school.name}"`, err);
-        failed++;
-      }
-    })
-  );
-
-  return {
-    schools: [...createdSchools, ...existingSchools],
-    created: createdSchools.length,
-    existing: existingSchools.length,
-    failed,
-  };
-}
-
 export async function updateSchool(id: string, updates: Partial<School>): Promise<void> {
   // Sent and blank means cleared: saved as null (utils/rowPatches, audit A10).
   const patch = schoolPatch(updates);
@@ -366,27 +232,9 @@ export async function setSchoolsVerified(ids: string[], verified: boolean): Prom
   return stamps;
 }
 
-/**
- * Answers "The website now says X — keep yours or use this?" for a school field.
- * Reads the row fresh so the answer applies to what is stored now. Returns the school.
- */
-export async function resolveSchoolPending(
-  id: string,
-  column: string,
-  choice: 'use' | 'keep',
-  who: string
-): Promise<School> {
-  const { data: current, error: readError } = await supabase
-    .from('schools').select('manual_fields, pending_scraped').eq('facility_key', id).single();
-  if (readError) throw readError;
-  const pending = (current.pending_scraped ?? {}) as PendingMap;
-  if (!pending[column]) throw new Error(`No website value waiting for ${column}`);
-  const patch = choice === 'use'
-    ? acceptPatch(column, pending, current.manual_fields ?? [])
-    : dismissPatch(column, pending, who);
-  const { data, error } = await supabase.from('schools').update(patch).eq('facility_key', id).select().single();
-  if (error) throw error;
-  return rowToSchool(data as SchoolRow);
+/** Answers "The website now says X — keep yours or use this?" for a school field. Returns the school. */
+export async function resolveSchoolPending(id: string, column: string, choice: 'use' | 'keep', seen: unknown): Promise<School> {
+  return rowToSchool(await resolveWebsiteUpdate<SchoolRow>('schools', id, column, choice, seen));
 }
 
 /**

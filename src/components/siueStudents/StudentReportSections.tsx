@@ -1,6 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSiueStudents } from '../../context/useSiueStudents';
+import { StudentsLoadError } from './StudentsLoadError';
 import { useUrlState } from '../../hooks/useUrlState';
 import { IN_APP_LOGGING_START } from '../../constants/reportSettings';
 import { formatDay } from '../../utils/reports';
@@ -13,7 +14,7 @@ import {
   byStudentsThenName, otherInstitutions, sortableCount, outreachGroups, studentCountText, studentTerms, studentTrend,
   studentsBySchool, studentsText, typeSplitText, type SchoolStudents,
 } from '../../utils/siueStudents';
-import { Figure, Note, ReportSection, Tile, Tiles } from '../reports/ReportParts';
+import { Figure, ListModal, Note, ReportSection, Tile, Tiles } from '../reports/ReportParts';
 import type { ReportModel } from '../reports/ReportSections';
 
 // Reports: SIUE students by high school (db/033). Editors and admins only. Every count
@@ -101,8 +102,16 @@ function Controls({ terms, term, setTerm, fresh, setFresh }: {
   );
 }
 
+/** Editors and admins only. */
 export function StudentReportSections({ m }: { m: ReportModel }) {
-  const { visible, data, error } = useSiueStudents();
+  const { visible } = useSiueStudents();
+  return visible ? <VisibleSections m={m} /> : null;
+}
+
+/** Its own component, so an open list of schools goes with the role that may see it (audit C05). */
+function VisibleSections({ m }: { m: ReportModel }) {
+  const { data, error } = useSiueStudents();
+  const [openedList, open] = useState<ListSpec | null>(null);
   const [termParam, setTerm] = useUrlState('siueTerm');
   const [freshParam, setFresh] = useUrlState('siueType');
   const fresh = freshParam === 'freshmen';
@@ -138,7 +147,6 @@ export function StudentReportSections({ m }: { m: ReportModel }) {
     };
   }, [data, term, schools, activities, fresh, includeOther, m.today]);
 
-  if (!visible) return null;
   const who = fresh ? 'freshmen' : 'students';
   const place = m.region === 'IL' ? 'Illinois' : m.region === 'MO' ? 'Missouri' : 'Illinois and Missouri';
   const source = 'each term’s current SIUE students upload (Import → SIUE students), matched to schools on our list; counts under 5 read “fewer than 5”. Editors and admins only.';
@@ -146,15 +154,16 @@ export function StudentReportSections({ m }: { m: ReportModel }) {
   if (error || !term) {
     return (
       <ReportSection label="SIUE students" question="Where do our students come from?" source={source}>
-        <Note title={error ? 'SIUE student counts couldn’t be loaded.' : 'No SIUE student counts uploaded yet.'}>
-          {error ?? 'Upload a term’s counts under Import → SIUE students to see which high schools current SIUE students came from.'}
-        </Note>
+        {error ? <StudentsLoadError /> : (
+          <Note title="No SIUE student counts uploaded yet.">
+            Upload a term’s counts under Import → SIUE students to see which high schools current SIUE students came from.
+          </Note>
+        )}
       </ReportSection>
     );
   }
 
   const f = figures;
-  const { open } = m;
   const senders = [...f.bySchool.keys()].sort(byStudentsThenName(f.names, f.bySchool));
   const list = (ids: string[], title: string, name: string) => () =>
     schoolList(ids, f.names, f.bySchool, title, `${term}, ${fresh ? 'freshmen only, ' : ''}${place}`, `${name}-${slug(term)}${fresh ? '-freshmen' : ''}`);
@@ -251,6 +260,7 @@ export function StudentReportSections({ m }: { m: ReportModel }) {
             value={<Figure value={g.neither.length} onOpen={open} list={list(g.neither, `Not visited, no SIUE ${who}`, 'not-visited-no-students')} />} />
         </Tiles>
       </ReportSection>
+      <ListModal list={openedList} onClose={() => open(null)} />
     </>
   );
 }

@@ -84,9 +84,8 @@ export function ReportsPage() {
     },
     {
       title: 'Import past attendance lists',
-      status: setup.importedActivities
-        ? `${fmt(setup.importedActivities)} ${setup.importedActivities === 1 ? 'activity' : 'activities'} from ${fmt(setup.importedLists)} imported ${setup.importedLists === 1 ? 'list' : 'lists'} so far.`
-        : 'None imported yet. Lists from past events, like Book10, go in once their event and date are known.',
+      // Done once anything is imported, and then this box doesn't show it: the Imports page has the count.
+      status: 'None imported yet. Lists from past events go in once their event and date are known.',
       link: { to: '/import', label: 'Import data' },
       done: setup.importedActivities > 0,
     },

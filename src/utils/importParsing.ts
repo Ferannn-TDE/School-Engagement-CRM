@@ -8,7 +8,6 @@ export interface ParsedRow {
 export interface CombinedParseData {
   schoolRows: ParsedRow[];
   contactRows: ParsedRow[];
-  duplicateNames: string[];
   schoolSheetName: string;
   contactSheetName: string | null;
   /** Things the user would otherwise only discover as an unexplained zero count. */
@@ -54,8 +53,7 @@ export function looksLikeSpreadsheet(bytes: Uint8Array): boolean {
  * spreadsheet files — see scripts/verify-import-parsing.ts.
  */
 export function interpretCombinedWorkbook(
-  workbook: WorkBook,
-  existingSchoolNames: string[]
+  workbook: WorkBook
 ): CombinedParseResult {
   if (workbook.SheetNames.length === 0) {
     return { ok: false, reason: 'no-sheets' };
@@ -105,17 +103,11 @@ export function interpretCombinedWorkbook(
     );
   }
 
-  const existing = new Set(existingSchoolNames.map((n) => n.toLowerCase()));
-  const duplicateNames = schoolRows
-    .map((r) => (r['name'] as string) || '')
-    .filter((n) => n && existing.has(n.toLowerCase()));
-
   return {
     ok: true,
     data: {
       schoolRows,
       contactRows,
-      duplicateNames,
       schoolSheetName,
       contactSheetName,
       warnings,
@@ -142,7 +134,10 @@ export function headerField(header: string, tab: SingleTab): string | undefined 
     school: 'schoolId',
     'school name': 'name',
     name: tab === 'schools' ? 'name' : 'firstName',
-    district: 'district', county: 'county', address: 'address', city: 'city', state: 'state',
+    district: 'district', county: 'county', address: 'address',
+    // On a contacts sheet the only city and state are the school's.
+    city: tab === 'schools' ? 'city' : 'schoolCity', state: tab === 'schools' ? 'state' : 'schoolState',
+    'school city': 'schoolCity', 'school state': 'schoolState',
     zip: 'zipCode', zipcode: 'zipCode', 'zip code': 'zipCode',
     type: 'schoolType', 'school type': 'schoolType',
     notes: 'notes',
@@ -151,11 +146,11 @@ export function headerField(header: string, tab: SingleTab): string | undefined 
 }
 
 /** Headers only, so nothing made-up can be imported by accident. */
-export const CONTACTS_TEMPLATE_HEADERS = ['First Name', 'Last Name', 'Email', 'Phone', 'Role', 'School', 'Notes'];
+export const CONTACTS_TEMPLATE_HEADERS = ['First Name', 'Last Name', 'Email', 'Phone', 'Role', 'School', 'School City', 'School State', 'Notes'];
 export const SCHOOLS_TEMPLATE_HEADERS = ['Name', 'District', 'County', 'Address', 'City', 'State', 'Zip Code', 'School Type', 'Notes'];
 /** The combined importer reads these exact keys from its Schools and Contacts sheets. */
 export const COMBINED_SCHOOL_HEADERS = ['name', 'district', 'county', 'address', 'city', 'state', 'zipCode', 'schoolType'];
-export const COMBINED_CONTACT_HEADERS = ['firstName', 'lastName', 'email', 'phone', 'role', 'schoolName'];
+export const COMBINED_CONTACT_HEADERS = ['firstName', 'lastName', 'email', 'phone', 'role', 'schoolName', 'schoolCity', 'schoolState'];
 
 function headerSheet(headers: string[]): XLSX.WorkSheet {
   const sheet = XLSX.utils.aoa_to_sheet([headers]);

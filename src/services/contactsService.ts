@@ -1,9 +1,8 @@
-import { supabase, fetchAllRows, readAllPages } from './supabase';
-import { acceptPatch, dismissPatch } from '../utils/pending';
+import { supabase, fetchAllRows } from './supabase';
+import { resolveWebsiteUpdate } from './websiteUpdates';
 import type { VerificationStamp } from './schoolsService';
 import type { PendingMap } from '../utils/pending';
 import type { Contact } from '../types';
-import type { ContactRole } from '../types';
 import { nowISO } from '../utils/helpers';
 import { roleFromTitle } from '../utils/contactRoles';
 import { contactPatch } from '../utils/rowPatches';
@@ -90,10 +89,13 @@ export async function fetchContacts(): Promise<Contact[]> {
   // it later: they aren't archived themselves, but their school is.
   const archivedSchoolIds = new Set(archivedSchools.map((s) => s.facility_key));
 
-  // Build staff_id -> school_id lookup from junction table
+  // staff_id -> school_id from the junction table. Someone with more than one live link is
+  // shown at the school their own record names (audit A03); with no link agreeing, the last one.
+  const ownSchool = new Map(staffRows.map((s) => [s.staff_id, s.school_worked_at]));
   const schoolIdMap = new Map<number, string>();
   for (const j of junctionRows) {
-    schoolIdMap.set(j.staff_id, j.school_id);
+    const current = schoolIdMap.get(j.staff_id);
+    if (!current || current !== ownSchool.get(j.staff_id)) schoolIdMap.set(j.staff_id, j.school_id);
   }
 
   return staffRows
@@ -136,46 +138,6 @@ export async function createContact(
   }
 
   return rowToContact(staff, contact.schoolId);
-}
-
-export async function createContactsBulk(
-  contacts: Omit<Contact, 'id' | 'createdAt' | 'updatedAt'>[]
-): Promise<Contact[]> {
-  if (contacts.length === 0) return [];
-
-  const staffRows = contacts.map((c) => ({
-    name: `${c.firstName} ${c.lastName}`.trim(),
-    email: c.email,
-    phone: c.phone ?? null,
-    job_name: c.title || null,
-    school_worked_at: c.schoolId,
-    is_active: c.isActive,
-    notes: c.notes ?? null,
-    data_source: c.dataSource ?? 'manual',
-    is_verified: c.isVerified ?? false,
-  }));
-
-  const { data: staffData, error } = await supabase
-    .from('staff')
-    .insert(staffRows)
-    .select();
-  if (error) throw error;
-
-  const insertedStaff = staffData as StaffRow[];
-
-  // Link each inserted staff member to their school
-  const junctionRows = insertedStaff
-    .map((staff, i) => ({ school_id: contacts[i]?.schoolId ?? '', staff_id: staff.staff_id }))
-    .filter((j) => j.school_id);
-
-  if (junctionRows.length > 0) {
-    const { error: junctionError } = await supabase.from('contacts').insert(junctionRows);
-    if (junctionError) console.error('Failed to bulk-link contacts to schools:', junctionError);
-  }
-
-  return insertedStaff.map((staff, i) =>
-    rowToContact(staff, contacts[i]?.schoolId ?? '')
-  );
 }
 
 export async function updateContact(id: string, updates: Partial<Contact>): Promise<void> {
@@ -233,172 +195,17 @@ export async function setContactVerified(id: string, verified: boolean): Promise
   return { id, isVerified: !!r.is_verified, lastVerifiedAt: r.last_verified_at ?? undefined, verifiedBy: r.verified_by ?? undefined };
 }
 
-export interface ImportContactsResult {
-  contacts: Contact[];
-  created: number;
-  updated: number;
-  failed: number;
-}
-
-/**
- * Import-specific bulk upsert for staff/contacts. Pre-fetches existing staff by email so:
- *  - new staff are INSERTed with is_verified=false
- *  - existing staff are UPDATEd (name/phone/role) but is_verified is preserved
- *  - per-row errors are caught so one bad row doesn't abort the batch
- *  - junction rows are upserted with ignoreDuplicates so re-runs are safe
- */
-export async function importContactsBulk(
-  contacts: Array<{
-    firstName: string;
-    lastName: string;
-    email: string;
-    phone?: string;
-    role: ContactRole;
-    /** The job title as written in the file. */
-    title?: string;
-    schoolId: string;
-  }>
-): Promise<ImportContactsResult> {
-  if (contacts.length === 0) return { contacts: [], created: 0, updated: 0, failed: 0 };
-
-  const emails = [...new Set(contacts.map((c) => c.email.toLowerCase()).filter(Boolean))];
-
-  // Fresh DB look-up — not relying on potentially-stale in-memory state
-  let existingData: StaffRow[];
-  try {
-    existingData = await readAllPages<StaffRow>((from, to) => supabase
-      .from('staff')
-      .select('*')
-      .in('email', emails)
-      .order('staff_id')
-      .range(from, to));
-  } catch (fetchError) {
-    console.error('importContactsBulk: fetch existing failed', fetchError);
-    throw fetchError;
-  }
-
-  const existingByEmail = new Map<string, StaffRow>(
-    (existingData as StaffRow[]).map((r) => [r.email?.toLowerCase() ?? '', r])
-  );
-
-  const allContacts: Contact[] = [];
-  let created = 0;
-  let updated = 0;
-  let failed = 0;
-
-  await Promise.all(
-    contacts.map(async (contact) => {
-      const existing = existingByEmail.get(contact.email.toLowerCase());
-      const fullName = `${contact.firstName} ${contact.lastName}`.trim();
-      try {
-        let staffRow: StaffRow;
-        if (existing) {
-          // UPDATE — fill in only what the file provides. A blank cell never
-          // overwrites a stored value; an inactive contact stays inactive; and
-          // is_verified and data_source are kept.
-          const patch: Record<string, string> = {};
-          if (fullName) patch.name = fullName;
-          if (contact.phone?.trim()) patch.phone = contact.phone.trim();
-          if (contact.title) patch.job_name = contact.title;
-          if (contact.schoolId) patch.school_worked_at = contact.schoolId;
-          if (Object.keys(patch).length === 0) {
-            staffRow = existing;
-          } else {
-            const { data, error } = await supabase
-              .from('staff')
-              .update(patch)
-              .eq('staff_id', existing.staff_id)
-              .select()
-              .single();
-            if (error) throw error;
-            staffRow = data as StaffRow;
-          }
-          updated++;
-        } else {
-          // INSERT — new record, is_verified=false
-          const { data, error } = await supabase
-            .from('staff')
-            .insert({
-              name: fullName,
-              email: contact.email,
-              phone: contact.phone ?? null,
-              job_name: contact.title || null,
-              school_worked_at: contact.schoolId,
-              is_active: true,
-              data_source: 'imported',
-              is_verified: false,
-            })
-            .select()
-            .single();
-          if (error) throw error;
-          staffRow = data as StaffRow;
-          created++;
-        }
-
-        // Upsert junction row — safe to re-run (ignoreDuplicates avoids 409 on contacts table)
-        if (contact.schoolId) {
-          await supabase
-            .from('contacts')
-            .upsert(
-              { school_id: contact.schoolId, staff_id: staffRow.staff_id },
-              { onConflict: 'staff_id,school_id', ignoreDuplicates: true }
-            );
-        }
-
-        allContacts.push(rowToContact(staffRow, contact.schoolId));
-      } catch (err) {
-        const pgErr = err as { code?: string };
-        if (pgErr?.code === '23505') {
-          // Unique-violation: pre-fetch missed it. Recover the real row.
-          const { data: recovered } = await supabase
-            .from('staff')
-            .select('*')
-            .ilike('email', contact.email)
-            .single();
-          if (recovered) {
-            allContacts.push(rowToContact(recovered as StaffRow, contact.schoolId));
-            updated++;
-          } else {
-            console.error(`importContactsBulk: failed for "${contact.email}"`, err);
-            failed++;
-          }
-        } else {
-          console.error(`importContactsBulk: failed for "${contact.email}"`, err);
-          failed++;
-          if (existing) allContacts.push(rowToContact(existing, contact.schoolId));
-        }
-      }
-    })
-  );
-
-  return { contacts: allContacts, created, updated, failed };
-}
-
 /** Archives a contact and their school links with one timestamp (db/009 archive_contact). */
 export async function archiveContact(id: string): Promise<void> {
   const { error } = await supabase.rpc('archive_contact', { p_staff_id: parseInt(id, 10) });
   if (error) throw error;
 }
 
-/** Answers "The website now says X — keep yours or use this?" for a contact field. */
-export async function resolveContactPending(
-  contact: Contact,
-  column: string,
-  choice: 'use' | 'keep',
-  who: string
-): Promise<Contact> {
-  const staffId = parseInt(contact.id, 10);
-  const { data: current, error: readError } = await supabase
-    .from('staff').select('manual_fields, pending_scraped').eq('staff_id', staffId).single();
-  if (readError) throw readError;
-  const pending = (current.pending_scraped ?? {}) as PendingMap;
-  if (!pending[column]) throw new Error(`No website value waiting for ${column}`);
-  const patch = choice === 'use'
-    ? acceptPatch(column, pending, current.manual_fields ?? [])
-    : dismissPatch(column, pending, who);
-  const { data, error } = await supabase.from('staff').update(patch).eq('staff_id', staffId).select().single();
-  if (error) throw error;
-  return rowToContact(data as StaffRow, contact.schoolId);
+/** Answers "The website now says X — keep yours or use this?" for a contact field. Returns the contact. */
+export async function resolveContactPending(contact: Contact, column: string, choice: 'use' | 'keep', seen: unknown): Promise<Contact> {
+  const row = await resolveWebsiteUpdate<StaffRow>('staff', contact.id, column, choice, seen);
+  // Accepting a new school moves the contact there (their link too, db/043).
+  return rowToContact(row, column === 'school_worked_at' ? row.school_worked_at ?? '' : contact.schoolId);
 }
 
 /** The "last updated" stamp the database recorded for a contact (db/027), read after an edit. */

@@ -4,7 +4,6 @@ import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 import { Button } from '../common/Button';
 import { useAppContext } from '../../context/useAppContext';
-import { useAuth } from '../../context/useAuth';
 import { resolveSchoolPending } from '../../services/schoolsService';
 import { resolveContactPending } from '../../services/contactsService';
 import { displayValue, fieldLabel, openPending } from '../../utils/pending';
@@ -48,11 +47,9 @@ interface Item {
  */
 export function WebsiteUpdates({ school, contacts }: { school: School; contacts: Contact[] }) {
   const { dispatch } = useAppContext();
-  const { user } = useAuth();
   const { canEdit } = useRole();
   const [busy, setBusy] = useState<string | null>(null);
   const { confirm, dialog } = useConfirm();
-  const me = user?.email ?? 'unknown';
 
   const items: Item[] = [
     ...openPending(school.pendingScraped, school.lockedFields).map((p) => ({
@@ -61,7 +58,7 @@ export function WebsiteUpdates({ school, contacts }: { school: School; contacts:
       pending: p,
       current: schoolValue(school, p.column),
       resolve: async (choice: 'use' | 'keep') => {
-        const updated = await resolveSchoolPending(school.id, p.column, choice, me);
+        const updated = await resolveSchoolPending(school.id, p.column, choice, p.value);
         dispatch({ type: 'UPDATE_SCHOOL', payload: updated });
       },
     })),
@@ -72,7 +69,7 @@ export function WebsiteUpdates({ school, contacts }: { school: School; contacts:
         pending: p,
         current: contactValue(c, p.column),
         resolve: async (choice: 'use' | 'keep') => {
-          const updated = await resolveContactPending(c, p.column, choice, me);
+          const updated = await resolveContactPending(c, p.column, choice, p.value);
           dispatch({ type: 'UPDATE_CONTACT', payload: updated });
         },
       }))

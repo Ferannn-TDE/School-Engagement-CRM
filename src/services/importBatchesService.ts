@@ -1,11 +1,10 @@
 import { supabase, fetchAllRows, readAllPages } from './supabase';
-import { collectPages } from '../utils/paging';
+import { eventNumber, type ChangeAction, type ImportChange, type ImportEdit } from '../utils/importChanges';
 import type { MatchSchool } from '../utils/activityImportMatch';
 import type { PlannedActivity } from '../utils/activityImportFile';
 
-// Activity-import batches (db/022). A batch and its activities are saved together by
-// create_import_batch, and archived or restored together by archive_import_batch /
-// restore_import_batch; all three run as the signed-in user, so RLS and the role checks apply.
+// Activity imports (db/022), read here and changed only through the database's functions
+// (db/040): each checks the role, does the whole change or none of it, and logs it.
 
 interface ImportBatchRow {
   batch_id: string;
@@ -23,6 +22,13 @@ interface ImportBatchRow {
   archived: boolean;
   archived_at: string | null;
   archived_by: string | null;
+  /** db/038 */
+  updated_at?: string | null;
+  updated_by?: string | null;
+  created_event_id?: number | null;
+  replaces?: string | null;
+  link_skipped_at?: string | null;
+  link_skipped_by?: string | null;
 }
 
 export interface ImportBatch {
@@ -41,6 +47,15 @@ export interface ImportBatch {
   archived: boolean;
   archivedAt?: string;
   archivedBy?: string;
+  /** Exactly as stored: sent back with an edit, so one made meanwhile is never overwritten. */
+  updatedAt: string | null;
+  updatedBy?: string;
+  /** The event this import created, if it did: rolling back archives it too. */
+  createdEventId?: string;
+  /** The import this one corrected. */
+  replaces?: string;
+  linkSkippedAt?: string;
+  linkSkippedBy?: string;
   /** Activities saved with the batch, and how many of them are archived. */
   activityCount: number;
   archivedActivityCount: number;
@@ -62,40 +77,119 @@ function rowToBatch(row: ImportBatchRow, counts?: { total: number; archived: num
     archived: row.archived,
     archivedAt: row.archived_at ?? undefined,
     archivedBy: row.archived_by ?? undefined,
+    updatedAt: row.updated_at ?? null,
+    updatedBy: row.updated_by ?? undefined,
+    createdEventId: row.created_event_id != null ? `e_${row.created_event_id}` : undefined,
+    replaces: row.replaces ?? undefined,
+    linkSkippedAt: row.link_skipped_at ?? undefined,
+    linkSkippedBy: row.link_skipped_by ?? undefined,
     activityCount: counts?.total ?? 0,
     archivedActivityCount: counts?.archived ?? 0,
   };
 }
 
-/** One page of batches, newest first, with their activity counts, and how many there are in all. */
-export async function fetchImportBatchPage(pageIndex: number, pageSize: number): Promise<{ batches: ImportBatch[]; total: number }> {
+/** One line of the Imports page: an activity list, or a school/contact upload (db/042 all_imports). */
+export interface ImportListItem {
+  id: string;
+  kind: 'activities' | 'schools' | 'contacts' | 'schools_and_contacts';
+  fileName: string;
+  rowCount: number;
+  createdAt: string;
+  createdBy?: string;
+  archived: boolean;
+  archivedAt?: string;
+  archivedBy?: string;
+  activityType?: string;
+  activityTypeOther?: string;
+  activityDate?: string;
+  eventId?: string;
+  liveActivities: number;
+  schoolsCreated: number;
+  contactsCreated: number;
+  contactsUpdated: number;
+}
+
+interface ImportListRow {
+  import_id: string; kind: ImportListItem['kind']; file_name: string; row_count: number; created_at: string; created_by: string | null;
+  archived: boolean; archived_at: string | null; archived_by: string | null; activity_type: string | null; activity_type_other: string | null;
+  activity_date: string | null; event_id: number | null; live_activities: number | null;
+  schools_created: number | null; contacts_created: number | null; contacts_updated: number | null;
+}
+
+/** One page of every import, newest first, and how many there are in all. */
+export async function fetchImportPage(pageIndex: number, pageSize: number): Promise<{ imports: ImportListItem[]; total: number }> {
   const from = pageIndex * pageSize;
   const { data, error, count } = await supabase
-    .from('import_batches')
+    .from('all_imports')
     .select('*', { count: 'exact' })
     .order('created_at', { ascending: false })
-    .order('batch_id', { ascending: true })
+    .order('import_id', { ascending: true })
     .range(from, from + pageSize - 1);
   if (error) throw error;
-  const rows = (data ?? []) as ImportBatchRow[];
-  if (!rows.length) return { batches: [], total: count ?? 0 };
-  // Every activity of these batches, a page at a time: one request returns at most
-  // 1,000 rows, and a large batch alone can have more.
+  return {
+    total: count ?? 0,
+    imports: ((data ?? []) as ImportListRow[]).map((r) => ({
+      id: r.import_id, kind: r.kind, fileName: r.file_name, rowCount: r.row_count, createdAt: r.created_at, createdBy: r.created_by ?? undefined,
+      archived: r.archived, archivedAt: r.archived_at ?? undefined, archivedBy: r.archived_by ?? undefined,
+      activityType: r.activity_type ?? undefined, activityTypeOther: r.activity_type_other ?? undefined, activityDate: r.activity_date ?? undefined,
+      eventId: r.event_id != null ? `e_${r.event_id}` : undefined, liveActivities: r.live_activities ?? 0,
+      schoolsCreated: r.schools_created ?? 0, contactsCreated: r.contacts_created ?? 0, contactsUpdated: r.contacts_updated ?? 0,
+    })),
+  };
+}
+
+/** Live event-attendance imports with no event, newest first, with their live activity counts. */
+export async function fetchUnlinkedLists(): Promise<ImportBatch[]> {
+  const rows = await readAllPages<ImportBatchRow>((from, to) => supabase
+    .from('import_batches').select('*')
+    .eq('archived', false).eq('activity_type', 'event_participation').is('event_id', null)
+    .order('activity_date', { ascending: false }).order('batch_id').range(from, to));
+  if (!rows.length) return [];
   const ids = rows.map((r) => r.batch_id);
-  const acts = await collectPages<{ import_batch_id: string; archived: boolean }>(async (lo, hi) => {
-    const res = await supabase.from('activities').select('import_batch_id, archived')
-      .in('import_batch_id', ids).order('activity_id').range(lo, hi);
-    if (res.error) throw res.error;
-    return (res.data ?? []) as { import_batch_id: string; archived: boolean }[];
-  });
-  const counts = new Map<string, { total: number; archived: number }>();
-  for (const a of acts) {
-    const c = counts.get(a.import_batch_id) ?? { total: 0, archived: 0 };
-    c.total += 1;
-    if (a.archived) c.archived += 1;
-    counts.set(a.import_batch_id, c);
-  }
-  return { batches: rows.map((r) => rowToBatch(r, counts.get(r.batch_id))), total: count ?? rows.length };
+  const acts = await readAllPages<{ import_batch_id: string }>((from, to) => supabase
+    .from('activities').select('import_batch_id').in('import_batch_id', ids).eq('archived', false).order('activity_id').range(from, to));
+  const counts = new Map<string, number>();
+  for (const a of acts) counts.set(a.import_batch_id, (counts.get(a.import_batch_id) ?? 0) + 1);
+  return rows.map((r) => rowToBatch(r, { total: counts.get(r.batch_id) ?? 0, archived: 0 }));
+}
+
+export interface ImportedActivity {
+  id: string;
+  schoolId: string;
+  date: string;
+  activityType: string;
+  activityTypeOther?: string;
+  description: string;
+  eventId?: string;
+  visitors?: number;
+  archived: boolean;
+}
+
+/** Every activity an import made, archived ones included. */
+export async function fetchImportActivities(batchId: string): Promise<ImportedActivity[]> {
+  const rows = await readAllPages<{
+    activity_id: string; school_id: string; date: string; activity_type: string; activity_type_other: string | null;
+    description: string | null; event_id: number | null; attendee_count: number | null; archived: boolean;
+  }>((from, to) => supabase.from('activities')
+    .select('activity_id, school_id, date, activity_type, activity_type_other, description, event_id, attendee_count, archived')
+    .eq('import_batch_id', batchId).order('activity_id').range(from, to));
+  return rows.map((r) => ({
+    id: r.activity_id, schoolId: r.school_id, date: r.date, activityType: r.activity_type, activityTypeOther: r.activity_type_other ?? undefined,
+    description: r.description ?? '', eventId: r.event_id != null ? `e_${r.event_id}` : undefined, visitors: r.attendee_count ?? undefined, archived: r.archived,
+  }));
+}
+
+/** An import's change log, newest first (db/038). It never holds a visitor's name. */
+export async function fetchImportChanges(batchId: string): Promise<ImportChange[]> {
+  const rows = await readAllPages<{
+    change_id: number; row_id: number | null; activity_id: string | null; action: ChangeAction; old_values: Record<string, unknown>;
+    new_values: Record<string, unknown>; activities: number | null; undoes: number | null; changed_at: string; changed_by: string;
+  }>((from, to) => supabase.from('import_changes').select('*').eq('batch_id', batchId).order('change_id', { ascending: false }).range(from, to));
+  return rows.map((r) => ({
+    id: String(r.change_id), rowId: r.row_id != null ? String(r.row_id) : undefined, activityId: r.activity_id ?? undefined, action: r.action,
+    oldValues: r.old_values, newValues: r.new_values, activities: r.activities ?? undefined,
+    undoes: r.undoes != null ? String(r.undoes) : undefined, at: r.changed_at, by: r.changed_by,
+  }));
 }
 
 /** One batch by id (the visit details panel), without activity counts. Null if not found. */
@@ -128,6 +222,10 @@ export interface NewImportBatch {
   description: string;
   /** App event id ("e_123"), if the activities are linked to an event. */
   eventId?: string;
+  /** Instead of eventId: makes a minimal event of this name on the import's day, in the same step. */
+  newEventName?: string;
+  /** The import this file corrects: rolled back in the same step. */
+  replaces?: string;
   activities: PlannedActivity[];
   /** The file's rows that were saved (db/029): kept so the batch can be previewed. */
   rows: NewImportRow[];
@@ -185,20 +283,6 @@ export async function fetchImportRows(batchId: string): Promise<ImportRow[]> {
   return rows.map(toImportRow);
 }
 
-/** How many rows each batch has saved (0 = saved before 029, or a viewer). */
-export async function fetchImportRowCounts(batchIds: string[]): Promise<Map<string, number>> {
-  const counts = new Map<string, number>();
-  if (!batchIds.length) return counts;
-  // A page at a time, like the activities above: a batch can have over 1,000 rows.
-  const rows = await collectPages<{ batch_id: string }>(async (lo, hi) => {
-    const res = await supabase.from('import_rows').select('batch_id').in('batch_id', batchIds).order('row_id').range(lo, hi);
-    if (res.error) throw res.error;
-    return (res.data ?? []) as { batch_id: string }[];
-  });
-  for (const r of rows) counts.set(r.batch_id, (counts.get(r.batch_id) ?? 0) + 1);
-  return counts;
-}
-
 /** The visitors' names behind one activity (editors and admins only; [] for viewers). */
 export async function fetchVisitorNames(activityId: string): Promise<string[]> {
   const rows = await readAllPages<{ visitor_name: string }>((from, to) => supabase
@@ -221,7 +305,6 @@ export async function attachImportRows(batchId: string, fileHash: string, rows: 
 
 /** Saves the batch, one activity per school, and the rows, in one transaction; returns the batch id. */
 export async function createImportBatch(batch: NewImportBatch): Promise<string> {
-  const eventId = batch.eventId ? parseInt(batch.eventId.replace(/^e_/, ''), 10) : null;
   const { data, error } = await supabase.rpc('create_import_batch', {
     p_file_name: batch.fileName,
     p_file_hash: batch.fileHash,
@@ -229,26 +312,59 @@ export async function createImportBatch(batch: NewImportBatch): Promise<string> 
     p_activity_type: batch.activityType,
     p_activity_date: batch.activityDate,
     p_description: batch.description,
-    p_event_id: eventId != null && !Number.isNaN(eventId) ? eventId : null,
+    p_event_id: eventNumber(batch.eventId),
     p_schools: batch.activities.map((a) => ({ school_id: a.schoolId, attendee_count: a.attendeeCount })),
     p_rows: rowsPayload(batch.rows),
     // db/030: kept only when the type is 'other'.
     p_activity_type_other: batch.activityTypeOther ?? null,
+    p_new_event_name: batch.newEventName ?? null,
+    p_replaces: batch.replaces ?? null,
   });
   if (error) throw error;
   return data as string;
 }
 
-/** Archives a batch and its activities (db/009 style: kept, restorable). */
-export async function archiveImportBatch(batchId: string): Promise<void> {
-  const { error } = await supabase.rpc('archive_import_batch', { p_batch_id: batchId });
+async function call(fn: string, args: Record<string, unknown>): Promise<unknown> {
+  const { data, error } = await supabase.rpc(fn, args);
   if (error) throw error;
+  return data;
 }
 
-/** Restores a batch and exactly the activities archived with it. */
+/** Rolls an import back: archives it, its activities and rows, and the event it created unless that is used elsewhere. */
+export async function archiveImportBatch(batchId: string): Promise<void> {
+  await call('archive_import_batch', { p_batch_id: batchId });
+}
+
+/** Restores an import and exactly what was archived with it. */
 export async function restoreImportBatch(batchId: string): Promise<void> {
-  const { error } = await supabase.rpc('restore_import_batch', { p_batch_id: batchId });
-  if (error) throw error;
+  await call('restore_import_batch', { p_batch_id: batchId });
+}
+
+/** Changes an import and its activities together. Refused if someone changed it since it was read. */
+export async function changeImportBatch(batch: Pick<ImportBatch, 'id' | 'updatedAt'>, edit: ImportEdit): Promise<void> {
+  await call('change_import_batch', { p_batch_id: batch.id, p_changes: edit, p_expected: batch.updatedAt });
+}
+
+export async function undoImportChange(changeId: string): Promise<void> {
+  await call('undo_import_change', { p_change_id: Number(changeId) });
+}
+
+export async function changeImportRow(rowId: string, schoolId: string, visitors: number | null): Promise<void> {
+  await call('change_import_row', { p_row_id: Number(rowId), p_school_id: schoolId, p_visitors: visitors });
+}
+
+export async function setImportRowRemoved(rowId: string, removed: boolean): Promise<void> {
+  await call('set_import_row_removed', { p_row_id: Number(rowId), p_removed: removed });
+}
+
+/** For imports saved before rows were kept: changes one of their activities. */
+export async function changeImportActivity(activityId: string, schoolId: string, visitors: number): Promise<void> {
+  await call('change_import_activity', { p_activity_id: activityId, p_school_id: schoolId, p_visitors: visitors });
+}
+
+/** Remembers (or forgets) that a list isn't going to be linked to an event. */
+export async function skipImportLink(batchId: string, skip: boolean): Promise<void> {
+  await call('skip_import_link', { p_batch_id: batchId, p_skip: skip });
 }
 
 /** Archived schools, so an import row that names one is shown as archived, not "Not found". */
@@ -264,8 +380,5 @@ export async function fetchArchivedSchoolsForMatching(): Promise<MatchSchool[]> 
 
 /** Blanks one visitor's name (nothing is deleted: the row, school and count stay). Editors only. */
 export async function removeVisitorName(rowId: string): Promise<void> {
-  const { data, error } = await supabase
-    .from('import_rows').update({ visitor_name: null }).eq('row_id', Number(rowId)).select('row_id');
-  if (error) throw error;
-  if (!data?.length) throw new Error('The name could not be removed (no row changed).');
+  await call('remove_visitor_name', { p_row_id: Number(rowId) });
 }

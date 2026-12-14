@@ -73,7 +73,7 @@ This year (from Aug 1), or Custom. Presets stop at today. All from `utils/report
 | Past outreach events | Outreach events in the range and before today | R6, R7, R12 | `eventSummary` | built (B07), IL and MO only |
 | Events with attendance | Past outreach events in the range with attendance from a listed school. The label no longer says "imported" | R10, R12 | `eventImpact` | built (B07, B08) |
 | Schools and visitors at an event | The attending schools and their visitor counts. Under IL or MO, that state's schools only | R10, R15 | `eventImpact` | built (B07, B08) |
-| Followed up | Attending schools with a call, email, visit or other activity 1 to 60 days after, not linked to the same event. The rate counts an event once its 60 days are over | R3 | `eventImpact` | label built (decision 4); the count is unchanged. Before: "Other" counted, but the page said call, email or visit |
+| Followed up | Attending schools with a call, email, visit or other activity 1 to 60 days after, not linked to the same event. The rate counts an event once its 60 days are over | R3 | `eventImpact` | label built (decision 4, confirmed by Dr. Gordon Dec 14); the count is unchanged. Before: "Other" counted, but the page said call, email or visit |
 | Never contacted | Listed schools with no activity up to the range's end | R3 | `gaps` | current |
 | Went quiet (6+ months) | Listed schools whose last activity is before the 6-month line, counted back from the range's end | R3, R13 | `gaps` | current |
 | Counties with no contact; per county | Counties where no listed school has an activity | R3, R14 | `gaps` | current (grouping: R14) |
@@ -86,7 +86,7 @@ Setup box (admins), built (B03, B10), from a new `setupStatus`:
 | Before | Now |
 |---|---|
 | "N logged so far, since …" (archived schools included) | The same, under R3 |
-| "N imported rows so far." (it counts activities, future ones too) | "N activities from M imported lists so far.", under R3 |
+| "N imported rows so far." (it counts activities, future ones too) | "N activities from M imported lists count in the reports.", under R3. On the Imports page since Phase 4: the setup box hides this step once anything is imported, so it was never shown there |
 | "The scraper has run by hand: the newest school-website data is from …" (it is the newest contact or event not marked manual, so an import moves it) | "The newest contact or event not typed in by hand was added …" |
 
 ## 4. Priorities
@@ -172,7 +172,7 @@ knew only the host school, which is why it never caught B07.
 
 ## 10. Decisions
 
-Approved 2026-12-13, and written into the rules above. Decision 4 is the one still to confirm.
+Approved 2026-12-13, and written into the rules above. Decision 4 was confirmed on Dec 14.
 
 1. **Events in IL + MO = All.** The plain sum can't hold when one event has schools from both
    states. The corrected sum in section 9.
@@ -180,7 +180,7 @@ Approved 2026-12-13, and written into the rules above. Decision 4 is the one sti
    the county pages already do.
 3. **Attendance (R10).** The type "Event attendance" decides, not how it was
    saved. An imported list saved as "Visit" stays an activity with visitors, but not attendance.
-4. **Follow-ups. To confirm with Dr. Gordon.** "Other" keeps counting as a follow-up, and the label
+4. **Follow-ups. Confirmed by Dr. Gordon (Dec 14).** "Other" keeps counting as a follow-up, and the label
    says "call, email, visit or other".
 5. **Generate Lists sum.** It includes invalid addresses; without them it doesn't add up.
 6. **State-run schools in Reports.** One group, as on the Counties pages.
@@ -224,7 +224,7 @@ they appear.
 | P11 | B08 Event impact | 0 | 0, shown as a sentence | no linked attendance to count |
 | P12 | B09 county events; schools at events | 365; 271 | the same | no change today |
 | P13 | A16 archived schools on events | 0 | 0 | no change today |
-| P14 | B10 imported activities and lists | 1,073 "imported rows" | 1,073 activities from 33 lists | the wording only |
+| P14 | B10 imported activities and lists | 1,073 "imported rows" | 1,073 activities from 33 lists | the wording only; shown on the Imports page since Phase 4, not in the setup box |
 | P15 | B12 SIUE totals | no rows | no rows | nothing uploaded yet |
 | P16 | B15 program coverage | no programs | no programs | no change today |
 | P17 | Generate Lists | 2,692 + 1,896 + 55 + 1 = 4,644 | the same | no change; the sum holds |

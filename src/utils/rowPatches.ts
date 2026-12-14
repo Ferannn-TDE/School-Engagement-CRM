@@ -60,6 +60,6 @@ export function eventPatch(updates: Partial<Event>): Patch {
     patch.date = parts.date;
     patch.time = parts.time;
   }
-  copyOptional<Event>(updates, { location: 'location', attendeeCount: 'attendance' }, patch);
+  copyOptional<Event>(updates, { location: 'location', attendeeCount: 'attendance', endTime: 'end_time', notes: 'notes' }, patch);
   return patch;
 }

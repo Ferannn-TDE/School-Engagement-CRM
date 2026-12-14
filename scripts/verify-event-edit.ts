@@ -1,6 +1,6 @@
 /**
  * A09: the event form saves what it shows, in Chicago time, and an edit is all or nothing.
- *  - no End Date or Notes fields: the events table has no columns for them;
+ *  - no End Date field: an event is one day (its end time and notes: verify-event-end-notes);
  *  - a time typed as 2:00 PM is stored as 14:00 Chicago time and reopens as 2:00 PM,
  *    whatever time zone the browser is in, across daylight saving;
  *  - if saving the participating schools fails, the event's earlier values are put back.
@@ -76,12 +76,12 @@ check('a successful edit writes once and saves the schools', async () => {
   assert.equal(schools, 1);
 });
 
-check('the form has no End Date or Notes, and events carry neither', () => {
+check('the form has no End Date, and events carry none', () => {
   const form = readFileSync('src/components/events/EventForm.tsx', 'utf8');
-  assert.doesNotMatch(form, /endDate|End Date|register\('notes'\)/);
+  assert.doesNotMatch(form, /endDate|End Date/);
   const types = readFileSync('src/types/index.ts', 'utf8');
   const event = types.slice(types.indexOf('export interface Event {'), types.indexOf('}', types.indexOf('export interface Event {')));
-  assert.doesNotMatch(event, /endDate|notes/);
+  assert.doesNotMatch(event, /endDate/);
 });
 
 check('the service writes Chicago parts and undoes a failed schools save', () => {

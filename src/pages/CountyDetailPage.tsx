@@ -11,6 +11,8 @@ import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { Modal } from '../components/common/Modal';
 import { EventDetails } from '../components/events/EventDetails';
 import { fetchImportBatch } from '../services/importBatchesService';
+import { LoadError } from '../components/common/ErrorBanner';
+import { loadErrorReason } from '../utils/writeErrors';
 import { CountyStudentsCard } from '../components/siueStudents/CountyStudents';
 import { useAppContext } from '../context/useAppContext';
 import { ProgramCategory, ProgramCategoryLabels } from '../types';
@@ -184,14 +186,22 @@ export function CountyDetailPage() {
   }, [state.activities, countySchoolIds, today]);
   // File names for those imports (one small read each).
   const [batchNames, setBatchNames] = useState<Record<string, string>>({});
+  const [namesError, setNamesError] = useState<string | null>(null);
+  const [namesTry, setNamesTry] = useState(0);
   useEffect(() => {
     const missing = countyImports.map((i) => i.batchId).filter((id): id is string => !!id && !(id in batchNames));
     if (!missing.length) return;
     let live = true;
-    Promise.all(missing.map((id) => fetchImportBatch(id).then((b) => [id, b?.fileName ?? ''] as const).catch(() => [id, ''] as const)))
-      .then((pairs) => { if (live) setBatchNames((m) => ({ ...m, ...Object.fromEntries(pairs) })); });
+    Promise.allSettled(missing.map((id) => fetchImportBatch(id).then((b) => [id, b?.fileName ?? ''] as const)))
+      .then((results) => {
+        if (!live) return;
+        const read = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+        const failure = results.find((r) => r.status === 'rejected');
+        setNamesError(failure ? loadErrorReason(failure.reason) : null);
+        if (read.length) setBatchNames((m) => ({ ...m, ...Object.fromEntries(read) }));
+      });
     return () => { live = false; };
-  }, [countyImports, batchNames]);
+  }, [countyImports, batchNames, namesTry]);
   const [viewingEvent, setViewingEvent] = useState<Event | null>(null);
   const eventItems = useMemo(
     () => [
@@ -412,6 +422,11 @@ export function CountyDetailPage() {
               </p>
             </div>
           </div>
+          {namesError && (
+            <div className="mb-3">
+              <LoadError title="The imports’ file names couldn’t be loaded" message={namesError} onRetry={() => setNamesTry((n) => n + 1)} />
+            </div>
+          )}
           {eventItems.length > 0 ? (
             <div className="divide-y divide-neutral-50">
               {eventItems.slice(0, 20).map((item) => {
@@ -449,7 +464,7 @@ export function CountyDetailPage() {
                 );
                 const cls = 'w-full flex items-center justify-between gap-4 py-3 text-left rounded-lg px-2 -mx-2';
                 return imp.batchId ? (
-                  <Link key={imp.key} to={`/import?tab=activities&batch=${encodeURIComponent(imp.batchId)}`}
+                  <Link key={imp.key} to={`/imports/${encodeURIComponent(imp.batchId)}`}
                     className={`${cls} hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-siue-red`}>
                     {body}
                   </Link>

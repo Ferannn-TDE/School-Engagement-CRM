@@ -1,5 +1,6 @@
 import { GraduationCap } from 'lucide-react';
 import { Card } from '../common/Card';
+import { StudentsLoadError } from './StudentsLoadError';
 import { useSiueStudents } from '../../context/useSiueStudents';
 import { schoolStudentTerms, studentCountText, typeSplitText } from '../../utils/siueStudents';
 
@@ -26,7 +27,7 @@ export function SchoolStudentsCard({ schoolId }: { schoolId: string }) {
         </div>
       </div>
       {error ? (
-        <p className="text-sm text-neutral-600">SIUE student counts couldn’t be loaded: {error}</p>
+        <StudentsLoadError />
       ) : !data && loading ? (
         <p className="text-sm text-neutral-500">Loading…</p>
       ) : terms.length === 0 ? (

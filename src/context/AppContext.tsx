@@ -17,7 +17,6 @@ import { nowISO } from '../utils/helpers';
 import {
   fetchSchools,
   createSchool,
-  createSchoolsBulk,
   updateSchool as dbUpdateSchool,
   archiveSchool as dbArchiveSchool,
   setSchoolsVerified,
@@ -27,7 +26,6 @@ import {
 import {
   fetchContacts,
   createContact,
-  createContactsBulk,
   updateContact as dbUpdateContact,
   archiveContact as dbArchiveContact,
   setContactVerified,
@@ -70,13 +68,11 @@ export type LoadErrors = Partial<Record<DataTable, string>>;
 type Action =
   | { type: 'SET_SCHOOLS'; payload: School[] }
   | { type: 'ADD_SCHOOL'; payload: School }
-  | { type: 'ADD_SCHOOLS_BULK'; payload: School[] }
   | { type: 'UPDATE_SCHOOL'; payload: School }
   | { type: 'ARCHIVE_SCHOOL'; payload: string }
   | { type: 'ARCHIVE_CONTACTS_BY_SCHOOL'; payload: string }
   | { type: 'SET_CONTACTS'; payload: Contact[] }
   | { type: 'ADD_CONTACT'; payload: Contact }
-  | { type: 'ADD_CONTACTS_BULK'; payload: Contact[] }
   | { type: 'UPDATE_CONTACT'; payload: Contact }
   | { type: 'ARCHIVE_CONTACT'; payload: string }
   | { type: 'SET_EVENTS'; payload: Event[] }
@@ -103,8 +99,6 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, schools: action.payload };
     case 'ADD_SCHOOL':
       return { ...state, schools: [...state.schools, action.payload] };
-    case 'ADD_SCHOOLS_BULK':
-      return { ...state, schools: [...state.schools, ...action.payload] };
     case 'UPDATE_SCHOOL':
       return {
         ...state,
@@ -126,8 +120,6 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, contacts: action.payload };
     case 'ADD_CONTACT':
       return { ...state, contacts: [...state.contacts, action.payload] };
-    case 'ADD_CONTACTS_BULK':
-      return { ...state, contacts: [...state.contacts, ...action.payload] };
     case 'UPDATE_CONTACT':
       return {
         ...state,
@@ -234,13 +226,11 @@ export interface AppContextValue {
    * "saved" or closing a form (audit A08).
    */
   addSchool: (school: Omit<School, 'id' | 'createdAt' | 'updatedAt'>) => Promise<boolean>;
-  addSchoolsBulk: (schools: Omit<School, 'id' | 'createdAt' | 'updatedAt'>[]) => Promise<School[]>;
   /** `changes` limits the database write to those fields; without it every field is written. */
   updateSchool: (school: School, changes?: Partial<School>) => Promise<boolean>;
   /** Archives, never deletes (db/009): hidden everywhere, restorable in Settings → Archived. */
   archiveSchool: (id: string) => Promise<boolean>;
   addContact: (contact: Omit<Contact, 'id' | 'createdAt' | 'updatedAt'>) => Promise<boolean>;
-  addContactsBulk: (contacts: Omit<Contact, 'id' | 'createdAt' | 'updatedAt'>[]) => void;
   /** `changes` limits the database write to those fields; without it every field is written. */
   updateContact: (contact: Contact, changes?: Partial<Contact>) => Promise<boolean>;
   archiveContact: (id: string) => Promise<boolean>;
@@ -352,14 +342,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       dispatch({ type: 'ADD_SCHOOL', payload: created });
     });
 
-  const addSchoolsBulk = async (
-    schools: Omit<School, 'id' | 'createdAt' | 'updatedAt'>[]
-  ): Promise<School[]> => {
-    const created = await createSchoolsBulk(schools);
-    dispatch({ type: 'ADD_SCHOOLS_BULK', payload: created });
-    return created;
-  };
-
   const updateSchool = (school: School, changes?: Partial<School>): Promise<boolean> =>
     attempt('updateSchool', 'Failed to update school', async () => {
       await dbUpdateSchool(school.id, changes ?? school);
@@ -381,17 +363,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const created = await createContact(contact);
       dispatch({ type: 'ADD_CONTACT', payload: created });
     });
-
-  const addContactsBulk = (
-    contacts: Omit<Contact, 'id' | 'createdAt' | 'updatedAt'>[]
-  ): void => {
-    createContactsBulk(contacts)
-      .then((created) => dispatch({ type: 'ADD_CONTACTS_BULK', payload: created }))
-      .catch((err) => {
-        console.error('addContactsBulk failed:', err);
-        toast.error(writeErrorMessage(err, 'Failed to import contacts'));
-      });
-  };
 
   const updateContact = (contact: Contact, changes?: Partial<Contact>): Promise<boolean> =>
     attempt('updateContact', 'Failed to update contact', async () => {
@@ -554,11 +525,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         loading,
         loadErrors,
         addSchool,
-        addSchoolsBulk,
         updateSchool,
         archiveSchool,
         addContact,
-        addContactsBulk,
         updateContact,
         archiveContact,
         addEvent,

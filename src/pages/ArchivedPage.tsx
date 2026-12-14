@@ -7,13 +7,14 @@ import { Card } from '../components/common/Card';
 import { RowAction, RowActions } from '../components/common/RowActions';
 import { Missing } from '../components/common/Missing';
 import { EmptyState } from '../components/common/EmptyState';
+import { LoadError } from '../components/common/ErrorBanner';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { useAppContext } from '../context/useAppContext';
 import { fetchArchivedItems, restoreItem } from '../services/archiveService';
 import type { ArchivedItem, ArchivedKind } from '../services/archiveService';
 import toast from 'react-hot-toast';
 import { useRole } from '../context/useRole';
-import { writeErrorMessage } from '../utils/writeErrors';
+import { loadErrorReason, writeErrorMessage } from '../utils/writeErrors';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../components/common/tableColumns';
 
 /** Name, Archived (date and time), By, Actions. */
@@ -36,15 +37,16 @@ export function ArchivedPage() {
   const { canEdit } = useRole();
   const columns = canEdit ? COLUMNS : COLUMNS.slice(0, 3);
   const [items, setItems] = useState<ArchivedItem[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [restoring, setRestoring] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
       setItems(await fetchArchivedItems());
+      setError(null);
     } catch (err) {
       console.error('fetchArchivedItems failed:', err);
-      toast.error('Failed to load archived items');
-      setItems([]);
+      setError(loadErrorReason(err));
     }
   }, []);
 
@@ -81,7 +83,9 @@ export function ArchivedPage() {
         subtitle="Nothing is deleted. Archived items are hidden everywhere else and can be restored here."
       />
       <div className="p-4 sm:p-6 lg:p-8 space-y-6">
-        {items === null ? (
+        {error ? (
+          <LoadError title="Archived items couldn’t be loaded" message={error} onRetry={() => void load()} />
+        ) : items === null ? (
           <LoadingSpinner />
         ) : items.length === 0 ? (
           <Card>

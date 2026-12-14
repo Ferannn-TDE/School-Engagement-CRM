@@ -1,6 +1,6 @@
 -- 039 — The year-0022 import is 2022, and no date before 2000 again (D1)
 --
--- NOT APPLIED. Needs 038 (the stamps and the log).
+-- Applied to production 2026-12-14. Needs 038 (the stamps and the log).
 --
 -- Why: one import (176 rows, 93 live activities) was saved with its date as 0022-08-15:
 -- "22" typed for the year. Dr. Gordon confirmed it is August 15, 2022.

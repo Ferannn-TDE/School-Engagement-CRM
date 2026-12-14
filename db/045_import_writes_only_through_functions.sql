@@ -1,6 +1,6 @@
 -- 045 — The last direct write to import rows goes (C06)
 --
--- NOT APPLIED. Apply only AFTER the Phase 4 app is live. Needs 040.
+-- Applied to production 2026-12-14. Apply only AFTER the Phase 4 app is live. Needs 040.
 --
 -- Why: 040 leaves one direct write open because the app before Phase 4 uses it: blanking a
 -- visitor's name. The Phase 4 app calls remove_visitor_name() instead.

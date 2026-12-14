@@ -1,6 +1,6 @@
 -- 043 — Answering one website update changes that field only (audit C03)
 --
--- NOT APPLIED. Apply before deploying the app that calls it (see "Order").
+-- Applied to production 2026-12-14. Apply before deploying the app that calls it (see "Order").
 --
 -- Why: "The website now says X — keep yours or use this?" (db/012) was saved by the
 -- browser, which read the record's whole lock list and whole pending_scraped, changed one

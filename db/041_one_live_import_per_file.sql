@@ -1,6 +1,6 @@
 -- 041 — A file can have only one live activity import (A13)
 --
--- NOT APPLIED. Needs 040, whose functions give the clear message.
+-- Applied to production 2026-12-14. Needs 040, whose functions give the clear message.
 --
 -- Why: the app checks whether a file was already imported, then saves. Two people (or two
 -- tabs) importing the same file at the same moment both pass the check and it counts twice.

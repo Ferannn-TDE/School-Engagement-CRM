@@ -1,6 +1,6 @@
 -- 044 — Event end time and notes (EV1)
 --
--- NOT APPLIED. Apply before deploying the app that shows the two fields (see "Order").
+-- Applied to production 2026-12-14. Apply before deploying the app that shows the two fields (see "Order").
 --
 -- Why: the event form used to ask for an end and for notes, but the events table had no
 -- columns for them, so neither was ever saved (audit A09 removed the fields). The client

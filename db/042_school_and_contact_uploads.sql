@@ -1,6 +1,6 @@
 -- 042 — School and contact uploads: one record each, rollback and restore (E2, A05, A03, A04)
 --
--- NOT APPLIED. Apply before the Phase 4 app. Independent of 038 to 041.
+-- Applied to production 2026-12-14. Apply before the Phase 4 app. Independent of 038 to 041.
 --
 -- What it does:
 --   * import_directory saves a whole school or contact upload in one step and records

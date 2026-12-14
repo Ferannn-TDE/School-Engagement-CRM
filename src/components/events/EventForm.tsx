@@ -61,7 +61,7 @@ export function EventForm({ event, onClose, onCreated, initialDate }: EventFormP
           typeOther: event.typeOther ?? '',
           date: formDateTime(event.date),
           location: event.location,
-          attendeeCountStr: event.attendeeCount ? String(event.attendeeCount) : '',
+          attendeeCountStr: event.attendeeCount != null ? String(event.attendeeCount) : '',
           participatingSchools: event.participatingSchools,
         }
       : {

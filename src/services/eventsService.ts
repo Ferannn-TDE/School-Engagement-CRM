@@ -4,6 +4,7 @@ import { EventType } from '../types';
 import { nowISO } from '../utils/helpers';
 import { chicagoParts } from '../utils/eventTime';
 import { saveEventEdit } from '../utils/eventEdit';
+import { eventPatch } from '../utils/rowPatches';
 
 // All events live in the `events` table.
 // Scraped events are identified by is_scraped = true and have fair_name populated.
@@ -179,19 +180,8 @@ export async function createImportedEvent(name: string, day: string): Promise<Ev
 
 export async function updateEvent(id: string, updates: Partial<Event>, hostSchoolId?: string): Promise<void> {
   const eventId = parseEventId(id);
-  const patch: Partial<EventRow> = {};
-  if (updates.name !== undefined) patch.fair_name = updates.name;
-  if (updates.location !== undefined) patch.location = updates.location || null;
-  if (updates.attendeeCount !== undefined) patch.attendance = updates.attendeeCount;
-  if (updates.type !== undefined) {
-    patch.event_type = updates.type;
-    patch.event_type_other = updates.type === 'other' ? updates.typeOther ?? null : null;
-  }
-  if (updates.date !== undefined) {
-    const parts = chicagoParts(updates.date);
-    patch.date = parts.date;
-    patch.time = parts.time;
-  }
+  // Sent and blank means cleared: saved as null (utils/rowPatches, audit A10).
+  const patch = eventPatch(updates);
   const schools = updates.participatingSchools;
   await saveEventEdit({
     patch,

@@ -59,7 +59,7 @@ export function SchoolForm({ school, onClose }: SchoolFormProps) {
           notes: school.notes || '',
           // 106 schools (career and tech centers) have 0 stored, meaning not recorded: shown
           // blank so the at-least-1 rule doesn't block editing them; unchanged, it isn't saved.
-          enrollment: school.enrollment ? String(school.enrollment) : '',
+          enrollment: school.enrollment != null ? String(school.enrollment) : '',
           gradeRange: school.gradeRange || '',
           priorityTier: school.priorityTier || 'standard',
         }

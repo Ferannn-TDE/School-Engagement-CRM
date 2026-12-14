@@ -47,7 +47,7 @@ export function useContactActions() {
             message: `${name} stays on file but is left out of email lists and active counts. You can activate them again at any time.`,
             confirmLabel: 'Deactivate',
           }, async () => {
-            if (!(await updateContact({ ...c, isActive: false }))) return false;
+            if (!(await updateContact({ ...c, isActive: false }, { isActive: false }))) return false;
             toast.success('Contact deactivated');
           }),
         }
@@ -55,7 +55,7 @@ export function useContactActions() {
           icon: <UserCheck size={14} />,
           label: 'Activate',
           onClick: async () => {
-            if (await updateContact({ ...c, isActive: true })) toast.success('Contact activated');
+            if (await updateContact({ ...c, isActive: true }, { isActive: true })) toast.success('Contact activated');
           },
         },
       { icon: <Archive size={14} />, label: 'Archive', tone: 'danger', onClick: () => setArchiving(c) },

@@ -6,6 +6,7 @@ import type { Contact } from '../types';
 import type { ContactRole } from '../types';
 import { nowISO } from '../utils/helpers';
 import { roleFromTitle } from '../utils/contactRoles';
+import { contactPatch } from '../utils/rowPatches';
 
 interface StaffRow {
   staff_id: number;
@@ -179,7 +180,8 @@ export async function createContactsBulk(
 
 export async function updateContact(id: string, updates: Partial<Contact>): Promise<void> {
   const staffId = parseInt(id, 10);
-  const patch: Partial<StaffRow> = {};
+  // Sent and blank means cleared: saved as null (utils/rowPatches, audit A10).
+  const patch: Record<string, unknown> = contactPatch(updates);
 
   if (updates.firstName !== undefined || updates.lastName !== undefined) {
     const { data } = await supabase
@@ -192,13 +194,7 @@ export async function updateContact(id: string, updates: Partial<Contact>): Prom
     const lastName = updates.lastName ?? current.lastName;
     patch.name = `${firstName} ${lastName}`.trim();
   }
-  if (updates.email !== undefined) patch.email = updates.email;
-  if (updates.phone !== undefined) patch.phone = updates.phone ?? null;
-  // The real job title, never the derived category key.
-  if (updates.title !== undefined) patch.job_name = updates.title || null;
   if (updates.schoolId !== undefined) patch.school_worked_at = updates.schoolId;
-  if (updates.isActive !== undefined) patch.is_active = updates.isActive;
-  if (updates.notes !== undefined) patch.notes = updates.notes ?? null;
 
   const { error } = await supabase
     .from('staff')

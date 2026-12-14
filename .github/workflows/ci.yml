@@ -80,3 +80,5 @@ jobs:
         run: npm run verify:saves
       - name: Event edits keep Chicago time and save whole
         run: npm run verify:event-edit
+      - name: Clearing a field saves null
+        run: npm run verify:clear-fields

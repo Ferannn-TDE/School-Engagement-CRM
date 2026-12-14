@@ -6,6 +6,7 @@ import type { DistrictOption } from '../utils/districts';
 import { nowISO } from '../utils/helpers';
 import { idChunks } from '../utils/bulkVerify';
 import { splitSchoolImport } from '../utils/schoolImport';
+import { schoolPatch } from '../utils/rowPatches';
 
 interface SchoolRow {
   facility_key: string;
@@ -317,27 +318,8 @@ export async function importSchoolsBulk(
 }
 
 export async function updateSchool(id: string, updates: Partial<School>): Promise<void> {
-  const patch: Partial<SchoolRow> = {};
-  if (updates.name !== undefined) patch.name = updates.name;
-  // The district chosen in the school form's picker (never free text). The scraper keeps
-  // district_id as it is on its runs, so the choice sticks.
-  if ('districtId' in updates) patch.district_id = updates.districtId ?? null;
-  if (updates.county !== undefined) patch.county_name = updates.county;
-  if (updates.address !== undefined) patch.address = updates.address;
-  if (updates.city !== undefined) patch.city = updates.city;
-  if (updates.state) patch.state_code = updates.state;
-  if (updates.zipCode !== undefined) patch.zipcode = updates.zipCode;
-  // Present-but-empty means the phone was cleared in the form.
-  if ('phone' in updates) patch.phone = updates.phone || null;
-  if (updates.schoolType !== undefined) {
-    patch.type_of_school =
-      updates.schoolType === 'high_school' ? 'High School' : 'Middle School';
-  }
-  if (updates.isActive !== undefined) patch.is_active = updates.isActive;
-  if (updates.notes !== undefined) patch.notes = updates.notes ?? null;
-  if (updates.enrollment !== undefined) patch.enrollment = updates.enrollment ?? null;
-  if (updates.gradeRange !== undefined) patch.grade_range = updates.gradeRange ?? null;
-  if (updates.priorityTier !== undefined) patch.priority_tier = updates.priorityTier ?? null;
+  // Sent and blank means cleared: saved as null (utils/rowPatches, audit A10).
+  const patch = schoolPatch(updates);
   const { error } = await supabase
     .from('schools')
     .update(patch)

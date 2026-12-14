@@ -211,6 +211,28 @@ them needs a database or any secret.
 | `npm run verify:no-mfa` | No code under `src/` checks the sign-in level (aal) or calls the MFA API: access is by role only (db/037) |
 | `npm run verify:reports-sql` | The SQL in `db/checks/reports_checks.sql` gives the same figures as the app, and the checks that must always hold do. CI runs it on a throwaway Postgres; elsewhere it needs one set in `REPORTS_TEST_DATABASE_URL`, and skips without it |
 
+### Browser checks (accessibility and keyboard)
+
+A second CI job, "Accessibility and keyboard", runs `npm run test:a11y` (Playwright). It
+starts the app with a fake backend (`e2e/fake-supabase/server.mjs`), so it uses invented
+schools and people (`Test Person 1`, `person1@example.test`) and can never reach the real
+database: Vite gets the fake's address, and a test fails on any request to supabase.co.
+The fake answers reads only; any request it doesn't handle gets an error that names it,
+and the test that caused it fails.
+
+- `e2e/a11y.spec.ts` runs axe (WCAG 2.2 A and AA) on every main page at 1440 and 375 px.
+  `e2e/a11y-known.json` lists problems not fixed yet, each with the audit finding that
+  fixes it; a page fails on a new problem and on a listed one that is gone.
+- The other files in `e2e/` test dialogs, tables, buttons, labels, contrast and motion
+  from the keyboard.
+- `SCREENS_DIR=$PWD/audit/phase5-screens/<name> npm run screens` saves screenshots at
+  1440 and 375 px from the fake data.
+
+The first time: `npx playwright install chromium`. Sign in to the fake by hand with
+`node e2e/fake-supabase/server.mjs`, then
+`VITE_SUPABASE_URL=http://127.0.0.1:54329 VITE_SUPABASE_ANON_KEY=fake npx vite --port 5190`,
+as `admin@example.test` (or `editor@`, `viewer@`) with the password `fake-password`.
+
 Run all the CI checks locally before opening a pull request:
 
 ```bash

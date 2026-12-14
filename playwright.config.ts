@@ -1,0 +1,41 @@
+import { defineConfig, devices } from '@playwright/test';
+
+// Browser checks (accessibility, keyboard, phone layout) against the app running on
+// this machine with the fake backend in e2e/fake-supabase: invented data only, and no
+// request can reach the real Supabase project, because Vite is started with the fake's
+// address (variables set here win over .env).
+const FAKE_PORT = 54329;
+const APP_PORT = 5190;
+
+export default defineConfig({
+  testDir: './e2e',
+  outputDir: './node_modules/.cache/playwright-results',
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: 0,
+  workers: process.env.CI ? 2 : 4,
+  reporter: process.env.CI ? [['list'], ['github']] : 'list',
+  use: {
+    baseURL: `http://127.0.0.1:${APP_PORT}`,
+    trace: 'retain-on-failure',
+    ...devices['Desktop Chrome'],
+    viewport: { width: 1440, height: 900 },
+  },
+  webServer: [
+    {
+      command: 'node e2e/fake-supabase/server.mjs',
+      url: `http://127.0.0.1:${FAKE_PORT}/__fake/health`,
+      env: { FAKE_SUPABASE_PORT: String(FAKE_PORT) },
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command: `npx vite --port ${APP_PORT} --strictPort --host 127.0.0.1`,
+      url: `http://127.0.0.1:${APP_PORT}/login`,
+      env: {
+        VITE_SUPABASE_URL: `http://127.0.0.1:${FAKE_PORT}`,
+        VITE_SUPABASE_ANON_KEY: 'fake-anon-key',
+      },
+      reuseExistingServer: !process.env.CI,
+    },
+  ],
+});

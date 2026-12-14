@@ -1,0 +1,140 @@
+{
+  "rules": {
+    "color-contrast": "E05",
+    "select-name": "E04",
+    "label-content-name-mismatch": "E03",
+    "nested-interactive": "E03",
+    "target-size": "E03",
+    "scrollable-region-focusable": "E02",
+    "label": "E04",
+    "definition-list": "not in Phase 5 (import detail summary uses <dl> wrongly)",
+    "dlitem": "not in Phase 5 (import detail summary uses <dl> wrongly)"
+  },
+  "pages": {
+    "admin / @1440": [
+      "color-contrast"
+    ],
+    "admin / @375": [
+      "color-contrast"
+    ],
+    "admin /contacts @1440": [
+      "color-contrast",
+      "select-name"
+    ],
+    "admin /contacts @375": [
+      "color-contrast",
+      "select-name"
+    ],
+    "admin /counties/IL/Madison @1440": [
+      "color-contrast",
+      "label-content-name-mismatch"
+    ],
+    "admin /counties/IL/Madison @375": [
+      "label-content-name-mismatch"
+    ],
+    "admin /events @1440": [
+      "color-contrast",
+      "select-name"
+    ],
+    "admin /events @375": [
+      "select-name"
+    ],
+    "admin /events?view=calendar @1440": [
+      "color-contrast"
+    ],
+    "admin /events?view=calendar @375": [
+      "color-contrast",
+      "scrollable-region-focusable"
+    ],
+    "admin /generate @1440": [
+      "scrollable-region-focusable"
+    ],
+    "admin /generate @375": [
+      "scrollable-region-focusable"
+    ],
+    "admin /import @1440": [
+      "color-contrast",
+      "label"
+    ],
+    "admin /import @375": [
+      "color-contrast",
+      "label"
+    ],
+    "admin /imports/20000000-0000-4000-8000-000000000001 @1440": [
+      "definition-list",
+      "dlitem"
+    ],
+    "admin /imports/20000000-0000-4000-8000-000000000001 @375": [
+      "definition-list",
+      "dlitem"
+    ],
+    "admin /reports @375": [
+      "target-size"
+    ],
+    "admin /schools @1440": [
+      "color-contrast",
+      "select-name"
+    ],
+    "admin /schools @375": [
+      "select-name"
+    ],
+    "admin /schools/FAKE-002 @1440": [
+      "color-contrast",
+      "label-content-name-mismatch",
+      "nested-interactive",
+      "target-size"
+    ],
+    "admin /schools/FAKE-002 @375": [
+      "color-contrast",
+      "label-content-name-mismatch",
+      "nested-interactive",
+      "target-size"
+    ],
+    "admin /settings/problem-reports @1440": [
+      "color-contrast"
+    ],
+    "admin /settings/problem-reports @375": [
+      "color-contrast"
+    ],
+    "admin /settings/team @1440": [
+      "color-contrast"
+    ],
+    "admin /settings/team @375": [
+      "color-contrast",
+      "scrollable-region-focusable"
+    ],
+    "signed out /login @1440": [
+      "color-contrast"
+    ],
+    "signed out /login @375": [
+      "color-contrast"
+    ],
+    "signed out /signup @1440": [
+      "color-contrast"
+    ],
+    "signed out /signup @375": [
+      "color-contrast"
+    ],
+    "viewer / @1440": [
+      "color-contrast"
+    ],
+    "viewer / @375": [
+      "color-contrast"
+    ],
+    "viewer /schools @1440": [
+      "color-contrast",
+      "select-name"
+    ],
+    "viewer /schools @375": [
+      "select-name"
+    ],
+    "viewer /schools/FAKE-002 @1440": [
+      "color-contrast",
+      "label-content-name-mismatch"
+    ],
+    "viewer /schools/FAKE-002 @375": [
+      "color-contrast",
+      "label-content-name-mismatch"
+    ]
+  }
+}

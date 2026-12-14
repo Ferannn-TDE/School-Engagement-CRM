@@ -3,6 +3,7 @@ import type { Event } from '../types';
 import { EventType } from '../types';
 import { nowISO } from '../utils/helpers';
 import { chicagoParts, storedEventTime } from '../utils/eventTime';
+import { schoolLinkChanges } from '../utils/listed';
 import { saveEventEdit } from '../utils/eventEdit';
 import { eventPatch } from '../utils/rowPatches';
 
@@ -94,18 +95,30 @@ export async function fetchEvents(): Promise<Event[]> {
 }
 
 /**
- * Makes the event's listed schools exactly `schoolIds` (db/031 set_event_schools: adds,
- * restores and archives in one transaction; nothing is deleted). The host school from
- * the school calendar stays in schools_involved and isn't part of this list.
+ * A new event's schools: makes its listed schools exactly `schoolIds` (db/031 set_event_schools: adds,
+ * restores and archives in one transaction; nothing is deleted). Not for edits: it
+ * archives every link it isn't given, those of archived schools included (saveSchoolLinks).
  */
-async function saveListedSchools(eventId: number, schoolIds: string[], hostSchoolId?: string): Promise<void> {
-  const ids = [...new Set(schoolIds)].filter((id) => id !== hostSchoolId);
+async function saveListedSchools(eventId: number, schoolIds: string[]): Promise<void> {
+  const ids = [...new Set(schoolIds)];
   const { error } = await supabase.rpc('set_event_schools', { p_event_id: eventId, p_school_ids: ids });
   if (!error) return;
   if (isMissing031(error)) {
     throw Object.assign(new Error('The database needs update 031 (event schools) before an event can list schools.'), { code: 'APP031' });
   }
   throw error;
+}
+
+/**
+ * An edit's changed links only, in one statement, so all of them save or none. A school
+ * taken off is archived, one added back is restored, and every other link is left alone,
+ * so an archived school is still on the event when it's restored.
+ */
+async function saveSchoolLinks(eventId: number, links: { school_id: string; archived: boolean }[]): Promise<void> {
+  const { error } = await supabase
+    .from('event_schools')
+    .upsert(links.map((l) => ({ event_id: eventId, ...l })), { onConflict: 'event_id,school_id' });
+  if (error) throw error;
 }
 
 export async function createEvent(
@@ -164,11 +177,12 @@ export async function createImportedEvent(name: string, day: string): Promise<Ev
   return rowToEvent(data as EventRow);
 }
 
-export async function updateEvent(id: string, updates: Partial<Event>, hostSchoolId?: string): Promise<void> {
+/** `schoolsBefore`: the participating schools the form opened with (listed schools only). */
+export async function updateEvent(id: string, updates: Partial<Event>, schoolsBefore: string[], hostSchoolId?: string): Promise<void> {
   const eventId = parseEventId(id);
   // Sent and blank means cleared: saved as null (utils/rowPatches, audit A10).
   const patch = eventPatch(updates);
-  const schools = updates.participatingSchools;
+  const links = updates.participatingSchools ? schoolLinkChanges(schoolsBefore, updates.participatingSchools, hostSchoolId) : [];
   await saveEventEdit({
     patch,
     readBefore: async (columns) => {
@@ -180,7 +194,7 @@ export async function updateEvent(id: string, updates: Partial<Event>, hostSchoo
       const { error } = await supabase.from('events').update(values).eq('event_id', eventId);
       if (error) throw error;
     },
-    saveSchools: schools === undefined ? undefined : () => saveListedSchools(eventId, schools, hostSchoolId),
+    saveSchools: links.length ? () => saveSchoolLinks(eventId, links) : undefined,
   });
 }
 

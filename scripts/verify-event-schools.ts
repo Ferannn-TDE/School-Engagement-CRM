@@ -11,6 +11,7 @@ import { strict as assert } from 'node:assert';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { eventSchoolIds, schoolsAtEvent } from '../src/utils/events.ts';
+import { listedEvents, schoolLinkChanges, withHiddenSchools } from '../src/utils/listed.ts';
 import { priorityLists } from '../src/utils/priorities.ts';
 import { eventStates } from '../src/utils/region.ts';
 import type { Event } from '../src/types/index.ts';
@@ -85,6 +86,63 @@ check('only the allowed files read .participatingSchools or .hostSchoolId', () =
     });
   }
   assert.deepEqual(offenders, [], `use eventSchoolIds (utils/events) instead:\n  ${offenders.join('\n  ')}`);
+});
+
+// --- Archived schools stay on their events, hidden --------------------------
+check('editing the participants leaves an archived school on the event, and it reappears when restored', () => {
+  const stored = ev({ hostSchoolId: 'OLDHOST', participatingSchools: ['A', 'GONE', 'B'] });
+  const open = [{ id: 'A' }, { id: 'B' }, { id: 'C' }]; // GONE and OLDHOST are archived
+  const [shown] = listedEvents([stored], open);
+  assert.deepEqual(eventSchoolIds(shown), ['A', 'B'], 'hidden while archived');
+
+  // Take A off, add C. Only those two links are written; GONE is in neither.
+  const edited = { ...shown, participatingSchools: ['B', 'C'] };
+  const links = schoolLinkChanges(shown.participatingSchools, edited.participatingSchools, stored.hostSchoolId);
+  assert.deepEqual(links, [{ school_id: 'C', archived: false }, { school_id: 'A', archived: true }]);
+
+  const kept = withHiddenSchools(edited, stored, open);
+  assert.deepEqual(eventSchoolIds(listedEvents([kept], open)[0]), ['B', 'C'], 'still hidden');
+  assert.deepEqual(eventSchoolIds(listedEvents([kept], [...open, { id: 'GONE' }, { id: 'OLDHOST' }])[0]), ['OLDHOST', 'B', 'C', 'GONE'], 'back when restored');
+});
+
+check('an edit that leaves the participants alone writes no links; the host is never one', () => {
+  assert.deepEqual(schoolLinkChanges(['A', 'B'], ['B', 'A'], undefined), []);
+  assert.deepEqual(schoolLinkChanges([], ['H', 'A', 'A'], 'H'), [{ school_id: 'A', archived: false }]);
+});
+
+check('an edit saves only the links that changed, in one write', () => {
+  const svc = readFileSync('src/services/eventsService.ts', 'utf8');
+  const update = svc.slice(svc.indexOf('export async function updateEvent'), svc.indexOf('export async function archiveEvent'));
+  // set_event_schools archives every link it isn't given, hidden ones included.
+  assert.doesNotMatch(update, /saveListedSchools|set_event_schools/);
+  assert.match(update, /saveSchoolLinks/);
+  assert.match(svc, /from\('event_schools'\)\s*\.upsert\([\s\S]*?onConflict: 'event_id,school_id'/);
+});
+
+check('nothing deletes event_schools rows: not the app, a migration or the scraper', () => {
+  const deletes = /\b(delete\s+from|truncate(\s+table)?|drop\s+table(\s+if\s+exists)?)\s+(only\s+)?(public\.)?"?event_schools/i;
+  const bad: string[] = [];
+  for (const f of files) {
+    const text = readFileSync(f, 'utf8');
+    for (const m of text.matchAll(/from\('event_schools'\)[\s\S]{0,200}?;/g)) if (/\.delete\(/.test(m[0])) bad.push(relative(root, f));
+  }
+  for (const f of readdirSync(join(root, 'db')).filter((x) => x.endsWith('.sql'))) {
+    // Commented-out tests try a delete on purpose, to show it is refused.
+    const live = readFileSync(join(root, 'db', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/--.*$/gm, '');
+    if (deletes.test(live)) bad.push(`db/${f}`);
+  }
+  const python = (dir: string): string[] => readdirSync(dir).filter((x) => !x.startsWith('.') && x !== '__pycache__').flatMap((x) => {
+    const p = join(dir, x);
+    return statSync(p).isDirectory() ? python(p) : p.endsWith('.py') ? [p] : [];
+  });
+  for (const f of python(join(root, 'Scraper'))) if (/event_schools/.test(readFileSync(f, 'utf8'))) bad.push(relative(root, f));
+  assert.deepEqual(bad, []);
+
+  const table = readFileSync('db/031_event_schools.sql', 'utf8');
+  const create = table.slice(table.indexOf('create table public.event_schools'), table.indexOf('create index event_schools_school_id'));
+  assert.doesNotMatch(create, /on delete/i, 'removing an event or school can\'t take its links with it');
+  assert.match(table, /create policy "deny delete" on public\.event_schools\s+as restrictive for delete/);
+  assert.match(table, /revoke all on public\.event_schools from public, anon, authenticated;\s*grant select, insert, update on public\.event_schools to authenticated;/);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

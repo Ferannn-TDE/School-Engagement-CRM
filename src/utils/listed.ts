@@ -21,3 +21,29 @@ export function listedEvents(events: Event[], schools: Pick<School, 'id'>[]): Ev
       ? e : { ...e, hostSchoolId: host, participatingSchools: schoolIds };
   });
 }
+
+/**
+ * The event_schools rows an edit changes: the schools added, then the ones taken off
+ * (archived, never deleted). A school the form couldn't show, because it is archived, is
+ * in neither, so its link stays. The host school is never a participant.
+ */
+export function schoolLinkChanges(before: string[], after: string[], hostSchoolId?: string): { school_id: string; archived: boolean }[] {
+  const was = new Set(before), now = new Set(after);
+  return [
+    ...[...now].filter((id) => !was.has(id) && id !== hostSchoolId).map((school_id) => ({ school_id, archived: false })),
+    ...[...was].filter((id) => !now.has(id)).map((school_id) => ({ school_id, archived: true })),
+  ];
+}
+
+/** An edited event with its archived schools put back, host included: hidden from every
+ *  page by listedEvents, and there again when the school is restored. */
+export function withHiddenSchools(edited: Event, stored: Event | undefined, schools: Pick<School, 'id'>[]): Event {
+  if (!stored) return edited;
+  const ids = new Set(schools.map((s) => s.id));
+  const hidden = stored.participatingSchools.filter((id) => !ids.has(id));
+  return {
+    ...edited,
+    hostSchoolId: edited.hostSchoolId ?? stored.hostSchoolId,
+    participatingSchools: [...new Set([...edited.participatingSchools, ...hidden])],
+  };
+}

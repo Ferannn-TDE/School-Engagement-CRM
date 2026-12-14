@@ -11,7 +11,7 @@ import { writeErrorMessage } from '../utils/writeErrors';
 import { AppContext, useAppContext } from './useAppContext';
 import type { School, Contact, Event, ActivityRecord, ActivityChanges, Program } from '../types';
 import { attendanceByEvent, schoolsAtEvent } from '../utils/events';
-import { listedActivities, listedEvents } from '../utils/listed';
+import { listedActivities, listedEvents, withHiddenSchools } from '../utils/listed';
 import { useToday } from '../hooks/useToday';
 import { nowISO } from '../utils/helpers';
 import {
@@ -421,8 +421,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const updateEvent = (event: Event, changes?: Partial<Event>): Promise<boolean> =>
     attempt('updateEvent', 'Failed to update event', async () => {
-      await dbUpdateEvent(event.id, changes ?? event, event.hostSchoolId);
-      dispatch({ type: 'UPDATE_EVENT', payload: { ...event, updatedAt: nowISO() } });
+      const before = stored.events.find((e) => e.id === event.id);
+      const shown = state.events.find((e) => e.id === event.id);
+      await dbUpdateEvent(event.id, changes ?? event, shown?.participatingSchools ?? [], before?.hostSchoolId);
+      dispatch({ type: 'UPDATE_EVENT', payload: withHiddenSchools({ ...event, updatedAt: nowISO() }, before, stored.schools) });
     });
 
   const archiveEvent = (id: string): Promise<boolean> =>

@@ -194,6 +194,7 @@ them needs a database or any secret.
 | `npm run verify:admin-export` | Export database (Settings) is shown to admins only, and the export checks the role with the database again |
 | `npm run verify:auth-messages` | Sign-in and sign-up never say whether an email has an account: one message for every sign-in failure, and the same "check your email" screen for a new or existing email |
 | `npm run verify:headers` | `vercel.json` sends the security headers on every page (no Content-Security-Policy yet), and every link that opens a new tab has `rel="noopener noreferrer"` |
+| `npm run verify:workflows` | Every GitHub Action in `.github/workflows` is pinned to a full commit SHA, with its version in a comment |
 | `npm run verify:no-deletes` | No code under `src/` deletes from the database |
 | `npm run verify:no-names` | Visitors' names can't reach lists, exports or Reports |
 | `npm run verify:no-student-fields` | No student name, ID, birth date or email appears in the SIUE students code or migrations |
@@ -208,7 +209,7 @@ npm run lint && npm run build && npm run verify:import && npm run verify:activit
   && npm run verify:event-schools && npm run verify:no-deletes && npm run verify:no-names \
   && npm run verify:no-student-fields && npm run verify:no-mfa && npm run verify:exports \
   && npm run verify:admin-export && npm run verify:auth-messages \
-  && npm run verify:headers
+  && npm run verify:headers && npm run verify:workflows
 ```
 
 ## Open items and proposals

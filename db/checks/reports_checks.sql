@@ -6,13 +6,19 @@
 -- scripts/verify-reports-sql.ts runs this on a throwaway Postgres against the same
 -- fixture as the TypeScript and fails if any figure differs.
 --
+-- The rules are the ones in docs/numbers.md (R1 to R16). Beyond Reports, the keys
+-- dashboard.*, priorities.*, county.* and lists.* give the Dashboard, Priorities, Counties
+-- and Generate Lists figures (verify-reports-sql.ts appFigures() is the app's side).
+--
 -- It follows the app's loading rules, not just the tables: archived rows left out;
 -- a contact belongs to its junction row's school, else staff.school_worked_at, and is
 -- dropped when that school is archived; activities count only on listed schools and
 -- only once their day has come (a future-dated activity is upcoming);
--- testing dates are never outreach; Event impact ranks only events with imported
--- attendance (activities with an import batch and this event); an event with no known school is placed in a
--- state by its location (as utils/region.ts does). The thresholds are the ones in
+-- testing dates are never outreach; an event's schools are its host and event_schools,
+-- listed schools only; an event with no date is neither upcoming nor past; attendance is
+-- the activity type, imported or logged by hand; an event is in the states of its schools,
+-- listed or attending, and with none listed in the state its location names (as
+-- utils/region.ts does); the two state-run labels are one county group. The thresholds are the ones in
 -- src/constants/reportSettings.ts: keep the two in step.
 --
 -- SIUE students (db/033; keys match siueStudentSnapshot() in src/utils/siueStudents.ts):
@@ -24,12 +30,13 @@ with
 params as (
   select date '2026-08-24' as range_start, date '2026-10-27' as range_end,  -- PARAMS
          date '2026-10-27' as today, ''::text as region,                     -- PARAMS
-         60 as follow_up_days, interval '6 months' as quiet, interval '12 months' as updated_recent,
+         60 as follow_up_days, 60 as recent_days, interval '6 months' as quiet, interval '12 months' as updated_recent,
          'school_testing_date'::text as testing, 'event_participation'::text as attendance
 ),
 all_sch as (
   select facility_key as id, coalesce(state_code, '') as state,
-         coalesce(nullif(btrim(county_name), ''), '(no county)') as county, source_status
+         case when lower(btrim(county_name)) in ('dept of corrections', 'state of illinois') then 'State-run schools'
+              else coalesce(nullif(btrim(county_name), ''), '(no county)') end as county, source_status
   from schools where not archived
 ),
 sch as (select s.* from all_sch s, params p where p.region = '' or s.state = p.region),
@@ -45,8 +52,8 @@ junction as (select staff_id, max(school_id) as school_id from contacts where no
 con as (
   select s.staff_id as id, coalesce(j.school_id, s.school_worked_at, '') as school_id,
          coalesce(s.is_active, true) as active,
-         (s.updated_at at time zone 'UTC')::date as updated_day,
-         s.last_scraped_at is not null as scraped
+         (s.updated_at at time zone 'America/Chicago')::date as updated_day,
+         s.last_scraped_at is not null as scraped, btrim(coalesce(s.email, '')) as email
   from staff s left join junction j on j.staff_id = s.staff_id
   where not s.archived
 ),
@@ -56,17 +63,23 @@ per_school as (
   from sch left join con_l on con_l.school_id = sch.id
   group by sch.id, sch.state, sch.county
 ),
+attended as (  -- attendance whose day has come, at any listed school
+  select a.event_id, a.school_id, s.state, s.county, coalesce(a.import_batch_id::text, a.activity_id::text) as list_id
+  from activities a join all_sch s on s.id = a.school_id, params p
+  where not a.archived and a.activity_type = p.attendance and a.date::date <= p.today
+),
 ev_all as (
-  select e.event_id as id, coalesce(e.date, p.today) as day, coalesce(e.category, '') as category,
-         array(select btrim(x) from unnest(string_to_array(coalesce(e.schools_involved, ''), ',')) x
-               where btrim(x) <> '') as schools,
+  select e.event_id as id, e.date as day, coalesce(e.category, '') as category,
+         array(select s.id from all_sch s
+               where s.id in (select btrim(x) from unnest(string_to_array(coalesce(e.schools_involved, ''), ',')) x)
+                  or s.id in (select es.school_id from event_schools es where es.event_id = e.event_id and not es.archived)) as schools,
          case
            when ' ' || coalesce(e.location, '') || ' ' ~* '(,\s*IL\y|\yIllinois\y|\yIL\s+6[0-2]\d{3}\y)'
             and not ' ' || coalesce(e.location, '') || ' ' ~* '(,\s*MO\y|\yMissouri\y|\yMO\s+6[3-5]\d{3}\y)' then 'IL'
            when ' ' || coalesce(e.location, '') || ' ' ~* '(,\s*MO\y|\yMissouri\y|\yMO\s+6[3-5]\d{3}\y)'
             and not ' ' || coalesce(e.location, '') || ' ' ~* '(,\s*IL\y|\yIllinois\y|\yIL\s+6[0-2]\d{3}\y)' then 'MO'
          end as location_state
-  from events e, params p
+  from events e
   where not e.archived
 ),
 ev as (
@@ -75,15 +88,16 @@ ev as (
     and (p.region = ''
       or case when exists (select 1 from all_sch s where s.id = any(ev_all.schools) and s.state <> '')
               then exists (select 1 from all_sch s where s.id = any(ev_all.schools) and s.state = p.region)
-              else ev_all.location_state is not distinct from p.region end)
+              else ev_all.location_state is not distinct from p.region end
+      or exists (select 1 from attended a where a.event_id = ev_all.id and a.state = p.region))
 ),
 first_day as (select school_id, min(day) as day from act group by school_id),
 last_day as (select act.school_id, max(act.day) as day from act, params p where act.day <= p.range_end group by act.school_id),
--- Event impact: past events in the range with imported attendance (rows saved with the event chosen).
+-- Event impact: past events in the range with attendance linked to them.
 att as (
   select ev.id as event_id, ev.day, a.school_id, a.attendee_count
-  from ev join act a on a.event_id = ev.id and a.import_batch_id is not null, params p
-  where ev.day between p.range_start and p.range_end and ev.day < p.today
+  from ev join act a on a.event_id = ev.id, params p
+  where a.type = p.attendance and ev.day between p.range_start and p.range_end and ev.day < p.today
 ),
 fu as (
   select x.event_id, x.day, x.school_id,
@@ -106,6 +120,32 @@ stu_fresh as (select school_id from stu where student_type = 'freshman' group by
 oth_all as (select o.term, o.student_type, o.student_count from siue_student_current_other o, params p where p.region = ''),
 oth as (select oth_all.* from oth_all join siue_now using (term)),
 visited as (select distinct school_id from act),
+-- Priorities: every listed school in exactly one group, as of today.
+prio as (
+  select ps.id, case when l.day >= p.today - p.recent_days then 'recent'
+                     when ps.active_contacts = 0 then 'no_contact'
+                     when l.day is null then 'never_reached'
+                     else 'older' end as grp
+  from per_school ps left join (select school_id, max(day) as day from act group by school_id) l on l.school_id = ps.id, params p
+),
+-- Counties: the outreach events each school was at, and unlinked attendance, one per list.
+school_ev as (
+  select sch.id as school_id, sch.state, sch.county, 'e:' || ev_all.id as key
+  from ev_all, sch, params p where ev_all.category <> p.testing and sch.id = any(ev_all.schools)
+  union
+  select sch.id, sch.state, sch.county, case when a.event_id is null then 'list:' || a.list_id else 'e:' || a.event_id end
+  from attended a join sch on sch.id = a.school_id, params p
+  where a.event_id is null or a.event_id in (select id from ev_all where category <> p.testing)
+),
+-- Generate Lists: every active person, and what happens to each one's address.
+mail as (
+  select id, email,
+         case when email = '' then 'no_email'
+              when row_number() over (partition by lower(email) order by id) > 1 then 'duplicates'
+              when email ~ '^[A-Za-z0-9!#$%&''*+/=?^_`{|}~-]+(\.[A-Za-z0-9!#$%&''*+/=?^_`{|}~-]+)*@([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$' then 'addresses'
+              else 'invalid' end as result
+  from con_l where active
+),
 groups as (
   select sch.id, sch.id in (select school_id from visited) as visited,
          sch.id in (select school_id from stu_school) as sends,
@@ -130,8 +170,9 @@ figures(k, v) as (
   union all select 'month.' || to_char(day, 'YYYY-MM') || '.activities', count(*) from act_in group by 1
   union all select 'month.' || to_char(day, 'YYYY-MM') || '.schools', count(distinct school_id) from act_in group by 1
   union all select 'month.' || to_char(a.day, 'YYYY-MM') || '.new_schools',
-                   count(distinct a.school_id) filter (where to_char(f.day, 'YYYY-MM') = to_char(a.day, 'YYYY-MM'))
-            from act_in a join first_day f on f.school_id = a.school_id group by 1
+                   count(distinct a.school_id) filter (where to_char(f.day, 'YYYY-MM') = to_char(a.day, 'YYYY-MM')
+                                                        and f.day between p.range_start and p.range_end)
+            from act_in a join first_day f on f.school_id = a.school_id, params p group by 1
   union all select 'month.' || to_char(day, 'YYYY-MM') || '.visitors',
                    coalesce(sum(attendee_count), 0) from act_in group by 1
   union all select 'contacts.total', count(*) from con_l
@@ -197,5 +238,18 @@ figures(k, v) as (
   union all select 'outreach.freshmen.never_sends', count(*) filter (where not visited and sends_fresh) from groups having exists (select 1 from siue_now)
   union all select 'outreach.freshmen.neither', count(*) filter (where not visited and not sends_fresh) from groups having exists (select 1 from siue_now)
   union all select 'priorities.sends_never_reached', count(*) filter (where not visited and sends) from groups having exists (select 1 from siue_now)
+  union all select 'dashboard.events_total', count(*) from ev
+  union all select 'dashboard.activities_12', count(*) from act, params p where day >= (p.today - p.updated_recent)::date
+  union all select 'dashboard.activities_all', count(*) from act
+  union all select 'dashboard.active_6', count(distinct school_id) from act, params p where day >= (p.today - p.quiet)::date
+  union all select 'priorities.' || g.grp, count(prio.id)
+            from (values ('recent'), ('never_reached'), ('no_contact'), ('older')) g(grp) left join prio using (grp) group by g.grp
+  union all select 'county.' || sch.state || '|' || sch.county || '.events', count(distinct e.key)
+            from sch left join school_ev e on e.school_id = sch.id group by sch.state, sch.county
+  union all select 'county.' || sch.state || '|' || sch.county || '.at_events', count(distinct e.school_id)
+            from sch left join school_ev e on e.school_id = sch.id group by sch.state, sch.county
+  union all select 'lists.contacts', count(*) from mail
+  union all select 'lists.' || r.result, count(mail.id)
+            from (values ('addresses'), ('no_email'), ('duplicates'), ('invalid')) r(result) left join mail using (result) group by r.result
 )
 select jsonb_pretty(jsonb_object_agg(k, v)) as report_figures from figures;

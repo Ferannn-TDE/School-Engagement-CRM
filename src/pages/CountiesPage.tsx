@@ -25,7 +25,7 @@ import {
 import { useAppContext } from '../context/useAppContext';
 import { useRegionScope } from '../context/RegionScopeContext';
 import { schoolsWithAttendance } from '../utils/events';
-import { todayDay } from '../utils/activityDates';
+import { useToday } from '../hooks/useToday';
 import { CountyStudentsLine } from '../components/siueStudents/CountyStudents';
 import type { School as SchoolRecord } from '../types';
 
@@ -97,16 +97,17 @@ export function CountiesPage() {
   // took several seconds). Every state's data, then limited below like the summary.
   const { state, loading } = useAppContext();
   const full = useRegionScope()?.fullState ?? state;
+  const today = useToday();
   // Every county figure comes from the data already loaded, so it matches the county
   // pages and the rest of the app. The county_school_summary view counts contacts and
   // events differently and isn't used for counts (db/README.md).
   const summaryData = useMemo(
-    () => countySummaryFromData(full.schools, full.contacts, full.events, full.activities, full.programs, todayDay()),
-    [full.schools, full.contacts, full.events, full.activities, full.programs]
+    () => countySummaryFromData(full.schools, full.contacts, full.events, full.activities, full.programs, today),
+    [full.schools, full.contacts, full.events, full.activities, full.programs, today]
   );
   const engagementData = useMemo<CountyEngagementRow[]>(
-    () => engagementRateFromData(full.schools, full.events, schoolsWithAttendance(full.activities, todayDay())),
-    [full.schools, full.events, full.activities]
+    () => engagementRateFromData(full.schools, full.events, schoolsWithAttendance(full.activities, today, full.events)),
+    [full.schools, full.events, full.activities, today]
   );
 
   // The county views cover both states; apply the shared All / IL / MO choice.
@@ -359,7 +360,7 @@ export function CountiesPage() {
             <AnalysisSection
               icon={<BookOpen size={18} />}
               title="Programs by category"
-              description="Which kinds of programs run in each county — top 10 counties by total."
+              description="Schools with an active program of each kind, by county. Top 10 counties."
               badge={`${programCoverageByCounty.length} counties`}
             >
               {programCoverageByCounty.length > 0 ? (

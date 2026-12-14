@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  School, Clock, MapPin, CheckCircle2, Plus, ExternalLink, UserPlus, UserX, Download, GraduationCap,
+  School, Clock, MapPin, CheckCircle2, Plus, ExternalLink, UserPlus, UserX, Download, GraduationCap, History
 } from 'lucide-react';
 import { Header } from '../components/layout/Header';
 import { Card } from '../components/common/Card';
@@ -12,10 +12,10 @@ import { Modal } from '../components/common/Modal';
 import { LogContactForm } from '../components/activities/LogContactForm';
 import { useAppContext } from '../context/useAppContext';
 import { priorityLists, countyGaps } from '../utils/priorities';
-import { dayOf, formatDay } from '../utils/reports';
+import { dayOf, daysBetween, formatDay } from '../utils/reports';
 import { activityTypeLabel } from '../utils/reportLists';
 import { classNames } from '../utils/helpers';
-import { todayDay } from '../utils/activityDates';
+import { useToday } from '../hooks/useToday';
 import { countyGroupName, countyKey, countyLabel, countyPath } from '../utils/counties';
 import { useUrlState } from '../hooks/useUrlState';
 import { useRole } from '../context/useRole';
@@ -67,7 +67,7 @@ const WORK_COLUMNS: ColumnSpec[] = [
   'actions',
 ];
 
-type ListKey = 'recent' | 'never' | 'nocontact' | 'counties' | 'students';
+type ListKey = 'recent' | 'never' | 'nocontact' | 'older' | 'counties' | 'students';
 
 /** One of the four equal boxes in the grid. The chosen one shows its list below. */
 function ListTile({ icon, title, description, count, selected, onSelect }: {
@@ -187,18 +187,19 @@ export function PrioritiesPage() {
   const { canEdit } = useRole();
   const { state } = useAppContext();
   const navigate = useNavigate();
-  const today = todayDay();
+  const today = useToday();
   // Kept in the address so the view survives leaving the tab, a refresh and Back:
   // which list is open, and each list's page number.
   const [listRaw, setList] = useUrlState('list', 'recent');
   // SIUE students (db/033): editors and admins only, once a term has been uploaded.
   const { visible: studentsVisible, data: studentData } = useSiueStudents();
   const studentTerm = studentsVisible ? latestStudentTerm(studentData) : null;
-  const keys: ListKey[] = ['recent', 'never', 'nocontact', 'counties', ...(studentTerm ? ['students' as const] : [])];
+  const keys: ListKey[] = ['recent', 'never', 'nocontact', 'older', 'counties', ...(studentTerm ? ['students' as const] : [])];
   const list: ListKey = keys.includes(listRaw as ListKey) ? (listRaw as ListKey) : 'recent';
   const [recentPage, setRecentPage] = useUrlState('p_recent', '1');
   const [neverPage, setNeverPage] = useUrlState('p_never', '1');
   const [noContactPage, setNoContactPage] = useUrlState('p_nocontact', '1');
+  const [olderPage, setOlderPage] = useUrlState('p_older', '1');
   const [studentsPage, setStudentsPage] = useUrlState('p_students', '1');
   const pageNum = (v: string) => Math.max(1, Number(v) || 1);
   const [logFor, setLogFor] = useState<WorkItem | null>(null);
@@ -259,6 +260,8 @@ export function PrioritiesPage() {
         return { ...item(x.schoolId, why, x.lastDay ? 'due' : 'cold'),
           reasonDetail: x.lastDay ? undefined : 'No contact person on file' };
       }),
+      older: lists.older.map((x) => item(x.schoolId, `No contact in ${plural(daysBetween(x.lastDay, today), 'day')}.`, 'cold',
+        formatDay(x.lastDay), activityTypeLabel(x.lastType, x.lastTypeOther))),
       students: sendsNoOutreach.map((x) => item(x.schoolId,
         `${studentsText(x.students)} at SIUE (${studentTerm}). No outreach logged.`, 'due')),
     };
@@ -283,6 +286,8 @@ export function PrioritiesPage() {
       description: 'A contact person on file, but nothing ever logged. Schools on an upcoming event first.', count: lists.neverReached.length },
     { key: 'nocontact', icon: <UserX size={18} />, title: 'No contact person on file',
       description: 'No active contact to reach. Schools already contacted first, then those with a working website.', count: lists.noContact.length },
+    { key: 'older', icon: <History size={18} />, title: 'Contacted before, but not lately',
+      description: `A contact person on file, and the last contact was more than ${RECENT_CONTACT_DAYS} days ago. Longest wait first.`, count: lists.older.length },
     { key: 'counties', icon: <MapPin size={18} />, title: 'Counties with the widest gaps',
       description: 'Where the most schools have no contact person on file.', count: gaps.length },
     ...(studentTerm ? [{ key: 'students' as const, icon: <GraduationCap size={18} />, title: 'Sends us students, but we\u2019ve never reached out',
@@ -290,7 +295,7 @@ export function PrioritiesPage() {
       count: sendsNoOutreach.length }] : []),
   ];
   const chosen = tiles.find((t) => t.key === list)!;
-  const exportable = list === 'recent' ? lists.recent : list === 'never' ? lists.neverReached : list === 'students' ? sendsNoOutreach : null;
+  const exportable = list === 'recent' ? lists.recent : list === 'never' ? lists.neverReached : list === 'older' ? lists.older : list === 'students' ? sendsNoOutreach : null;
 
   return (
     <div>
@@ -298,9 +303,9 @@ export function PrioritiesPage() {
       <div className="p-4 sm:p-6 lg:p-8 space-y-6">
 
         <div className="grid grid-cols-1 md:grid-cols-2 auto-rows-fr gap-5">
-          {tiles.map((t) => (
-            // The fifth box takes the whole row, so the grid stays even.
-            <div key={t.key} className={t.key === 'students' ? 'md:col-span-2' : undefined}>
+          {tiles.map((t, i) => (
+            // An odd last box takes the whole row, so the grid stays even.
+            <div key={t.key} className={i === tiles.length - 1 && i % 2 === 0 ? 'md:col-span-2' : undefined}>
               <ListTile icon={t.icon} title={t.title} description={t.description} count={t.count}
                 selected={list === t.key} onSelect={() => setList(t.key)} />
             </div>
@@ -331,7 +336,7 @@ export function PrioritiesPage() {
                 ]} />
               ) : (
                 <ExportCsvButton name={`priorities-${chosen.title}`}
-                  rows={list === 'recent' ? rows.recent : list === 'never' ? rows.neverReached : list === 'students' ? rows.students : rows.noContact}
+                  rows={list === 'recent' ? rows.recent : list === 'never' ? rows.neverReached : list === 'older' ? rows.older : list === 'students' ? rows.students : rows.noContact}
                   columns={[
                     { label: 'School', value: (r: WorkItem) => r.name },
                     { label: 'County', value: (r: WorkItem) => r.county },
@@ -352,6 +357,8 @@ export function PrioritiesPage() {
             <WorkTable recent items={rows.recent} onLog={canEdit ? setLogFor : undefined} page={pageNum(recentPage)} onPageChange={(n) => setRecentPage(String(n))} />
           ) : list === 'never' ? (
             <WorkTable items={rows.neverReached} onLog={canEdit ? setLogFor : undefined} page={pageNum(neverPage)} onPageChange={(n) => setNeverPage(String(n))} />
+          ) : list === 'older' ? (
+            <WorkTable items={rows.older} onLog={canEdit ? setLogFor : undefined} page={pageNum(olderPage)} onPageChange={(n) => setOlderPage(String(n))} />
           ) : list === 'students' ? (
             <WorkTable items={rows.students} onLog={canEdit ? setLogFor : undefined} page={pageNum(studentsPage)} onPageChange={(n) => setStudentsPage(String(n))} />
           ) : list === 'nocontact' ? (

@@ -12,9 +12,10 @@
  * always passed in.
  */
 import type { ActivityRecord, Contact, Event, School } from '../types';
-import { eventSchoolIds, isTestingDate } from './events';
+import { countyGroupName } from './counties';
+import { eventSchoolIds, eventTiming, isAttendance, isTestingDate } from './events';
+import { chicagoParts } from './eventTime';
 import {
-  EVENT_ATTENDANCE_TYPE,
   FOLLOW_UP_DAYS,
   IN_APP_LOGGING_START,
   QUIET_MONTHS,
@@ -57,6 +58,11 @@ export function addMonths(day: Day, n: number): Day {
   const [y, m, d] = parts(day);
   const lastDay = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate();
   return fromUTC(Date.UTC(y, m - 1 + n, Math.min(d, lastDay)));
+}
+
+/** The first day of "the last n months" up to a day, itself included (docs/numbers.md R13). */
+export function monthsBack(asOf: Day, n: number): Day {
+  return addMonths(asOf, -n);
 }
 
 export function daysBetween(from: Day, to: Day): number {
@@ -218,6 +224,12 @@ function onListedSchools(activities: ActivityRecord[], schools: School[]): Activ
   return activities.filter((a) => ids.has(a.schoolId));
 }
 
+/** The activities every count starts from: at a listed school, dated today or earlier
+ *  (docs/numbers.md R3). */
+export function countedActivities(activities: ActivityRecord[], schools: School[], today: Day): ActivityRecord[] {
+  return onListedSchools(activitiesUpTo(activities, today), schools);
+}
+
 /** Each school's first logged activity day. */
 export function firstActivityDays(activities: ActivityRecord[]): Map<string, Day> {
   const first = new Map<string, Day>();
@@ -245,7 +257,7 @@ export interface Reach {
 }
 
 /**
- * Engaged = at least one logged activity in the range, bulk-imported attendance
+ * Engaged = at least one logged activity in the range, attendance
  * included. Being listed on an event doesn't count.
  */
 export function reach(schools: School[], activities: ActivityRecord[], range: DayRange): Reach {
@@ -274,7 +286,7 @@ export interface ActivitySummary {
   ids: string[];
   /** Activity ids by activity_type. */
   byType: Record<string, string[]>;
-  /** Visitors: the sum of every visitor count, from logged visits and imported attendance. */
+  /** Visitors: the sum of every visitor count, from logged visits and attendance. */
   visitors: number;
   /** The activities those visitors come from (the ones with a count). */
   visitorRowIds: string[];
@@ -297,7 +309,8 @@ export interface MonthRow {
   month: string;
   activityIds: string[];
   byType: Record<string, number>;
-  /** Schools with activity that month, and those whose first-ever activity it was. */
+  /** Schools with activity that month, and those reached for the first time in it: their
+   *  first-ever activity is that month and inside the range, so the months add up to reach. */
   schoolIds: string[];
   newSchoolIds: string[];
   visitors: number;
@@ -326,7 +339,8 @@ export function monthly(activities: ActivityRecord[], schools: School[], range: 
     row.byType[a.activityType] = (row.byType[a.activityType] ?? 0) + 1;
     if (!row.schoolIds.includes(a.schoolId)) {
       row.schoolIds.push(a.schoolId);
-      if (monthOf(first.get(a.schoolId)!) === row.month) row.newSchoolIds.push(a.schoolId);
+      const firstDay = first.get(a.schoolId)!;
+      if (inRange(firstDay, range) && monthOf(firstDay) === row.month) row.newSchoolIds.push(a.schoolId);
     }
     if (a.attendeeCount) row.visitors += a.attendeeCount;
   }
@@ -359,6 +373,12 @@ export interface ContactCoverage {
 
 export const NO_COUNTY = '(no county)';
 
+/** The county a school is counted under: the state-run labels are one group, as on the
+ *  Counties pages (docs/numbers.md R14). */
+export function countyOf(school: Pick<School, 'county'>): string {
+  return countyGroupName(school.county.trim()) || NO_COUNTY;
+}
+
 function bucket(n: number): string {
   if (n === 0) return '0';
   if (n === 1) return '1';
@@ -381,7 +401,7 @@ export function contactCoverage(schools: School[], contacts: Contact[]): Contact
     const n = perSchool.get(s.id) ?? 0;
     const st = (byState[s.state || '(none)'] ??= { total: 0, withoutIds: [] });
     st.total++;
-    const county = s.county.trim() || NO_COUNTY;
+    const county = countyOf(s);
     const key = `${s.state}|${county}`;
     const c = counties.get(key) ?? { state: s.state, county, schoolIds: [], withoutIds: [] };
     c.schoolIds.push(s.id);
@@ -407,6 +427,8 @@ export function contactCoverage(schools: School[], contacts: Contact[]): Contact
 
 // ── Events ──────────────────────────────────────────────────────────────────────
 
+const hasDate = (e: Event): e is Event & { date: string } => e.date !== null;
+
 export interface EventSummary {
   /** Outreach events (testing dates left out) in the range that have happened (day ≤ today). */
   pastIds: string[];
@@ -418,14 +440,15 @@ export interface EventSummary {
 }
 
 export function eventSummary(events: Event[], range: DayRange, today: Day): EventSummary {
-  const outreach = events.filter((e) => !isTestingDate(e));
+  // An event with no date is neither upcoming nor past (eventTiming).
+  const outreach = events.filter((e) => !isTestingDate(e)).filter(hasDate);
   const upcoming = outreach
-    .filter((e) => dayOf(e.date) >= today)
+    .filter((e) => eventTiming(e, today) === 'upcoming')
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id.localeCompare(b.id)));
   const upcomingByMonth: Record<string, number> = {};
   for (const e of upcoming) upcomingByMonth[monthOf(dayOf(e.date))] = (upcomingByMonth[monthOf(dayOf(e.date))] ?? 0) + 1;
   return {
-    pastIds: outreach.filter((e) => inRange(dayOf(e.date), range) && dayOf(e.date) < today).map((e) => e.id),
+    pastIds: outreach.filter((e) => inRange(dayOf(e.date), range) && eventTiming(e, today) === 'past').map((e) => e.id),
     upcomingIds: upcoming.map((e) => e.id),
     upcomingByMonth,
     upcomingWithSchoolsIds: upcoming.filter((e) => eventSchoolIds(e).length > 0).map((e) => e.id),
@@ -435,41 +458,50 @@ export function eventSummary(events: Event[], range: DayRange, today: Day): Even
 export interface EventImpact {
   eventId: string;
   day: Day;
-  /** Schools with imported attendance for the event (listed schools only). */
+  /** Schools with attendance for the event (listed schools only). */
   schoolIds: string[];
-  /** Visitors: the imported attendee counts for the event. */
+  /** Visitors: the visitor counts on that attendance. */
   visitors: number;
-  /** Of those schools, the ones with a call, email or visit within FOLLOW_UP_DAYS after. */
+  /** Of those schools, the ones with a call, email, visit or other within FOLLOW_UP_DAYS after. */
   followedIds: string[];
   /** The follow-up window hasn't closed yet: the rate isn't final. */
   windowOpen: boolean;
 }
 
 /**
- * Events in the range that have happened and have imported attendance (rows saved
- * by Import → Import activities with this event chosen), most schools first. Events
- * with no imported attendance aren't ranked: their listed schools are mostly the
- * calendar a scraped event came from, not who attended. A follow-up is a call, email
- * or visit with the school in the FOLLOW_UP_DAYS days after the event, not itself
- * attendance and not linked to the same event.
+ * Events in the range that are past and have attendance (docs/numbers.md R10: the type
+ * "Event attendance" linked to the event, imported or logged by hand), most schools
+ * first. Events without it aren't ranked: their listed schools are mostly the calendar a
+ * scraped event came from, not who attended. A follow-up is a call, email, visit or other
+ * activity with the school in the FOLLOW_UP_DAYS days after the event, not itself
+ * attendance and not linked to the same event. ("Other" is to confirm with Dr. Gordon.)
  */
 export function eventImpact(events: Event[], activities: ActivityRecord[], schools: School[], range: DayRange, today: Day): EventImpact[] {
   const listed = onListedSchools(activities, schools);
   return events
-    .filter((e) => !isTestingDate(e) && inRange(dayOf(e.date), range) && dayOf(e.date) < today)
+    .filter((e) => !isTestingDate(e)).filter(hasDate)
+    .filter((e) => inRange(dayOf(e.date), range) && eventTiming(e, today) === 'past')
     .map((e) => {
       const day = dayOf(e.date);
       const until = addDays(day, FOLLOW_UP_DAYS);
-      const rows = listed.filter((a) => a.importBatchId && a.eventId === e.id);
+      const rows = listed.filter((a) => isAttendance(a) && a.eventId === e.id);
       const schoolIds = [...new Set(rows.map((a) => a.schoolId))];
       const followedIds = schoolIds.filter((id) => listed.some((a) => a.schoolId === id
-        && a.activityType !== EVENT_ATTENDANCE_TYPE && a.eventId !== e.id
+        && !isAttendance(a) && a.eventId !== e.id
         && dayOf(a.date) > day && dayOf(a.date) <= until));
       return { eventId: e.id, day, schoolIds, visitors: rows.reduce((n, a) => n + (a.attendeeCount ?? 0), 0), followedIds, windowOpen: until >= today };
     })
     .filter((x) => x.schoolIds.length > 0)
     .sort((a, b) => b.schoolIds.length - a.schoolIds.length || b.visitors - a.visitors
       || (a.day < b.day ? 1 : a.day > b.day ? -1 : a.eventId.localeCompare(b.eventId)));
+}
+
+/** What to say when no event in the range has attendance. Pass every state's activities:
+ *  the first answer is about all of them, not the region chosen. */
+export function noImpactText(activities: ActivityRecord[], rangeLabel: string): string {
+  return activities.some((a) => isAttendance(a) && a.eventId)
+    ? `No event in ${rangeLabel} has attendance linked to it`
+    : 'No attendance lists are linked to events yet';
 }
 
 // ── Coverage gaps ───────────────────────────────────────────────────────────────
@@ -495,10 +527,10 @@ export function gaps(schools: School[], activities: ActivityRecord[], asOf: Day)
     const seen = last.get(a.schoolId);
     if (!seen || d > seen) last.set(a.schoolId, d);
   }
-  const quietBefore = addMonths(asOf, -QUIET_MONTHS);
+  const quietBefore = monthsBack(asOf, QUIET_MONTHS);
   const counties = new Map<string, Gaps['byCounty'][number]>();
   for (const s of schools) {
-    const county = s.county.trim() || NO_COUNTY;
+    const county = countyOf(s);
     const key = `${s.state}|${county}`;
     const c = counties.get(key) ?? { state: s.state, county, schoolIds: [], contactedIds: [] };
     c.schoolIds.push(s.id);
@@ -536,8 +568,8 @@ export interface DataHealth {
 export function dataHealth(schools: School[], contacts: Contact[], asOf: Day): DataHealth {
   const ids = new Set(schools.map((s) => s.id));
   const listed = contacts.filter((c) => ids.has(c.schoolId));
-  const recentFrom = addMonths(asOf, -UPDATED_RECENT_MONTHS);
-  const updated = (c: Contact) => (c.lastUpdatedAt ? dayOf(c.lastUpdatedAt) : null);
+  const recentFrom = monthsBack(asOf, UPDATED_RECENT_MONTHS);
+  const updated = (c: Contact) => (c.lastUpdatedAt ? chicagoParts(c.lastUpdatedAt).date : null);
   const siteStatus: Record<string, string[]> = { working: [], broken: [], not_found: [], unchecked: [] };
   for (const s of schools) siteStatus[s.sourceStatus ?? 'unchecked'].push(s.id);
   return {
@@ -567,7 +599,7 @@ export interface ReportInput {
  */
 export function reportSnapshot(data: ReportInput, range: DayRange, today: Day): Record<string, number> {
   const { schools, contacts, events } = data;
-  const activities = activitiesUpTo(data.activities, today);
+  const activities = countedActivities(data.activities, schools, today);
   const r = reach(schools, activities, range);
   const act = activitySummary(activities, schools, range);
   const mon = monthly(activities, schools, range);

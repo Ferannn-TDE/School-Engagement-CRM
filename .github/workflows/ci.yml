@@ -1,8 +1,9 @@
 name: App CI
 
-# The web app's checks on every push and pull request to main. No secrets and no
+# The web app's checks on every push and pull request to main. No secrets and no live
 # database: the build doesn't need the Supabase address or key (they're only read in
-# the browser), and the verify scripts run on files and fixtures only.
+# the browser), and the verify scripts run on files and made-up rows only. The Postgres
+# below is empty, exists only for the run, and is used by verify:reports-sql.
 on:
   push:
     branches: [main]
@@ -22,6 +23,18 @@ jobs:
     name: Lint, typecheck, build and verify
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17.6@sha256:00bc86618629af00d2937fdc5a5d63db3ff8450acf52f0636ec813c7f4902929
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
       - name: Check out repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -46,6 +59,12 @@ jobs:
         run: npm run verify:students
       - name: Verify report figures
         run: npm run verify:reports
+      - name: Every number follows the numbers contract
+        run: npm run verify:numbers
+      - name: The SQL and the app give the same figures
+        env:
+          REPORTS_TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/postgres
+        run: npm run verify:reports-sql
       - name: Every failed save says why
         run: npm run verify:errors
       - name: Form rules and table widths

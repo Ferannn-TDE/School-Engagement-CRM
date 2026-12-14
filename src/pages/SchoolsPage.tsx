@@ -1,3 +1,4 @@
+import { useToday } from '../hooks/useToday';
 import { useState, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { type ColumnDef } from '@tanstack/react-table';
@@ -36,11 +37,12 @@ type VerifiedTab = 'all' | 'verified' | 'unverified';
 
 export function SchoolsPage() {
   const { state, verifySchool, verifySchoolsBulk } = useAppContext();
+  const today = useToday();
   // Each school's non-archived activities that have happened (upcoming ones aren't
   // counted), and the day of the latest. state.activities already leaves out archived.
   const activityStats = useMemo(() => {
     const m = new Map<string, { count: number; last: string }>();
-    for (const a of happenedActivities(state.activities)) {
+    for (const a of happenedActivities(state.activities, today)) {
       const day = a.date.slice(0, 10);
       const s = m.get(a.schoolId);
       if (!s) m.set(a.schoolId, { count: 1, last: day });
@@ -50,7 +52,7 @@ export function SchoolsPage() {
       }
     }
     return m;
-  }, [state.activities]);
+  }, [state.activities, today]);
   const { canEdit } = useRole();
   // SIUE students from each school, newest term with an upload (db/033): editors and admins only.
   const { visible: studentsVisible, data: studentData } = useSiueStudents();

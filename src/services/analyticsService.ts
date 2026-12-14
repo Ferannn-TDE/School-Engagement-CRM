@@ -1,4 +1,9 @@
-import { eventSchoolIds } from '../utils/events';
+import { eventSchoolIds, isAttendance } from '../utils/events';
+import { countyGroupName } from '../utils/counties';
+
+/** A school's county as the Counties pages count it: the two state-run labels are one
+ *  group from the start, so an event at both counts once (docs/numbers.md R14). */
+const countyOf = (s: { county: string }) => countyGroupName(s.county.trim());
 
 
 export interface CountyEngagementRow {
@@ -27,8 +32,8 @@ export interface CountySchoolSummaryRow {
 
 /**
  * The county_engagement_rate view's rows, from loaded data: per county, its schools
- * and those at an outreach event (testing dates left out): listed on it, or with any
- * imported attendance (pass `attended`, from utils/events schoolsWithAttendance). Schools are matched
+ * and those at an outreach event (testing dates left out): listed on it, or with
+ * attendance (pass `attended`, from utils/events schoolsWithAttendance). Schools are matched
  * by exact id, where the view's LIKE could also match a key inside a longer one.
  */
 export function engagementRateFromData(
@@ -43,8 +48,8 @@ export function engagementRateFromData(
   }
   const rows = new Map<string, CountyEngagementRow>();
   for (const s of schools) {
-    const key = `${s.state}|${s.county}`;
-    const row = rows.get(key) ?? { county_name: s.county || null, state_code: s.state || null, total_schools: 0, engaged_schools: 0, engagement_pct: 0 };
+    const key = `${s.state}|${countyOf(s)}`;
+    const row = rows.get(key) ?? { county_name: countyOf(s) || null, state_code: s.state || null, total_schools: 0, engaged_schools: 0, engagement_pct: 0 };
     row.total_schools++;
     if (listed.has(s.id)) row.engaged_schools++;
     rows.set(key, row);
@@ -66,8 +71,8 @@ export interface CountySummaryRow extends CountySchoolSummaryRow {
  * 2026-11-12) and counts events only by their school list. Here:
  *   * total_contacts: active people at the county's schools, placed as contactsService
  *     places them (link row, else school_worked_at); contacts_on_file: all of them;
- *   * total_events: outreach events with a county school listed or attending (imported
- *     attendance), plus attendance imports with no event linked, one per import;
+ *   * total_events: live outreach events with a county school listed or attending, each
+ *     once, plus attendance imports with no event linked, one per import;
  *   * total_programs: the programs on file at the county's schools.
  * Rows are keyed by county and state like the view, for mergeCountyRows.
  */
@@ -82,10 +87,10 @@ export function countySummaryFromData(
   const keyOf = new Map<string, string>();
   const rows = new Map<string, CountySummaryRow & { eventKeys: Set<string> }>();
   for (const s of schools) {
-    const key = `${s.state}|${s.county}`;
+    const key = `${s.state}|${countyOf(s)}`;
     keyOf.set(s.id, key);
     const row = rows.get(key) ?? {
-      county_name: s.county || null, state_code: s.state || null, total_schools: 0, verified_schools: 0,
+      county_name: countyOf(s) || null, state_code: s.state || null, total_schools: 0, verified_schools: 0,
       total_contacts: 0, contacts_on_file: 0, total_events: 0, total_programs: 0, eventKeys: new Set<string>(),
     };
     row.total_schools++;
@@ -100,12 +105,16 @@ export function countySummaryFromData(
     if (c.isActive) row.total_contacts++;
   }
   for (const p of programs) { const row = rowOf(p.schoolId); if (row) row.total_programs++; }
+  const live = new Set<string>();
   for (const e of events) {
     if (e.category === 'school_testing_date') continue;
+    live.add(e.id);
     for (const id of eventSchoolIds(e)) rowOf(id)?.eventKeys.add(`e:${e.id}`);
   }
   for (const a of activities) {
-    if (a.activityType !== 'event_participation' || a.date.slice(0, 10) > today) continue;
+    if (!isAttendance(a) || a.date.slice(0, 10) > today) continue;
+    // Attendance at an archived event or a testing date is no outreach event.
+    if (a.eventId && !live.has(a.eventId)) continue;
     rowOf(a.schoolId)?.eventKeys.add(a.eventId ? `e:${a.eventId}` : `import:${a.importBatchId ?? a.id}`);
   }
   return [...rows.values()].map(({ eventKeys, ...row }) => ({ ...row, total_events: eventKeys.size }));

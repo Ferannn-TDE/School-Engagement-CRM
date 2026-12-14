@@ -171,8 +171,8 @@ export interface Event {
   type?: EventType;
   /** The "Please specify" text when type is 'other' (db/028). */
   typeOther?: string;
-  /** Local date and time, "2026-11-12T18:30:00" (Central time for scraped events). */
-  date: string;
+  /** Local (Central) date and time, "2026-11-12T18:30:00"; null when no date is recorded. */
+  date: string | null;
   /** False for all-day events and events with no recorded time: show the date only. */
   hasTime?: boolean;
   /** Where the event came from: a school's calendar, IACAC, or entered in the app. */

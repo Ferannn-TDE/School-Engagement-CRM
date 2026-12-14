@@ -1,3 +1,4 @@
+import { eventDateText } from '../../utils/eventTime';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 import * as XLSX from 'xlsx';
@@ -32,7 +33,7 @@ import { specifyError } from '../../utils/labels';
 import { MAX, textProblem } from '../../utils/formRules';
 import { AttachRowsButton, BatchRowsModal } from './ImportRows';
 import { useUrlState } from '../../hooks/useUrlState';
-import { activityDateError, EARLIEST_DAY, futureDateNote, latestActivityDay } from '../../utils/activityDates';
+import { activityDateError, EARLIEST_DAY, futureDateNote, latestActivityDay, todayDay } from '../../utils/activityDates';
 import { describeFileRejection, formatBytes, MAX_UPLOAD_BYTES } from '../../utils/helpers';
 import type { ArchivedDecision, ArchivedMatch } from '../../utils/archivedMatches';
 import { restoreItem } from '../../services/archiveService';
@@ -262,7 +263,7 @@ function RecentImports({ refreshKey, onChanged }: { refreshKey: number; onChange
 
 export function ActivityImport() {
   const { state, reload } = useAppContext();
-  const today = format(new Date(), 'yyyy-MM-dd');
+  const today = todayDay();
   const [details, setDetails] = useState<Details>({ activityType: 'event_participation', activityTypeOther: '', date: '', description: '', eventId: '', newEventName: '' });
   const [preview, setPreview] = useState<Preview | null>(null);
   const [choices, setChoices] = useState<Record<number, string | null>>({});
@@ -587,7 +588,7 @@ export function ActivityImport() {
               allowCreate
               allowTypedName
               onChange={(eventId, ev) => {
-                const evDay = ev?.date.slice(0, 10);
+                const evDay = ev?.date?.slice(0, 10);
                 setDetails((d) => ({ ...d, eventId, date: !d.date && evDay && evDay <= latestDay ? evDay : d.date }));
               }}
             />
@@ -631,7 +632,7 @@ export function ActivityImport() {
                   <ul className="mt-1 space-y-1">
                     {lookalikes.map((e) => (
                       <li key={e.id} className="flex flex-wrap items-center justify-between gap-2">
-                        <span>{e.name} <span className="text-neutral-500">· {format(new Date(e.date), 'MMM d, yyyy')} · {eventSourceLabel(e)}</span></span>
+                        <span>{e.name} <span className="text-neutral-500">· {eventDateText(e)} · {eventSourceLabel(e)}</span></span>
                         <button
                           type="button"
                           className="text-siue-red font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-siue-red rounded"

@@ -8,6 +8,7 @@ import type {
   SiueStudentTermUpload,
   SiueStudentType,
 } from '../types/siueStudents';
+import { readStudentParts } from '../utils/studentRead';
 import type { NewSiueStudentCount, NewSiueStudentOther } from '../utils/siueStudentsFile';
 
 // SIUE student counts (db/033). Editors and admins only: RLS returns no rows to anyone
@@ -27,11 +28,11 @@ interface BatchRow {
 }
 
 export async function fetchSiueStudentData(): Promise<SiueStudentData> {
-  const [counts, other, uploads] = await Promise.all([
-    fetchAllRows<CountRow>('siue_student_current', ['term', 'school_id', 'student_type']),
-    fetchAllRows<OtherRow>('siue_student_current_other', ['term', 'name_as_typed', 'city_as_typed', 'state_as_typed', 'student_type', 'student_count']),
-    fetchAllRows<UploadRow>('siue_student_current_batches', ['term']),
-  ]);
+  const { counts, other, uploads } = await readStudentParts({
+    counts: () => fetchAllRows<CountRow>('siue_student_current', ['term', 'school_id', 'student_type']),
+    other: () => fetchAllRows<OtherRow>('siue_student_current_other', ['term', 'name_as_typed', 'city_as_typed', 'state_as_typed', 'student_type', 'student_count']),
+    uploads: () => fetchAllRows<UploadRow>('siue_student_current_batches', ['term']),
+  });
   return {
     counts: counts.map((r): SiueStudentCount => ({
       term: r.term, batchId: r.batch_id, schoolId: r.school_id, studentType: r.student_type, studentCount: r.student_count,

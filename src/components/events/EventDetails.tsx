@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
-import { format } from 'date-fns';
 import { Calendar, Clock, MapPin, School } from 'lucide-react';
 import type { Event } from '../../types';
 import { eventSchoolIds, eventSourceLabel } from '../../utils/events';
+import { eventDateText } from '../../utils/eventTime';
 import { eventTypeLabel } from '../../utils/labels';
 import { Button } from '../common/Button';
 import { useAppContext } from '../../context/useAppContext';
@@ -23,7 +23,6 @@ function SchoolLine({ id }: { id: string }) {
 
 /** Everything about an event at a glance: shown in a pop-up when an event is clicked. */
 export function EventDetails({ event, onEdit }: { event: Event; onEdit?: () => void }) {
-  const when = new Date(event.date);
   // eventSchoolIds is the one rule for an event's schools: host plus participants, each once.
   const all = eventSchoolIds(event);
   const participants = all.filter((id) => id !== event.hostSchoolId);
@@ -41,13 +40,13 @@ export function EventDetails({ event, onEdit }: { event: Event; onEdit?: () => v
         <div className="flex items-start gap-3">
           <dt className="sr-only">Date</dt>
           <Calendar size={16} className="text-neutral-400 mt-0.5 shrink-0" aria-hidden="true" />
-          <dd className="text-neutral-800">{format(when, 'EEEE, MMMM d, yyyy')}</dd>
+          <dd className="text-neutral-800">{eventDateText(event, 'EEEE, MMMM d, yyyy')}</dd>
         </div>
         <div className="flex items-start gap-3">
           <dt className="sr-only">Time</dt>
           <Clock size={16} className="text-neutral-400 mt-0.5 shrink-0" aria-hidden="true" />
           <dd className={event.hasTime ? 'text-neutral-800' : 'text-neutral-500'}>
-            {event.hasTime ? `${format(when, 'h:mm a')} Central` : 'All day, or no time given'}
+            {event.hasTime ? `${eventDateText(event, 'h:mm a')} Central` : 'All day, or no time given'}
           </dd>
         </div>
         <div className="flex items-start gap-3">

@@ -1,12 +1,13 @@
+import { useToday } from '../hooks/useToday';
 import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { format } from 'date-fns';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { useAppContext } from '../context/useAppContext';
+import { useRegionScope } from '../context/RegionScopeContext';
 import { useStateFilter } from '../hooks/useStateFilter';
 import { useUrlState } from '../hooks/useUrlState';
 import { Button } from '../components/common/Button';
-import { formatDay, resolveRange, type RangePreset } from '../utils/reports';
+import { formatDay, noImpactText, resolveRange, type RangePreset } from '../utils/reports';
 import { activityTypeLabel, fmt } from '../utils/reportLists';
 import { meetingSummary } from '../utils/meetingSummary';
 import { RECENT_CONTACT_DAYS, FOLLOW_UP_DAYS, QUIET_MONTHS } from '../constants/reportSettings';
@@ -27,11 +28,12 @@ const PRESETS = ['month', 'semester', 'year', 'custom'];
  */
 export function MeetingSummaryPage() {
   const { state } = useAppContext();
+  const full = useRegionScope()?.fullState ?? state;
   const [region] = useStateFilter();
   const [presetParam] = useUrlState('range', 'semester');
   const [from] = useUrlState('from');
   const [to] = useUrlState('to');
-  const today = format(new Date(), 'yyyy-MM-dd');
+  const today = useToday();
   const preset = (PRESETS.includes(presetParam) ? presetParam : 'semester') as RangePreset;
   const range = useMemo(
     () => resolveRange(preset, today, DAY.test(from) && DAY.test(to) ? { start: from, end: to } : undefined),
@@ -42,6 +44,7 @@ export function MeetingSummaryPage() {
     () => meetingSummary({ schools: state.schools, contacts: state.contacts, events: state.events, activities: state.activities }, range, today),
     [state, range, today]
   );
+  const noImpact = noImpactText(full.activities, range.label);
   const names = useMemo(() => new Map(state.events.map((e) => [e.id, e.name])), [state.events]);
   const pct = (n: number, d: number) => (d ? `${Math.round((n / d) * 100)}%` : '–');
   const back = `/reports${window.location.search}`;
@@ -74,17 +77,19 @@ export function MeetingSummaryPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 print:grid-cols-2">
         <Section title="Events and follow-ups">
-          <p className="text-sm text-neutral-700 mb-2">
-            {fmt(s.events.withAttendance)} event{s.events.withAttendance === 1 ? '' : 's'} with imported attendance brought {fmt(s.events.visitorsAtEvents)} visitors.{' '}
-            {s.followUps.schools
-              ? <>{fmt(s.followUps.followed)} of {fmt(s.followUps.schools)} attending schools ({pct(s.followUps.followed, s.followUps.schools)}) got a call, email or visit within {FOLLOW_UP_DAYS} days.</>
-              : s.followUps.pending
-                ? `Follow-up rates are final ${FOLLOW_UP_DAYS} days after each event.`
-                : 'No attendance imported for this term yet.'}
-            {s.followUps.schools > 0 && s.followUps.pending > 0 && (
-              <> {fmt(s.followUps.pending)} more school{s.followUps.pending === 1 ? '' : 's'} at events in the last {FOLLOW_UP_DAYS} days aren't counted yet.</>
-            )}
-          </p>
+          {s.events.withAttendance === 0 ? (
+            <p className="text-sm text-neutral-700 mb-2">{noImpact}.</p>
+          ) : (
+            <p className="text-sm text-neutral-700 mb-2">
+              {fmt(s.events.withAttendance)} event{s.events.withAttendance === 1 ? '' : 's'} with attendance brought {fmt(s.events.visitorsAtEvents)} visitors.{' '}
+              {s.followUps.schools
+                ? <>{fmt(s.followUps.followed)} of {fmt(s.followUps.schools)} attending schools ({pct(s.followUps.followed, s.followUps.schools)}) got a call, email, visit or other within {FOLLOW_UP_DAYS} days.</>
+                : `Follow-up rates are final ${FOLLOW_UP_DAYS} days after each event.`}
+              {s.followUps.schools > 0 && s.followUps.pending > 0 && (
+                <> {fmt(s.followUps.pending)} more school{s.followUps.pending === 1 ? '' : 's'} at events in the last {FOLLOW_UP_DAYS} days aren't counted yet.</>
+              )}
+            </p>
+          )}
           {s.followUps.byEvent.length > 0 && (
             <table className="w-full table-fixed text-sm">
               <ColGroup specs={EVENT_COLUMNS} />
@@ -134,6 +139,7 @@ export function MeetingSummaryPage() {
             <li><b>{fmt(s.priorities.recentlyInTouch)}</b> schools recently in touch (last {RECENT_CONTACT_DAYS} days): keep the connection going</li>
             <li><b>{fmt(s.priorities.neverReached)}</b> have contacts but were never reached</li>
             <li><b>{fmt(s.priorities.noContactPerson)}</b> have no contact person on file</li>
+            <li><b>{fmt(s.priorities.contactedBefore)}</b> have a contact person and were contacted before, but not in the last {RECENT_CONTACT_DAYS} days</li>
           </ul>
           <p className="text-xs text-neutral-500 mt-2">As of today, whatever the term: Priorities is a to-do list, not a history.</p>
         </Section>

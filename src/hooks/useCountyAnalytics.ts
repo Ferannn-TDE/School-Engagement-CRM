@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useEngagementMaps } from './useEngagementMaps';
 import { ProgramCategory } from '../types';
 import type { CountyEngagementRow } from '../services/analyticsService';
+import { programCoverage } from '../utils/programCoverage';
 import { countyDisplayName, countyKey, countyShortLabel } from '../utils/counties';
 
 export interface ProgramCoverageEntry {
@@ -92,18 +93,16 @@ export function useCountyAnalytics(countyEngagement: CountyEngagementRow[]) {
 
   // ── Program Coverage by County ───────────────────────────────────────────────
   const programCoverageByCounty = useMemo((): ProgramCoverageEntry[] => {
-    const schoolCountyMap = new Map(
-      state.schools.filter((s) => s.county).map((s) => [s.id, countyShortLabel(s.county, s.state)])
-    );
-    const countyProgramMap = new Map<string, Map<ProgramCategory, number>>();
-    for (const p of state.programs) {
-      const county = schoolCountyMap.get(p.schoolId);
-      if (!county || !county.trim()) continue;
-      if (!countyProgramMap.has(county)) countyProgramMap.set(county, new Map());
-      const catMap = countyProgramMap.get(county)!;
-      catMap.set(p.category, (catMap.get(p.category) ?? 0) + 1);
+    const countySchools = new Map<string, Set<string>>();
+    for (const s of state.schools) {
+      if (!s.county.trim()) continue;
+      const county = countyShortLabel(s.county, s.state);
+      countySchools.set(county, (countySchools.get(county) ?? new Set()).add(s.id));
     }
-    return Array.from(countyProgramMap.entries())
+    return Array.from(countySchools)
+      // Schools with an active program of each kind, the same rule as the county page.
+      .map(([county, ids]) => [county, programCoverage(state.programs, ids)] as const)
+      .filter(([, catMap]) => catMap.size > 0)
       .map(([county, catMap]) => {
         const entry: ProgramCoverageEntry = {
           county: county.length > 12 ? county.slice(0, 10) + '…' : county,

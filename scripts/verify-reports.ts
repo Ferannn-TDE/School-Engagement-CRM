@@ -62,7 +62,7 @@ function check(name: string, fn: () => void) {
 
 const TODAY = '2026-10-27';
 const FALL = { start: '2026-08-24', end: '2026-10-27' };
-const data = toAppData(loadFixtureRows(), TODAY);
+const data = toAppData(loadFixtureRows());
 
 console.log('Date ranges');
 check('this semester on Oct 27 is Fall 2026 so far', () => {
@@ -136,8 +136,9 @@ check('nothing logged at all', () => {
   assert.equal(comparisonFor(FALL, null).label, 'No comparison yet: no outreach has been logged');
 });
 check('logging start is the first non-archived activity, from every state', () => {
-  // 14 of the 17 rows: a10 is archived, a8 (Oct 28) and a17 (Nov 5) haven't happened yet.
-  assert.deepEqual(loggingStatus(activitiesUpTo(data.activities, TODAY)), { start: '2025-09-10', total: 14 });
+  // 13 of the 17 rows: a10 is archived, a8 (Oct 28) and a17 (Nov 5) haven't happened yet,
+  // and one is at an archived school (docs/numbers.md R3).
+  assert.deepEqual(loggingStatus(activitiesUpTo(data.activities, TODAY)), { start: '2025-09-10', total: 13 });
 });
 check('activity dates: past and up to one year ahead are allowed', () => {
   const now = new Date('2026-11-11T09:00:00');
@@ -344,10 +345,10 @@ console.log('Priorities: four lists that never overlap');
     // s4 has no active contact but was contacted on Oct 1, so it's in Recently in touch.
     assert.deepEqual(L.noContact.map((x) => x.schoolId), ['s6']);
   });
-  check('the lists never overlap; a school whose last contact is older than 60 days is on none', () => {
-    const all = [...L.recent, ...L.neverReached, ...L.noContact].map((x) => x.schoolId);
-    assert.equal(new Set(all).size, all.length);
-    assert.deepEqual(schools.map((s) => s.id).filter((id) => !all.includes(id)), ['s3', 's8']);
+  check('every school is on exactly one list; a last contact older than 60 days is on the fourth', () => {
+    const all = [...L.recent, ...L.neverReached, ...L.noContact, ...L.older].map((x) => x.schoolId);
+    assert.deepEqual(all.sort(), schools.map((s) => s.id).sort());
+    assert.deepEqual(L.older.map((x) => x.schoolId), ['s3', 's8']);
   });
   check('county gaps: no contact person and never contacted, counted separately', () => {
     const g = countyGaps(schools, contacts, acts, T, (s) => s.county, (s) => s.county);
@@ -371,7 +372,7 @@ console.log('Priorities: four lists that never overlap');
   check('attendance with no event linked still counts as attending; future-dated does not', () => {
     const more = [...acts, a('u1', 's6', '2026-10-01', 'event_participation'), a('u2', 's5', '2026-12-01', 'event_participation')];
     assert.deepEqual([...unlinkedAttendance(more, T)], [['s6', 1]]);
-    assert.deepEqual([...schoolsWithAttendance(more, T)].sort(), ['s1', 's2', 's6', 's8']);
+    assert.deepEqual([...schoolsWithAttendance(more, T, events)].sort(), ['s1', 's2', 's6', 's8']);
   });
 }
 

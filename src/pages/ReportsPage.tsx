@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { FileText } from 'lucide-react';
 import { Header } from '../components/layout/Header';
@@ -10,10 +9,12 @@ import { useStateFilter } from '../hooks/useStateFilter';
 import { useUrlState, useUrlStateBatch } from '../hooks/useUrlState';
 import { MIN_MONTHS_FOR_TREND } from '../constants/reportSettings';
 import {
-  activitiesUpTo, activitySummary, comparisonFor, contactCoverage, dataHealth, eventImpact, eventSummary, formatDay, formatRange,
-  gaps, loggingStatus, monthly, reach, resolveRange, type RangePreset,
+  activitySummary, comparisonFor, contactCoverage, countedActivities, dataHealth, eventImpact, eventSummary, formatDay, formatRange,
+  gaps, monthly, noImpactText, reach, resolveRange, type RangePreset,
 } from '../utils/reports';
 import { fmt, listBuilders, type ListSpec } from '../utils/reportLists';
+import { setupStatus, type SetupStatus } from '../utils/setupStatus';
+import { useToday } from '../hooks/useToday';
 import { classNames } from '../utils/helpers';
 import { ListModal } from '../components/reports/ReportParts';
 import {
@@ -42,24 +43,20 @@ export function ReportsPage() {
   const setMany = useUrlStateBatch();
   const [list, setList] = useState<ListSpec | null>(null);
 
-  const today = format(new Date(), 'yyyy-MM-dd');
+  const today = useToday();
   const preset: RangePreset = PRESETS.some((p) => p.value === presetParam) ? (presetParam as RangePreset) : 'semester';
   const custom = DAY.test(from) && DAY.test(to) ? { start: from, end: to } : undefined;
 
-  const model: Omit<ReportModel, 'open'> = useMemo(() => {
+  const model: Omit<ReportModel, 'open'> & { setup: SetupStatus } = useMemo(() => {
     // Future-dated (upcoming) activities count nowhere until their day.
-    const data = { schools: state.schools, contacts: state.contacts, events: state.events, activities: activitiesUpTo(state.activities, today) };
-    const fullDone = activitiesUpTo(full.activities, today);
+    const data = { schools: state.schools, contacts: state.contacts, events: state.events, activities: countedActivities(state.activities, state.schools, today) };
     const range = resolveRange(preset, today, DAY.test(from) && DAY.test(to) ? { start: from, end: to } : undefined);
     // Logging is the same for every state: it says when the team started logging at all.
-    const started = loggingStatus(fullDone);
-    const logging = {
-      ...started,
-      monthsWithData: started.start ? monthly(fullDone, full.schools, { start: started.start, end: today }).monthsWithData : 0,
-    };
-    const comparison = comparisonFor(range, started.start);
+    const setup = setupStatus(full, today);
+    const logging = { start: setup.since, total: setup.logged, monthsWithData: setup.monthsWithData };
+    const comparison = comparisonFor(range, setup.since);
     return {
-      data, region, range, today, comparison, logging,
+      data, region, range, today, comparison, logging, setup,
       reach: reach(data.schools, data.activities, range),
       reachBefore: comparison.range ? reach(data.schools, data.activities, comparison.range) : null,
       activity: activitySummary(data.activities, data.schools, range),
@@ -68,6 +65,7 @@ export function ReportsPage() {
       coverage: contactCoverage(data.schools, data.contacts),
       events: eventSummary(data.events, range, today),
       impact: eventImpact(data.events, data.activities, data.schools, range, today),
+      noImpact: noImpactText(full.activities, range.label),
       gaps: gaps(data.schools, data.activities, range.end),
       health: dataHealth(data.schools, data.contacts, range.end),
       lists: listBuilders(data, range.end),
@@ -75,15 +73,7 @@ export function ReportsPage() {
   }, [state, full, region, preset, today, from, to]);
 
   const m: ReportModel = { ...model, open: setList };
-  const { range, comparison, logging } = model;
-
-  // The newest record the scraper added (created, not updated: a person's edit also
-  // updates a record), as the date of the last data refresh.
-  const lastRefresh = [
-    ...full.contacts.filter((c) => c.dataSource !== 'manual').map((c) => c.createdAt),
-    ...full.events.filter((e) => e.source && e.source !== 'manual').map((e) => e.createdAt),
-  ].reduce<string | null>((max, d) => (d && (!max || d > max) ? d : max), null);
-  const lastRefreshDay = lastRefresh ? format(new Date(lastRefresh), 'yyyy-MM-dd') : null;
+  const { range, comparison, logging, setup } = model;
 
   const steps = [
     {
@@ -94,17 +84,17 @@ export function ReportsPage() {
     },
     {
       title: 'Import past attendance lists',
-      status: full.activities.some((a) => a.importBatchId)
-        ? `${fmt(full.activities.filter((a) => a.importBatchId).length)} imported rows so far.`
+      status: setup.importedActivities
+        ? `${fmt(setup.importedActivities)} ${setup.importedActivities === 1 ? 'activity' : 'activities'} from ${fmt(setup.importedLists)} imported ${setup.importedLists === 1 ? 'list' : 'lists'} so far.`
         : 'None imported yet. Lists from past events, like Book10, go in once their event and date are known.',
       link: { to: '/import', label: 'Import data' },
-      done: full.activities.some((a) => a.importBatchId),
+      done: setup.importedActivities > 0,
     },
     {
       title: 'Freshness tracking',
-      status: lastRefreshDay
-        ? `The scraper has run by hand: the newest school-website data is from ${formatDay(lastRefreshDay)}.`
-        : 'No school-website data has been loaded yet.',
+      status: setup.newestAdded
+        ? `The newest contact or event not typed in by hand was added ${formatDay(setup.newestAdded)}.`
+        : 'Every contact and event so far was typed in by hand.',
       note: "Tracking when each contact was last seen on its school's site starts with the next run of the updated scraper.",
       done: full.contacts.some((c) => c.lastScrapedAt) || full.schools.some((s) => s.lastScrapedAt || s.sourceStatus),
     },

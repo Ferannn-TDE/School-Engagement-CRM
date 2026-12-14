@@ -57,9 +57,8 @@ Known, decided not to build yet. Each needs an owner or a client decision.
    titles, emails and phones. Visitor names, SIUE student counts, other people's problem
    reports and the role tables stay editor or admin only. A viewer reading contacts row
    by row is intended, not a leak. See "Client decisions" below.
-3. **Run `verify:reports-sql` in CI.** It needs a Postgres; it only runs locally today
-   (`REPORTS_TEST_DATABASE_URL`). A Postgres service in `.github/workflows/ci.yml` would
-   cover it. CI also only runs on PRs into `main`.
+3. **Closed 2026-12-13: `verify:reports-sql` runs in CI**, on a throwaway Postgres service
+   in `.github/workflows/ci.yml`. CI still only runs on PRs into `main`.
 4. **Event Type "Not set" on existing events.** Event Type is saved since 028; every earlier
    event (254 on 2026-11-12) shows "Not set" until edited. The client could set the IACAC
    college fairs to "Outreach Fair" in one update, if they want.
@@ -108,11 +107,23 @@ Known, decided not to build yet. Each needs an owner or a client decision.
    have to be fixed by hand on the contact. Known: a `.ord` domain (for `.org`),
    `l12.mo.us` (for `k12.mo.us`), `coleriindian.org`, and `kennett@k12.mo.us` (no
    district in the domain). Search Contacts for each and correct it.
-  
+14. **Phase 4: link attendance to its event.** On 2026-12-13, 0 of 1,077 activities and 0 of
+   33 import batches had an `event_id`, although 397 activities are event attendance, so
+   Event impact has nothing to show. The import screen has a "Linked event (optional)"
+   field, but it starts on "No event" and nothing asks for it. To build:
+   - the import screen asks for the event when the type is Event attendance, suggesting
+     events on the same date;
+   - editors get a "Link to event" action that sets the event on a batch and all its
+     activities together, and is logged. This needs a migration;
+   - no automatic backfill: a person chooses each event.
+
 
 ## Client decisions (Dr. Gordon, 2026-12-13)
 
 - **Attendance** means imported lists plus manually logged attendance: both are counted.
+- **To confirm with Dr. Gordon:** a follow-up after an event is a call, email, visit *or
+  other* activity within 60 days. "Other" was already counted; the labels now say so
+  (docs/numbers.md, decision 4).
 - **Small counts:** a count of zero is shown as "fewer than 5", like every other count
   under 5.
 - **Problem reports:** viewers may submit them, only as themselves, and can't read other

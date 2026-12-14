@@ -5,7 +5,7 @@
 import { SIUE_TERMS, type Term } from '../constants/reportSettings';
 import type { ActivityRecord, School } from '../types';
 import type { SiueStudentData, SiueStudentOther, SiueStudentType } from '../types/siueStudents';
-import { dayOf, NO_COUNTY, type Day } from './reports';
+import { countyOf, dayOf, type Day } from './reports';
 
 /** Below this, a count is shown as "fewer than 5". */
 export const SMALL_COUNT = 5;
@@ -187,7 +187,7 @@ export function studentsByCounty(schools: School[], students: Map<string, School
   for (const s of schools) {
     const n = students.get(s.id)?.total ?? 0;
     if (!n) continue;
-    const county = s.county.trim() || NO_COUNTY;
+    const county = countyOf(s);
     const key = `${s.state}|${county}`;
     const e = byKey.get(key) ?? { county, state: s.state, students: 0, schoolIds: [] };
     e.students += n;

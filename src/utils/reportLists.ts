@@ -6,6 +6,7 @@
  */
 import type { ActivityRecord, Contact, Event, School } from '../types';
 import { eventSchoolIds } from './events';
+import { chicagoParts, eventDateText } from './eventTime';
 import { csvField } from './spreadsheetSafe';
 import { ContactMethodLabels } from '../types';
 import { EVENT_ATTENDANCE_TYPE } from '../constants/reportSettings';
@@ -46,6 +47,8 @@ export function activityTypeLabel(type: string, other?: string): string {
 }
 
 export const fmt = (n: number) => n.toLocaleString('en-US');
+/** A count that may not be recorded: a dash when blank, never 0 (docs/numbers.md R15). */
+export const countText = (n: number | null | undefined) => (n == null ? '—' : fmt(n));
 export const pct = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : 0);
 /** A share as text: "92%", or "under 1%" when it's more than nothing but rounds to 0. */
 export const pctText = (part: number, whole: number) => (part > 0 && pct(part, whole) === 0 ? 'under 1%' : `${pct(part, whole)}%`);
@@ -118,7 +121,7 @@ export function listBuilders(data: ReportInput, asOf: Day) {
         ],
         rows: ids.map((id) => events.get(id)).filter((e): e is Event => !!e).map((e) => ({
           cells: {
-            date: formatDay(dayOf(e.date)), event: e.name, location: e.location,
+            date: eventDateText(e), event: e.name, location: e.location,
             schools: eventSchoolIds(e).map(schoolName).join('; '),
           },
         })),
@@ -138,7 +141,7 @@ export function listBuilders(data: ReportInput, asOf: Day) {
             link: schoolLink(c.schoolId),
             cells: {
               name: `${c.firstName} ${c.lastName}`.trim(), title: c.title ?? '', school: schoolName(c.schoolId),
-              updated: c.lastUpdatedAt ? formatDay(dayOf(c.lastUpdatedAt)) : 'Not recorded',
+              updated: c.lastUpdatedAt ? formatDay(chicagoParts(c.lastUpdatedAt).date) : 'Not recorded',
             },
           })),
       };

@@ -1,6 +1,8 @@
-import { format, subMonths } from 'date-fns';
 import type { Contact, School } from '../types';
 import { UPDATED_RECENT_MONTHS } from '../constants/reportSettings';
+import { todayDay } from './activityDates';
+import { chicagoParts } from './eventTime';
+import { formatDay, monthsBack } from './reports';
 
 // Plain-language freshness labels (db/011, db/027). Verified has no time limit: it's an
 // on/off switch. What ages is the record itself: "Last updated <date> by <who>",
@@ -15,7 +17,7 @@ export interface FreshnessFlag {
   explain: string;
 }
 
-const day = (iso: string) => format(new Date(iso), 'MMM d, yyyy');
+const day = (iso: string) => formatDay(chicagoParts(iso).date);
 
 /** Who made a change, as people say it: an email, or "the scraper or database" for the owner connection. */
 export function whoLabel(by: string | undefined): string | undefined {
@@ -37,9 +39,10 @@ export function verificationText(isVerified: boolean | undefined, at: string | u
   return `${isVerified ? 'Verified' : 'Marked unverified'} ${day(at)}${who ? ` by ${who}` : ''}`;
 }
 
-/** Not updated in more than UPDATED_RECENT_MONTHS months: the record may be out of date. */
+/** Not updated in more than UPDATED_RECENT_MONTHS months: the record may be out of date.
+ *  The same line as Reports' Data health (docs/numbers.md R13). */
 function staleUpdate(at: string | undefined, by: string | undefined, now: Date): FreshnessFlag | null {
-  if (!at || new Date(at) >= subMonths(now, UPDATED_RECENT_MONTHS)) return null;
+  if (!at || chicagoParts(at).date >= monthsBack(todayDay(now), UPDATED_RECENT_MONTHS)) return null;
   return {
     label: `Not updated in over ${UPDATED_RECENT_MONTHS} months`,
     variant: 'warning',

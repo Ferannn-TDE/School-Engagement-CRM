@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { createSaveGuard } from '../utils/saveGuard';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Edit, MapPin, Users, Calendar, CalendarX, Archive, School, ArrowLeft, Plus, BookOpen, TrendingUp, ShieldCheck, ShieldOff, Phone, Globe } from 'lucide-react';
-import { format, startOfDay } from 'date-fns';
+import { format } from 'date-fns';
 import { Header } from '../components/layout/Header';
 import { Card } from '../components/common/Card';
 import { Button } from '../components/common/Button';
@@ -25,12 +25,13 @@ import { useAppContext } from '../context/useAppContext';
 import { ProgramCategoryLabels, ProgramCategory } from '../types';
 import { activityTypeLabel } from '../utils/reportLists';
 import { visitorsLabel } from '../utils/visitors';
-import { hasHappened, todayDay } from '../utils/activityDates';
-import { EVENT_ATTENDANCE_TYPE } from '../constants/reportSettings';
+import { hasHappened } from '../utils/activityDates';
+import { useToday } from '../hooks/useToday';
+import { eventDateText, newestEventFirst } from '../utils/eventTime';
 import type { Contact, Program } from '../types';
 import { formatSchoolType } from '../utils/helpers';
 import { computeEngagementScore } from '../utils/engagementScore';
-import { isTestingDate } from '../utils/events';
+import { isTestingDate, eventTiming, isAttendance } from '../utils/events';
 import { lastUpdatedText, schoolFreshness, verificationText } from '../utils/freshness';
 import { contactRoleLabel } from '../utils/contactRoles';
 import { countyLabel } from '../utils/counties';
@@ -69,21 +70,20 @@ export function SchoolDetailPage() {
   const school = decodedId ? getSchoolById(decodedId) : undefined;
   const contacts = useMemo(() => (decodedId ? getContactsBySchool(decodedId) : []), [decodedId, getContactsBySchool]);
   const activities = useMemo(() => (decodedId ? getActivitiesBySchool(decodedId) : []), [decodedId, getActivitiesBySchool]);
-  const today = todayDay();
+  const today = useToday();
   // Upcoming (future-dated) activities are listed but not counted.
   const doneActivities = useMemo(() => activities.filter((a) => hasHappened(a, today)), [activities, today]);
   // Imported attendance with no event linked still means the school attended an event.
-  const unlinkedAttended = doneActivities.filter((a) => a.activityType === EVENT_ATTENDANCE_TYPE && !a.eventId).length;
+  const unlinkedAttended = doneActivities.filter((a) => isAttendance(a) && !a.eventId).length;
   const openActivity = openActivityId ? activities.find((a) => a.id === openActivityId) ?? null : null;
   const schoolEvents = useMemo(() => (decodedId ? getEventsBySchool(decodedId) : []), [decodedId, getEventsBySchool]);
   // Testing dates are busy dates, not outreach: they never count as events here (db/007).
   const events = useMemo(() => schoolEvents.filter((e) => !isTestingDate(e)), [schoolEvents]);
   const busyDates = useMemo(() => {
-    const today = startOfDay(new Date());
     return schoolEvents
-      .filter((e) => isTestingDate(e) && new Date(e.date) >= today)
-      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-  }, [schoolEvents]);
+      .filter((e) => isTestingDate(e) && eventTiming(e, today) === 'upcoming')
+      .sort((a, b) => newestEventFirst(b, a));
+  }, [schoolEvents, today]);
   const programs = useMemo(() => (decodedId ? getProgramsBySchool(decodedId) : []), [decodedId, getProgramsBySchool]);
 
   const programsByCategory = useMemo(() => {
@@ -97,8 +97,8 @@ export function SchoolDetailPage() {
   }, [programs]);
 
   const engagementResult = useMemo(
-    () => computeEngagementScore(contacts, activities, events, programs),
-    [contacts, activities, events, programs]
+    () => computeEngagementScore(contacts, activities, events, programs, today),
+    [contacts, activities, events, programs, today]
   );
 
   if (loading) {
@@ -255,7 +255,7 @@ export function SchoolDetailPage() {
             <p className="text-2xl font-bold text-neutral-800">{events.length + unlinkedAttended}</p>
             {unlinkedAttended > 0 && (
               <p className="text-xs text-neutral-500">
-                Includes {unlinkedAttended} imported attendance {unlinkedAttended === 1 ? 'list' : 'lists'} with no event linked
+                Includes {unlinkedAttended} attendance {unlinkedAttended === 1 ? 'record' : 'records'} with no event linked
               </p>
             )}
             <p className="text-sm text-neutral-500">
@@ -286,7 +286,7 @@ export function SchoolDetailPage() {
               {busyDates.map((e) => (
                 <li key={e.id} className="flex items-center justify-between gap-4 py-2 text-sm">
                   <span className="text-neutral-700">{e.name}</span>
-                  <span className="text-neutral-500 whitespace-nowrap">{format(new Date(e.date), 'EEE, MMM d, yyyy')}</span>
+                  <span className="text-neutral-500 whitespace-nowrap">{eventDateText(e, 'EEE, MMM d, yyyy')}</span>
                 </li>
               ))}
             </ul>

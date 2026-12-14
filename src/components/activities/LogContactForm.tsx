@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { format } from 'date-fns';
 import { Input } from '../common/Input';
 import { Select } from '../common/Select';
 import { Textarea } from '../common/Textarea';
@@ -8,7 +7,7 @@ import { useAppContext } from '../../context/useAppContext';
 import { ContactMethodLabels, IN_PERSON_ACTIVITY_TYPES } from '../../types';
 import { parseVisitors } from '../../utils/visitors';
 import { specifyError } from '../../utils/labels';
-import { activityDateError, EARLIEST_DAY, futureDateNote, latestActivityDay } from '../../utils/activityDates';
+import { activityDateError, EARLIEST_DAY, futureDateNote, latestActivityDay, todayDay } from '../../utils/activityDates';
 import toast from 'react-hot-toast';
 import { focusFirstProblem, MAX, textProblem } from '../../utils/formRules';
 import { writeErrorMessage } from '../../utils/writeErrors';
@@ -23,7 +22,7 @@ interface LogContactFormProps {
 export function LogContactForm({ schoolId, onClose }: LogContactFormProps) {
   const { addActivity, getContactsBySchool } = useAppContext();
   const contacts = getContactsBySchool(schoolId);
-  const today = format(new Date(), 'yyyy-MM-dd');
+  const today = todayDay();
 
   const [method, setMethod] = useState('call');
   const [methodOther, setMethodOther] = useState('');

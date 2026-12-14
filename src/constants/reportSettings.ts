@@ -31,7 +31,7 @@ export const IN_APP_LOGGING_START = '2026-09-28';
 /** The school year runs Aug 1 – Jul 31. */
 export const SCHOOL_YEAR_START = { month: 8, day: 1 };
 
-/** A call, email or visit this many days after an event counts as its follow-up. */
+/** A call, email, visit or other this many days after an event counts as its follow-up. */
 export const FOLLOW_UP_DAYS = 60;
 
 /** A school with no activity for this many months has gone quiet. */
@@ -46,5 +46,5 @@ export const UPDATED_RECENT_MONTHS = 12;
 /** Month-by-month charts appear once this many months have activity. */
 export const MIN_MONTHS_FOR_TREND = 3;
 
-/** The activity type bulk-imported attendance lists are saved as (db/022). */
+/** The activity type of event attendance, imported (db/022) or logged by hand. */
 export const EVENT_ATTENDANCE_TYPE = 'event_participation';

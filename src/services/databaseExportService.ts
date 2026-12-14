@@ -1,4 +1,4 @@
-import { format } from 'date-fns';
+import { todayDay } from '../utils/activityDates';
 import { downloadFile } from '../utils/helpers';
 import { buildDatabaseExport } from '../utils/databaseExport';
 import { fetchMyRole } from './rolesService';
@@ -11,5 +11,5 @@ import { fetchMyRole } from './rolesService';
 export async function exportDatabase(data: Record<string, unknown>): Promise<void> {
   const role = await fetchMyRole();
   const json = buildDatabaseExport(data, role);
-  downloadFile(json, `siue-crm-backup-${format(new Date(), 'yyyy-MM-dd')}.json`, 'application/json');
+  downloadFile(json, `siue-crm-backup-${todayDay()}.json`, 'application/json');
 }

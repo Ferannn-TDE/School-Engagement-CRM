@@ -1,5 +1,6 @@
-import { addYears, format } from 'date-fns';
+import { format } from 'date-fns';
 import type { ActivityRecord } from '../types';
+import { chicagoParts } from './eventTime';
 
 // An activity or event can be dated from 2000-01-01 to 2 years ahead (audit A17): a
 // planned visit or event is fine; a year typed as "22" (0022) or "2062" is refused.
@@ -8,9 +9,10 @@ import type { ActivityRecord } from '../types';
 // the school's Activity History, but counted nowhere (Reports, Priorities, the
 // engagement score, the Schools columns, the Dashboard) and never the "last contact".
 
-/** Today as "yyyy-MM-dd", in the browser's time zone. */
+/** Today as "yyyy-MM-dd" in Chicago, whatever the browser's time zone (docs/numbers.md R1).
+ *  Pages use hooks/useToday, which keeps it current. */
 export function todayDay(now: Date = new Date()): string {
-  return format(now, 'yyyy-MM-dd');
+  return chicagoParts(now.toISOString()).date;
 }
 
 /** The earliest date an activity or event can have. */
@@ -21,7 +23,9 @@ export const YEARS_AHEAD = 2;
 
 /** The latest date an activity or event can have: two years from today. */
 export function latestActivityDay(now: Date = new Date()): string {
-  return format(addYears(now, YEARS_AHEAD), 'yyyy-MM-dd');
+  const [year, monthDay] = [Number(todayDay(now).slice(0, 4)) + YEARS_AHEAD, todayDay(now).slice(4)];
+  // Feb 29 has no match two years on: the day before.
+  return `${year}${monthDay === '-02-29' ? '-02-28' : monthDay}`;
 }
 
 /** The rule for an activity or event date ("yyyy-MM-dd"): '' when it's fine. */

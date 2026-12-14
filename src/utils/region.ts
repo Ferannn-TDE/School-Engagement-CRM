@@ -1,5 +1,6 @@
 import type { ActivityRecord, Contact, Event, Program, School } from '../types';
-import { eventSchoolIds } from './events';
+import { attendanceByEvent, eventSchoolIds } from './events';
+import { todayDay } from './activityDates';
 
 /** The states the CRM covers. '' means both (the "All" choice). */
 export type Region = '' | 'IL' | 'MO';
@@ -28,11 +29,12 @@ export function stateFromLocation(location: string | null | undefined): 'IL' | '
 }
 
 /**
- * Which states an event belongs to: those of its participating schools, or, for
- * events with no school (e.g. IACAC college fairs), the state named in its
- * location. Empty means Unknown, which only the "All" choice shows.
+ * Which states an event belongs to (docs/numbers.md R12): those of the schools listed on
+ * it, or, when none is listed (e.g. IACAC college fairs), the state named in its
+ * location; plus those of the schools that attended. It can be in both. Empty means
+ * Unknown, which only the "All" choice shows.
  */
-export function eventStates(event: Pick<Event, 'participatingSchools' | 'hostSchoolId' | 'location'>, schoolState: Map<string, string>): Set<string> {
+export function eventStates(event: Pick<Event, 'participatingSchools' | 'hostSchoolId' | 'location'>, schoolState: Map<string, string>, attended: Iterable<string> = []): Set<string> {
   const states = new Set<string>();
   for (const id of eventSchoolIds(event)) {
     const st = schoolState.get(id);
@@ -41,6 +43,10 @@ export function eventStates(event: Pick<Event, 'participatingSchools' | 'hostSch
   if (states.size === 0) {
     const fromLocation = stateFromLocation(event.location);
     if (fromLocation) states.add(fromLocation);
+  }
+  for (const id of attended) {
+    const st = schoolState.get(id);
+    if (st) states.add(st);
   }
   return states;
 }
@@ -57,17 +63,18 @@ export interface RegionData {
 /**
  * One state's slice of the data: its schools and everything attached to them.
  * Contacts, logged contacts and programs follow their school. Events follow their
- * participating schools, or the state named in their location when they have none;
+ * listed and attending schools, or the state named in their location (eventStates);
  * events with neither are Unknown and appear only under All.
  */
-export function scopeToRegion(data: RegionData, region: Region): RegionData {
+export function scopeToRegion(data: RegionData, region: Region, today: string = todayDay()): RegionData {
   if (!region) return data;
   const schoolState = new Map(data.schools.map((s) => [s.id, s.state]));
+  const attendance = attendanceByEvent(data.activities, today);
   const inRegion = (schoolId: string) => schoolState.get(schoolId) === region;
   return {
     schools: data.schools.filter((s) => s.state === region),
     contacts: data.contacts.filter((c) => inRegion(c.schoolId)),
-    events: data.events.filter((e) => eventStates(e, schoolState).has(region)),
+    events: data.events.filter((e) => eventStates(e, schoolState, attendance.get(e.id)).has(region)),
     activities: data.activities.filter((a) => inRegion(a.schoolId)),
     programs: data.programs.filter((p) => inRegion(p.schoolId)),
   };

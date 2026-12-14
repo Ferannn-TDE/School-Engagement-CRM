@@ -11,7 +11,8 @@ import { writeErrorMessage } from '../utils/writeErrors';
 import { AppContext, useAppContext } from './useAppContext';
 import type { School, Contact, Event, ActivityRecord, ActivityChanges, Program } from '../types';
 import { attendanceByEvent, schoolsAtEvent } from '../utils/events';
-import { todayDay } from '../utils/activityDates';
+import { listedActivities, listedEvents, withHiddenSchools } from '../utils/listed';
+import { useToday } from '../hooks/useToday';
 import { nowISO } from '../utils/helpers';
 import {
   fetchSchools,
@@ -221,6 +222,8 @@ const initialState: AppState = {
 
 export interface AppContextValue {
   state: AppState;
+  /** Everything loaded, rows at archived schools included. For the backup only: counts use `state`. */
+  stored: AppState;
   dispatch: React.Dispatch<Action>;
   loading: boolean;
   /** Tables whose startup load failed. Pages that need one of them show a retry message. */
@@ -302,7 +305,13 @@ async function loadStartupTables(): Promise<StartupLoad> {
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, initialState);
+  const [stored, dispatch] = useReducer(reducer, initialState);
+  // Every page sees only listed schools' activities, and events without their archived
+  // schools (docs/numbers.md R3, R9), so archiving a school takes effect everywhere at once.
+  const activities = useMemo(() => listedActivities(stored.activities, stored.schools), [stored.activities, stored.schools]);
+  const events = useMemo(() => listedEvents(stored.events, stored.schools), [stored.events, stored.schools]);
+  const state = useMemo(() => ({ ...stored, activities, events }), [stored, activities, events]);
+  const today = useToday();
   const [loading, setLoading] = useState(true);
   const [loadErrors, setLoadErrors] = useState<LoadErrors>({});
 
@@ -412,8 +421,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const updateEvent = (event: Event, changes?: Partial<Event>): Promise<boolean> =>
     attempt('updateEvent', 'Failed to update event', async () => {
-      await dbUpdateEvent(event.id, changes ?? event, event.hostSchoolId);
-      dispatch({ type: 'UPDATE_EVENT', payload: { ...event, updatedAt: nowISO() } });
+      const before = stored.events.find((e) => e.id === event.id);
+      const shown = state.events.find((e) => e.id === event.id);
+      await dbUpdateEvent(event.id, changes ?? event, shown?.participatingSchools ?? [], before?.hostSchoolId);
+      dispatch({ type: 'UPDATE_EVENT', payload: withHiddenSchools({ ...event, updatedAt: nowISO() }, before, stored.schools) });
     });
 
   const archiveEvent = (id: string): Promise<boolean> =>
@@ -523,8 +534,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (schoolId: string) => state.activities.filter((a) => a.schoolId === schoolId),
     [state.activities]
   );
-  // Listed on the event, or imported attendance for it (utils/events attendanceByEvent).
-  const attendance = useMemo(() => attendanceByEvent(state.activities, todayDay()), [state.activities]);
+  // Listed on the event, or attendance for it (utils/events attendanceByEvent).
+  const attendance = useMemo(() => attendanceByEvent(state.activities, today), [state.activities, today]);
   const getEventsBySchool = useCallback(
     (schoolId: string) => state.events.filter((e) => schoolsAtEvent(e, attendance).includes(schoolId)),
     [state.events, attendance]
@@ -538,6 +549,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     <AppContext.Provider
       value={{
         state,
+        stored,
         dispatch,
         loading,
         loadErrors,

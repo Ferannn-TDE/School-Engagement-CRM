@@ -23,8 +23,10 @@ import { HeaderWithInfo, InfoTip } from '../components/common/InfoTip';
 import { COLUMN_HELP } from '../constants/columnHelp';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../components/common/tableColumns';
 import { countyLabel, countyPath, mergeCountyRows, sameCounty } from '../utils/counties';
-import { attendanceByEvent, eventSourceLabel, outreachEvents, schoolsAtEvent, schoolsWithAttendance } from '../utils/events';
-import { todayDay } from '../utils/activityDates';
+import { attendanceByEvent, eventSourceLabel, outreachEvents, schoolsAtEvent, schoolsWithAttendance, isAttendance } from '../utils/events';
+import { eventDateText, newestEventFirst } from '../utils/eventTime';
+import { programCoverage as programCoverageOf } from '../utils/programCoverage';
+import { useToday } from '../hooks/useToday';
 
 /** School, Type, Contacts, Score, Engagement (the score's band, not the priority tier). */
 const SCHOOL_COLUMNS: ColumnSpec[] = ['primary', { kind: 'badge', width: '9.5rem' }, 'number', 'number', 'badge'];
@@ -47,6 +49,7 @@ export function CountyDetailPage() {
   const title = countyLabel(countyName, countyState);
 
   const { state, loading } = useAppContext();
+  const today = useToday();
   // Testing dates are busy dates, not outreach: never counted (db/007).
   const countedEvents = useMemo(() => outreachEvents(state.events), [state.events]);
   // The county's figures, from the data already loaded (countySummaryFromData), so they
@@ -55,14 +58,14 @@ export function CountyDetailPage() {
   const isThis = (r: { county_name: string | null; state_code: string | null }) =>
     !!r.county_name && sameCounty(r.county_name, countyName) && (!countyState || r.state_code === countyState);
   const summaryRow = useMemo(() => {
-    const rows = countySummaryFromData(state.schools, state.contacts, state.events, state.activities, state.programs, todayDay());
+    const rows = countySummaryFromData(state.schools, state.contacts, state.events, state.activities, state.programs, today);
     return mergeCountyRows(rows.filter(isThis))[0] ?? null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.schools, state.contacts, state.events, state.activities, state.programs, countyName, countyState]);
+  }, [state.schools, state.contacts, state.events, state.activities, state.programs, countyName, countyState, today]);
   const engagementPct = useMemo(
-    () => mergeCountyRows(engagementRateFromData(state.schools, state.events, schoolsWithAttendance(state.activities, todayDay())).filter(isThis))[0]?.engagement_pct ?? 0,
+    () => mergeCountyRows(engagementRateFromData(state.schools, state.events, schoolsWithAttendance(state.activities, today, state.events)).filter(isThis))[0]?.engagement_pct ?? 0,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state.schools, state.events, state.activities, countyName, countyState]
+    [state.schools, state.events, state.activities, countyName, countyState, today]
   );
   const [sortField, setSortField] = useState<SortField>('score');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
@@ -102,8 +105,8 @@ export function CountyDetailPage() {
     return map;
   }, [state.activities]);
 
-  // Who was at each event: listed on it, or imported attendance for it.
-  const attendance = useMemo(() => attendanceByEvent(state.activities, todayDay()), [state.activities]);
+  // Who was at each event: listed on it, or attendance for it.
+  const attendance = useMemo(() => attendanceByEvent(state.activities, today), [state.activities, today]);
 
   const eventsBySchool = useMemo(() => {
     const map = new Map<string, typeof countedEvents>();
@@ -134,7 +137,7 @@ export function CountyDetailPage() {
       const activities = activitiesBySchool.get(school.id) ?? [];
       const events = eventsBySchool.get(school.id) ?? [];
       const programs = programsBySchool.get(school.id) ?? [];
-      const result = computeEngagementScore(contacts, activities, events, programs);
+      const result = computeEngagementScore(contacts, activities, events, programs, today);
       return {
         school,
         contacts: contacts.filter((c) => c.isActive).length,
@@ -142,7 +145,7 @@ export function CountyDetailPage() {
         tier: result.tier,
       };
     });
-  }, [countySchools, contactsBySchool, activitiesBySchool, eventsBySchool, programsBySchool]);
+  }, [countySchools, contactsBySchool, activitiesBySchool, eventsBySchool, programsBySchool, today]);
 
   const sortedSchools = useMemo(() => {
     return [...scoredSchools].sort((a, b) => {
@@ -159,7 +162,7 @@ export function CountyDetailPage() {
     () =>
       countedEvents
         .filter((e) => schoolsAtEvent(e, attendance).some((sid) => countySchoolIds.has(sid)))
-        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
+        .sort(newestEventFirst),
     [countedEvents, countySchoolIds, attendance]
   );
 
@@ -167,10 +170,9 @@ export function CountyDetailPage() {
   // item per import, so the list counts the same things as the Events card
   // (countySummaryFromData: events listed or attended, plus these).
   const countyImports = useMemo(() => {
-    const today = todayDay();
     const byKey = new Map<string, { key: string; batchId?: string; day: string; description: string; schoolIds: Set<string> }>();
     for (const a of state.activities) {
-      if (a.activityType !== 'event_participation' || a.eventId || !countySchoolIds.has(a.schoolId)) continue;
+      if (!isAttendance(a) || a.eventId || !countySchoolIds.has(a.schoolId)) continue;
       const day = a.date.slice(0, 10);
       if (day > today) continue;
       const key = a.importBatchId ?? a.id;
@@ -179,7 +181,7 @@ export function CountyDetailPage() {
       byKey.set(key, item);
     }
     return [...byKey.values()];
-  }, [state.activities, countySchoolIds]);
+  }, [state.activities, countySchoolIds, today]);
   // File names for those imports (one small read each).
   const [batchNames, setBatchNames] = useState<Record<string, string>>({});
   useEffect(() => {
@@ -193,22 +195,17 @@ export function CountyDetailPage() {
   const [viewingEvent, setViewingEvent] = useState<Event | null>(null);
   const eventItems = useMemo(
     () => [
-      ...countyEvents.map((e) => ({ kind: 'event' as const, day: e.date.slice(0, 10), event: e })),
+      ...countyEvents.map((e) => ({ kind: 'event' as const, day: e.date?.slice(0, 10) ?? '', event: e })),
       ...countyImports.map((i) => ({ kind: 'import' as const, day: i.day, imp: i })),
     ].sort((x, y) => (x.day < y.day ? 1 : x.day > y.day ? -1 : 0)),
     [countyEvents, countyImports]
   );
 
-  // Program coverage: count per category across all county schools
+  // Program coverage: the county's schools with an active program of each kind
   const programCoverage = useMemo(() => {
-    const counts: Partial<Record<ProgramCategory, number>> = {};
-    for (const p of state.programs) {
-      if (countySchoolIds.has(p.schoolId) && p.isActive) {
-        counts[p.category] = (counts[p.category] ?? 0) + 1;
-      }
-    }
+    const counts = programCoverageOf(state.programs, countySchoolIds);
     return Object.values(ProgramCategory)
-      .map((cat) => ({ category: cat, label: ProgramCategoryLabels[cat], count: counts[cat] ?? 0 }))
+      .map((cat) => ({ category: cat, label: ProgramCategoryLabels[cat], count: counts.get(cat) ?? 0 }))
       .filter((c) => c.count > 0)
       .sort((a, b) => b.count - a.count);
   }, [state.programs, countySchoolIds]);
@@ -427,7 +424,7 @@ export function CountyDetailPage() {
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-neutral-700 truncate">{event.name}</p>
                         <p className="text-xs text-neutral-500 mt-0.5">
-                          {format(new Date(event.date), 'MMM d, yyyy')} · {n} school{n !== 1 ? 's' : ''} from this county
+                          {eventDateText(event)} · {n} school{n !== 1 ? 's' : ''} from this county
                         </p>
                       </div>
                       <span className="shrink-0 text-xs text-neutral-500">{eventSourceLabel(event)}</span>
@@ -447,7 +444,7 @@ export function CountyDetailPage() {
                         {name && name !== label ? ` · ${name}` : ''}
                       </p>
                     </div>
-                    <span className="shrink-0 text-xs text-neutral-500">Imported attendance, no event linked</span>
+                    <span className="shrink-0 text-xs text-neutral-500">Attendance, no event linked</span>
                   </>
                 );
                 const cls = 'w-full flex items-center justify-between gap-4 py-3 text-left rounded-lg px-2 -mx-2';
@@ -485,7 +482,7 @@ export function CountyDetailPage() {
             <div>
               <h2 className="text-base font-semibold text-neutral-800">Program Coverage</h2>
               <p className="text-xs text-neutral-500">
-                Active programs recorded across schools in {title}
+                Schools in {title} with an active program of each kind
               </p>
             </div>
           </div>

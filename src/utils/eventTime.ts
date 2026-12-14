@@ -1,3 +1,5 @@
+import { format } from 'date-fns';
+
 // Event dates and times are America/Chicago wall time (audit A09). The form's
 // "2026-12-14T14:00" means 2:00 PM in Chicago, whatever zone the browser is in; it is
 // kept as that local text ("2026-12-14T14:00:00") and stored as events.date + events.time.
@@ -34,4 +36,27 @@ export function eventDateFromForm(value: string): string {
 export function formDateTime(value: string): string {
   const { date, time } = chicagoParts(value);
   return `${date}T${time.slice(0, 5)}`;
+}
+
+/**
+ * The event's local date and time, from events.date and events.time. Every event is
+ * stored in local (Central) time: school-calendar events since db/017 and scraper-fixes
+ * a70d4af, IACAC and manually entered events always. A date on its own is that local day.
+ * Midnight exactly means an all-day event. No date stays null: never today (docs/numbers.md R8).
+ */
+export function storedEventTime(row: { date: string | null; time: string | null }): { date: string | null; hasTime: boolean } {
+  if (!row.date) return { date: null, hasTime: false };
+  if (!row.time) return { date: `${row.date}T00:00:00`, hasTime: false };
+  const local = `${row.date}T${row.time.slice(0, 8)}`;
+  return { date: local, hasTime: !local.endsWith('T00:00:00') };
+}
+
+/** An event's date as shown, "Nov 12, 2026", or "No date". */
+export function eventDateText(event: { date: string | null }, pattern = 'MMM d, yyyy'): string {
+  return event.date ? format(new Date(event.date), pattern) : 'No date';
+}
+
+/** For sorting by day, newest first: events with no date come last. */
+export function newestEventFirst(a: { date: string | null }, b: { date: string | null }): number {
+  return (b.date ?? '').localeCompare(a.date ?? '');
 }

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { format } from 'date-fns';
+import { todayDay } from '../../utils/activityDates';
+import { eventDateText } from '../../utils/eventTime';
 import { Check, ChevronDown, Plus, Search } from 'lucide-react';
 import { useAppContext } from '../../context/useAppContext';
 import { useRole } from '../../context/useRole';
-import { isTestingDate } from '../../utils/events';
+import { isTestingDate, dayDistance } from '../../utils/events';
 import { classNames } from '../../utils/helpers';
 import { Modal } from '../common/Modal';
 import { EventForm } from './EventForm';
@@ -50,7 +51,7 @@ export function EventPicker({ id, label, value, onChange, near, allowCreate, all
   const search = useRef<HTMLInputElement>(null);
 
   const chosen = value && value !== NEW_EVENT ? state.events.find((e) => e.id === value) : undefined;
-  const anchor = new Date(`${near || format(new Date(), 'yyyy-MM-dd')}T12:00:00`).getTime();
+  const anchor = new Date(`${near || todayDay()}T12:00:00`).getTime();
 
   const options = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -61,7 +62,7 @@ export function EventPicker({ id, label, value, onChange, near, allowCreate, all
         const text = `${e.name} ${e.location}`.toLowerCase();
         return words.every((w) => text.includes(w));
       })
-      .map((e) => ({ e, distance: Math.abs(new Date(`${e.date.slice(0, 10)}T12:00:00`).getTime() - anchor) }))
+      .map((e) => ({ e, distance: dayDistance(e, anchor) }))
       .sort((a, b) => a.distance - b.distance || a.e.name.localeCompare(b.e.name))
       .map((x) => x.e);
   }, [state.events, query, anchor, linkableOnly]);
@@ -81,7 +82,7 @@ export function EventPicker({ id, label, value, onChange, near, allowCreate, all
     setOpen(false);
     setQuery('');
   };
-  const when = (e: Event) => format(new Date(e.date), 'MMM d, yyyy');
+  const when = (e: Event) => eventDateText(e);
   const itemCls = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-neutral-50 focus-visible:outline-none focus-visible:bg-neutral-100';
 
   return (

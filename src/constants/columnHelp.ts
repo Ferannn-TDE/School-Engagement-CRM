@@ -10,7 +10,7 @@ export const COLUMN_HELP = {
     'Out of 100, from four parts:\n' +
     '• Contacts: 10 points per active contact person, up to 30.\n' +
     '• Recent activity: 10 points per visit, call, email or event in the last 6 months, up to 30.\n' +
-    '• Events: 10 points per event the school was listed on or attended, up to 20. An imported attendance list with no event chosen counts as one event.\n' +
+    '• Events: 10 points per event the school was listed on or attended, up to 20. Attendance with no event chosen counts as one event.\n' +
     '• Programs: 10 points per active STEM program, up to 20.\n' +
     'Activities dated in the future count once their day comes.',
   engagement:
@@ -37,7 +37,7 @@ export const COLUMN_HELP = {
   noContact: 'Schools in this county with no active contact person on file.',
   contacted: 'Schools in this county with any visit, call, email or event logged up to the end of the chosen dates, out of all its schools.',
   followedUp:
-    `Schools that got a call, email or visit within ${FOLLOW_UP_DAYS} days after the event, out of the schools that attended. “Window open” means the ${FOLLOW_UP_DAYS} days aren’t over yet.`,
+    `Schools that got a call, email, visit or other within ${FOLLOW_UP_DAYS} days after the event, out of the schools that attended. “Window open” means the ${FOLLOW_UP_DAYS} days aren’t over yet.`,
   schoolAsTyped: 'The school’s name exactly as it was in the uploaded file.',
   matchedSchool: 'The school in the directory this row was saved to.',
   visitors: 'How many people this row counts. A row left blank in the file is shown as 1.',

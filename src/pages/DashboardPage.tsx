@@ -1,18 +1,18 @@
 import { useMemo } from 'react';
-import { happenedActivities } from '../utils/activityDates';
+import { useToday } from '../hooks/useToday';
+import { dashboardFigures } from '../utils/dashboard';
+import { eventDateText } from '../utils/eventTime';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   School, Users, Calendar, TrendingUp, Upload, ArrowRight,
   List, Activity,
 } from 'lucide-react';
-import { format, isAfter, subMonths } from 'date-fns';
 import { Header } from '../components/layout/Header';
 import { MetricCard, Card } from '../components/common/Card';
 import { Button } from '../components/common/Button';
 import { useAppContext } from '../context/useAppContext';
-import { eventSourceLabel, outreachEvents } from '../utils/events';
+import { eventSourceLabel } from '../utils/events';
 import { useRole } from '../context/useRole';
-import { contactCountsBySchool, hasNoContact } from '../utils/schoolCounts';
 
 const QUICK_ACTIONS = [
   { label: 'Import Contacts', description: 'Bulk import from CSV or Excel', icon: Upload, path: '/import', edits: true },
@@ -24,61 +24,13 @@ const QUICK_ACTIONS = [
 export function DashboardPage() {
   const { state } = useAppContext();
   const { canEdit } = useRole();
-  // Testing dates are busy dates, not outreach: never counted (db/007).
-  const countedEvents = useMemo(() => outreachEvents(state.events), [state.events]);
   const navigate = useNavigate();
 
-  const metrics = useMemo(() => {
-    const now = new Date();
-    const yearAgo = subMonths(now, 12);
-    return {
-      activeSchools: state.schools.filter((s) => s.isActive).length,
-      activeContacts: state.contacts.filter((c) => c.isActive).length,
-      upcomingEvents: countedEvents.filter((e) => isAfter(new Date(e.date), now)).length,
-      recentActivities: happenedActivities(state.activities).filter((a) => isAfter(new Date(a.date), yearAgo)).length,
-    };
-  }, [state, countedEvents]);
-
-  // Single O(n) pass over contacts + activities for all derived stats
-  const dashboardComputed = useMemo(() => {
-    const now = new Date();
-    const sixMonthsAgo = subMonths(now, 6);
-    const total = state.schools.length;
-
-    // One rule on every page: a school has a contact when an ACTIVE person is on file (utils/schoolCounts).
-    const contactCounts = contactCountsBySchool(state.contacts);
-    let activeTotal = 0;
-    for (const c of state.contacts) if (c.isActive) activeTotal++;
-
-    const activityMap = new Map<string, Date>();
-    for (const a of happenedActivities(state.activities)) {
-      const d = new Date(a.date);
-      const ex = activityMap.get(a.schoolId);
-      if (!ex || d > ex) activityMap.set(a.schoolId, d);
-    }
-
-    let withContacts = 0;
-    let withRecentActivity = 0;
-    for (const s of state.schools) {
-      if (!hasNoContact(contactCounts, s.id)) withContacts++;
-      const last = activityMap.get(s.id);
-      if (last && isAfter(last, sixMonthsAgo)) withRecentActivity++;
-    }
-
-    const avgContacts = total > 0 ? (activeTotal / total).toFixed(1) : '0.0';
-
-
-    return { total, withContacts, withRecentActivity, avgContacts, activeTotal };
-  }, [state.schools, state.contacts, state.activities]);
-
-  const upcomingEvents = useMemo(
-    () =>
-      countedEvents
-        .filter((e) => isAfter(new Date(e.date), new Date()))
-        .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-        .slice(0, 8),
-    [countedEvents]
-  );
+  const today = useToday();
+  const figures = useMemo(() => dashboardFigures(state, today), [state, today]);
+  const upcomingEvents = figures.nextEvents;
+  const share = (n: number) => (figures.totalSchools > 0 ? Math.round((n / figures.totalSchools) * 100) : 0);
+  const avgContacts = figures.totalSchools > 0 ? (figures.activeContacts / figures.totalSchools).toFixed(1) : '0.0';
 
   return (
     <div>
@@ -100,24 +52,24 @@ export function DashboardPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           <MetricCard
             title="Active Schools"
-            value={metrics.activeSchools}
-            subtitle={`${state.schools.length.toLocaleString()} total`}
+            value={figures.activeSchools}
+            subtitle={`${figures.totalSchools.toLocaleString()} total`}
             icon={<School size={20} />}
           />
           <MetricCard
             title="Active Contacts"
-            value={metrics.activeContacts}
-            subtitle={`${state.contacts.length.toLocaleString()} total`}
+            value={figures.activeContacts}
+            subtitle={`${figures.totalContacts.toLocaleString()} total`}
             icon={<Users size={20} />}
           />
           <MetricCard
             title="Upcoming Events"
-            value={metrics.upcomingEvents}
-            subtitle={`${countedEvents.length.toLocaleString()} total`}
+            value={figures.upcomingEvents}
+            subtitle={`${figures.totalEvents.toLocaleString()} total`}
             icon={<Calendar size={20} />}
           />
           {/* Activities — CTA when empty */}
-          {metrics.recentActivities === 0 ? (
+          {figures.activities12 === 0 ? (
             <Card>
               <div className="flex items-start justify-between">
                 <div>
@@ -138,8 +90,8 @@ export function DashboardPage() {
           ) : (
             <MetricCard
               title="Activities (12 mo)"
-              value={metrics.recentActivities}
-              subtitle={`${happenedActivities(state.activities).length.toLocaleString()} all time`}
+              value={figures.activities12}
+              subtitle={`${figures.activitiesAllTime.toLocaleString()} all time`}
               icon={<TrendingUp size={20} />}
             />
           )}
@@ -152,46 +104,46 @@ export function DashboardPage() {
             <div className="pb-4 sm:pb-0 sm:pr-8">
               <p className="text-xs text-neutral-500 uppercase tracking-wider mb-1">Schools with an Active Contact</p>
               <p className="text-2xl font-bold text-neutral-800">
-                {dashboardComputed.withContacts}
-                <span className="text-base font-normal text-neutral-400">/{dashboardComputed.total}</span>
+                {figures.withContacts}
+                <span className="text-base font-normal text-neutral-400">/{figures.totalSchools}</span>
               </p>
               <div className="mt-2 h-1.5 bg-neutral-100 rounded-full overflow-hidden">
                 <div
                   className="h-full bg-info rounded-full transition-all duration-700"
-                  style={{ width: `${dashboardComputed.total > 0 ? Math.round((dashboardComputed.withContacts / dashboardComputed.total) * 100) : 0}%` }}
+                  style={{ width: `${share(figures.withContacts)}%` }}
                 />
               </div>
               <p className="mt-1 text-xs text-neutral-500">
-                {dashboardComputed.total > 0 ? Math.round((dashboardComputed.withContacts / dashboardComputed.total) * 100) : 0}% reached
+                {share(figures.withContacts)}% reached
               </p>
             </div>
             <div className="py-4 sm:py-0 sm:px-8">
               <p className="text-xs text-neutral-500 uppercase tracking-wider mb-1">With Recent Activity</p>
               <p className="text-2xl font-bold text-neutral-800">
-                {dashboardComputed.withRecentActivity}
-                <span className="text-base font-normal text-neutral-400">/{dashboardComputed.total}</span>
+                {figures.withRecentActivity}
+                <span className="text-base font-normal text-neutral-400">/{figures.totalSchools}</span>
               </p>
               <div className="mt-2 h-1.5 bg-neutral-100 rounded-full overflow-hidden">
                 <div
                   className="h-full bg-success rounded-full transition-all duration-700"
-                  style={{ width: `${dashboardComputed.total > 0 ? Math.round((dashboardComputed.withRecentActivity / dashboardComputed.total) * 100) : 0}%` }}
+                  style={{ width: `${share(figures.withRecentActivity)}%` }}
                 />
               </div>
               <p className="mt-1 text-xs text-neutral-500">
-                {dashboardComputed.total > 0 ? Math.round((dashboardComputed.withRecentActivity / dashboardComputed.total) * 100) : 0}% active (6 mo)
+                {share(figures.withRecentActivity)}% active (6 mo)
               </p>
             </div>
             <div className="pt-4 sm:pt-0 sm:pl-8">
               <p className="text-xs text-neutral-500 uppercase tracking-wider mb-1">Avg Active Contacts / School</p>
-              <p className="text-2xl font-bold text-neutral-800">{dashboardComputed.avgContacts}</p>
+              <p className="text-2xl font-bold text-neutral-800">{avgContacts}</p>
               <div className="mt-2 h-1.5 bg-neutral-100 rounded-full overflow-hidden">
                 <div
                   className="h-full bg-siue-red rounded-full"
-                  style={{ width: `${Math.min(100, parseFloat(dashboardComputed.avgContacts) * 20)}%` }}
+                  style={{ width: `${Math.min(100, parseFloat(avgContacts) * 20)}%` }}
                 />
               </div>
               <p className="mt-1 text-xs text-neutral-500">
-                {dashboardComputed.activeTotal.toLocaleString()} active contacts across {dashboardComputed.total.toLocaleString()} schools
+                {figures.activeContacts.toLocaleString()} active contacts across {figures.totalSchools.toLocaleString()} schools
               </p>
             </div>
           </div>
@@ -247,7 +199,7 @@ export function DashboardPage() {
                       </p>
                     </div>
                     <span className="w-24 shrink-0 text-right text-xs font-medium text-neutral-600 whitespace-nowrap tabular-nums">
-                      {format(new Date(event.date), 'MMM d, yyyy')}
+                      {eventDateText(event)}
                     </span>
                   </div>
                 ))}

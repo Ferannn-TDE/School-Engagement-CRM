@@ -113,6 +113,9 @@ Known, decided not to build yet. Each needs an owner or a client decision.
 ## Client decisions (Dr. Gordon, 2026-12-13)
 
 - **Attendance** means imported lists plus manually logged attendance: both are counted.
+- **To confirm with Dr. Gordon:** a follow-up after an event is a call, email, visit *or
+  other* activity within 60 days. "Other" was already counted; the labels now say so
+  (docs/numbers.md, decision 4).
 - **Small counts:** a count of zero is shown as "fewer than 5", like every other count
   under 5.
 - **Problem reports:** viewers may submit them, only as themselves, and can't read other

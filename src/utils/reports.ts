@@ -462,7 +462,7 @@ export interface EventImpact {
   schoolIds: string[];
   /** Visitors: the visitor counts on that attendance. */
   visitors: number;
-  /** Of those schools, the ones with a call, email or visit within FOLLOW_UP_DAYS after. */
+  /** Of those schools, the ones with a call, email, visit or other within FOLLOW_UP_DAYS after. */
   followedIds: string[];
   /** The follow-up window hasn't closed yet: the rate isn't final. */
   windowOpen: boolean;
@@ -472,9 +472,9 @@ export interface EventImpact {
  * Events in the range that are past and have attendance (docs/numbers.md R10: the type
  * "Event attendance" linked to the event, imported or logged by hand), most schools
  * first. Events without it aren't ranked: their listed schools are mostly the calendar a
- * scraped event came from, not who attended. A follow-up is a call, email or visit
- * with the school in the FOLLOW_UP_DAYS days after the event, not itself
- * attendance and not linked to the same event.
+ * scraped event came from, not who attended. A follow-up is a call, email, visit or other
+ * activity with the school in the FOLLOW_UP_DAYS days after the event, not itself
+ * attendance and not linked to the same event. ("Other" is to confirm with Dr. Gordon.)
  */
 export function eventImpact(events: Event[], activities: ActivityRecord[], schools: School[], range: DayRange, today: Day): EventImpact[] {
   const listed = onListedSchools(activities, schools);

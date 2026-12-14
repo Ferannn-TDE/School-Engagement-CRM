@@ -469,7 +469,7 @@ export function ImpactSection({ m }: { m: ReportModel }) {
         ? <><b>{names.get(best.eventId)}</b> drew the most schools ({fmt(best.schoolIds.length)}{best.visitors ? `, ${plural(best.visitors, 'visitor')}` : ''}).{' '}
           {closedSchools ? <><b>{fmt(closedFollowed)} of {plural(closedSchools, 'school')}</b> got a follow-up within {FOLLOW_UP_DAYS} days.</> : `Follow-up rates are final ${FOLLOW_UP_DAYS} days after each event.`}</>
         : <>{range.label} has <b>{plural(e.pastIds.length, 'past outreach event')}</b>, but none has attendance yet, so there is nothing to rank.</>}
-      source={`events (testing dates left out) dated in the range and before today. Ranked only with attendance: an imported list with the event chosen, or an activity of type Event attendance logged by hand for it. Follow-up = a call, email or visit within ${FOLLOW_UP_DAYS} days after, not part of the same event.`}
+      source={`events (testing dates left out) dated in the range and before today. Ranked only with attendance: an imported list with the event chosen, or an activity of type Event attendance logged by hand for it. Follow-up = a call, email, visit or other within ${FOLLOW_UP_DAYS} days after, not part of the same event.`}
     >
       <Tiles>
         <Tile label="Past outreach events" note={range.label}
@@ -513,7 +513,7 @@ export function ImpactSection({ m }: { m: ReportModel }) {
                   <td className={cellClass(IMPACT_COLUMNS[3])}>{x.visitors ? fmt(x.visitors) : <Missing label="No visitor count" />}</td>
                   <td className={`${cellClass(IMPACT_COLUMNS[4])} tabular-nums`}>
                     <Figure value={`${fmt(x.followedIds.length)} of ${fmt(x.schoolIds.length)}`} onOpen={open}
-                      list={() => lists.schools(x.schoolIds.filter((id) => !x.followedIds.includes(id)), `${names.get(x.eventId)}: not followed up yet`, `No call, email or visit within ${FOLLOW_UP_DAYS} days`, `event-${slug(names.get(x.eventId) ?? x.eventId)}-not-followed`)} />
+                      list={() => lists.schools(x.schoolIds.filter((id) => !x.followedIds.includes(id)), `${names.get(x.eventId)}: not followed up yet`, `No call, email, visit or other within ${FOLLOW_UP_DAYS} days`, `event-${slug(names.get(x.eventId) ?? x.eventId)}-not-followed`)} />
                     {x.windowOpen && <span className="ml-2 text-xs text-neutral-500">window open</span>}
                   </td>
                 </tr>
@@ -523,7 +523,7 @@ export function ImpactSection({ m }: { m: ReportModel }) {
         </div>
       ) : (
         <Note title="Results appear once attendance is recorded.">
-          Import an attendance list with its event chosen (Import data → Import activities). The event then shows its schools and visitors here, and whether each school got a call, email or visit within {FOLLOW_UP_DAYS} days.
+          Import an attendance list with its event chosen (Import data → Import activities). The event then shows its schools and visitors here, and whether each school got a call, email, visit or other within {FOLLOW_UP_DAYS} days.
         </Note>
       )}
     </ReportSection>

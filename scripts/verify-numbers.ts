@@ -246,6 +246,14 @@ check('B06: first-time schools by month add up to the term figure', () => {
   assert.equal(reach(all.schools, all.activities, TERM).firstTimeIds.length, 4);
 });
 
+check('Follow-ups: a call, email, visit or other counts, and the label says so', () => {
+  assert.deepEqual(by((r) => snap[r]['impact.followed']), { All: 1, IL: 0, MO: 1 });
+  for (const f of ['components/reports/ReportSections.tsx', 'pages/MeetingSummaryPage.tsx', 'constants/columnHelp.ts']) {
+    assert.doesNotMatch(source(`src/${f}`), /call, email or visit/, f);
+    assert.match(source(`src/${f}`), /call, email, visit or other/, f);
+  }
+});
+
 check('B10: the setup box counts imported activities and lists that count, and says what they are', () => {
   const s = setupStatus(all, TODAY);
   assert.deepEqual([s.importedActivities, s.importedLists], [5, 3]);

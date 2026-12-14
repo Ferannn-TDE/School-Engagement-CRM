@@ -31,7 +31,7 @@ export const IN_APP_LOGGING_START = '2026-09-28';
 /** The school year runs Aug 1 – Jul 31. */
 export const SCHOOL_YEAR_START = { month: 8, day: 1 };
 
-/** A call, email or visit this many days after an event counts as its follow-up. */
+/** A call, email, visit or other this many days after an event counts as its follow-up. */
 export const FOLLOW_UP_DAYS = 60;
 
 /** A school with no activity for this many months has gone quiet. */

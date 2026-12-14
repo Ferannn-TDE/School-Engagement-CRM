@@ -1,8 +1,7 @@
 -- 037 — Remove the two-factor (authenticator, aal2) requirement: access is by role only
 --
--- NOT YET APPLIED. Apply in the Supabase SQL Editor, then deploy the app that drops the
--- authenticator screens (branch remove-2fa). Paste the BEFORE APPLYING outputs into
--- "Checked before applying" at the bottom first.
+-- Applied on production 2026-12-13 (see "Checked before applying" at the bottom). Deploy
+-- the app that drops the authenticator screens (branch remove-2fa) after it.
 --
 -- Why: the client's decision. Access is role-based only and nobody needs an authenticator
 -- at any level:
@@ -332,9 +331,13 @@ begin
   r := public.app_role();
   res := res || format('%s editor: app_role() = %s (want editor)', case when r = 'editor' then 'PASS' else 'FAIL' end, r);
 
+  -- Every insert below fills each NOT NULL column without a default, as production has them
+  -- (db "Senior Project Architecture and Schema Doc", section 2): schools facility_key, name,
+  -- state_code (a real state, for its foreign key); staff name; contacts school_id, staff_id;
+  -- programs school_id, name, category; activities activity_type, date.
   begin
-    insert into public.schools (facility_key, name, type_of_school, is_active, priority_tier, data_source, is_verified)
-    values (sid, 'TEST 037 school', 'High School', true, 'standard', 'manual', false);
+    insert into public.schools (facility_key, name, state_code, type_of_school, is_active, priority_tier, data_source, is_verified)
+    values (sid, 'TEST 037 school', (select min(state_code) from public.state), 'High School', true, 'standard', 'manual', false);
     res := res || 'PASS editor: insert into schools'::text;
   exception when others then res := res || format('FAIL editor: insert into schools: %s %s', sqlstate, sqlerrm);
   end;
@@ -575,3 +578,26 @@ notify pgrst, 'reload schema';
 -- ============================================================================
 -- Checked before applying (paste the BEFORE APPLYING outputs here, inside a comment)
 -- ============================================================================
+/*
+2026-12-13, production (Supabase SQL Editor), by the owner:
+
+BEFORE APPLYING: every check matched what it expects.
+  1-2. app_role(): the 025 body, security definer, search_path ''.
+  3.   "Require MFA (aal2)": the 2 restrictive policies, on user_roles and role_changes.
+  4.   aal found only in app_role() and those two policies.
+  5.   Both admins listed: 2 usable admins.
+  6.   bug_reports policies and trigger as expected.
+
+Migration: applied, no errors.
+Post-checks: both "gone" checks (policies and functions that check aal) returned no rows.
+
+TEST: 129 PASS, 6 FAIL, 3 SKIP. All 6 FAILs came from the TEST's own school insert, not
+from 037: production has schools.state_code NOT NULL and the local copy the TEST was written
+against didn't, so the school insert failed and staff, contacts, event_schools, programs and
+activities failed after it (no test school to point at). The SKIPs are tables that were empty
+before the TEST ran. The insert now sets state_code; the local copy now has production's NOT
+NULLs and keys for these tables, where the old TEST gives the same 6 FAILs and the fixed one
+138 PASS. Re-run of the fixed TEST on production: 135 PASS, 0 FAIL, 3 SKIP. The 3 SKIPs
+are the SIUE current views (siue_student_current_batches, siue_student_current,
+siue_student_current_other), empty because the only SIUE upload is archived.
+*/

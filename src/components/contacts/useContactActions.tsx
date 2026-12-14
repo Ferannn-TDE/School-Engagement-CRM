@@ -46,17 +46,16 @@ export function useContactActions() {
             title: `Deactivate ${name}?`,
             message: `${name} stays on file but is left out of email lists and active counts. You can activate them again at any time.`,
             confirmLabel: 'Deactivate',
-          }, () => {
-            updateContact({ ...c, isActive: false });
+          }, async () => {
+            if (!(await updateContact({ ...c, isActive: false }))) return false;
             toast.success('Contact deactivated');
           }),
         }
         : {
           icon: <UserCheck size={14} />,
           label: 'Activate',
-          onClick: () => {
-            updateContact({ ...c, isActive: true });
-            toast.success('Contact activated');
+          onClick: async () => {
+            if (await updateContact({ ...c, isActive: true })) toast.success('Contact activated');
           },
         },
       { icon: <Archive size={14} />, label: 'Archive', tone: 'danger', onClick: () => setArchiving(c) },
@@ -71,11 +70,10 @@ export function useContactActions() {
       <ConfirmDialog
         open={!!archiving}
         onClose={() => setArchiving(null)}
-        onConfirm={() => {
-          if (archiving) {
-            archiveContact(archiving.id);
-            toast.success('Contact archived');
-          }
+        onConfirm={async () => {
+          if (!archiving) return;
+          if (!(await archiveContact(archiving.id))) return false;
+          toast.success('Contact archived');
         }}
         title="Archive Contact"
         message={

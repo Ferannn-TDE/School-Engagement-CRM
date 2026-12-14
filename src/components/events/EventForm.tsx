@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { createSaveGuard } from '../../utils/saveGuard';
 import { useForm } from 'react-hook-form';
 import { Search, X } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -99,6 +100,9 @@ export function EventForm({ event, onClose, onCreated, initialDate }: EventFormP
     });
   }, [pickableSchools, schoolQuery]);
 
+  // One save at a time; the form closes only once the database confirmed it (audit A08).
+  const [guard] = useState(createSaveGuard);
+
   const onSubmit = async (raw: EventFormData) => {
     const data = trimStrings(raw);
     const attendeeCount =
@@ -120,15 +124,18 @@ export function EventForm({ event, onClose, onCreated, initialDate }: EventFormP
 
     if (isEditing && event) {
       const changes: Partial<Event> = { ...eventData };
-      updateEvent({ ...event, ...changes }, changes);
-      toast.success('Event updated successfully');
+      await guard(() => updateEvent({ ...event, ...changes }, changes), () => {
+        toast.success('Event updated successfully');
+        onClose();
+      });
     } else {
-      const created = await addEvent(eventData);
-      if (!created) return; // the error is shown; the form stays open with what was typed
-      toast.success('Event created successfully');
-      onCreated?.(created);
+      let created: Event | null = null;
+      await guard(async () => !!(created = await addEvent(eventData)), () => {
+        toast.success('Event created successfully');
+        if (created) onCreated?.(created);
+        onClose();
+      });
     }
-    onClose();
   };
 
   const typeOptions = Object.values(EventType).map((type) => ({

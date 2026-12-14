@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { createSaveGuard } from '../../utils/saveGuard';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -84,7 +85,10 @@ export function SchoolForm({ school, onClose }: SchoolFormProps) {
     return [...names].sort((a, b) => a.localeCompare(b)).map((c) => ({ value: c, label: c }));
   }, [appState.schools, selectedState, school?.county]);
 
-  const onSubmit = (raw: SchoolFormData) => {
+  // One save at a time; the form closes only once the database confirmed it (audit A08).
+  const [guard] = useState(createSaveGuard);
+
+  const onSubmit = async (raw: SchoolFormData) => {
     const data = trimStrings(raw);
     const enrollment = data.enrollment ? parseInt(data.enrollment, 10) : undefined;
     const gradeRange = data.gradeRange || undefined;
@@ -116,10 +120,12 @@ export function SchoolForm({ school, onClose }: SchoolFormProps) {
         onClose();
         return;
       }
-      updateSchool({ ...school, ...changes }, changes);
-      toast.success('School updated successfully');
+      await guard(() => updateSchool({ ...school, ...changes }, changes), () => {
+        toast.success('School updated successfully');
+        onClose();
+      });
     } else {
-      addSchool({
+      await guard(() => addSchool({
         ...data,
         districtId: district.id,
         notes: data.notes || undefined,
@@ -128,10 +134,11 @@ export function SchoolForm({ school, onClose }: SchoolFormProps) {
         enrollment,
         gradeRange,
         priorityTier,
+      }), () => {
+        toast.success('School added successfully');
+        onClose();
       });
-      toast.success('School added successfully');
     }
-    onClose();
   };
 
   return (

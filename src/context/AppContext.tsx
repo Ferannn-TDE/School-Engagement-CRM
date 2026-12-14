@@ -225,30 +225,35 @@ export interface AppContextValue {
   loading: boolean;
   /** Tables whose startup load failed. Pages that need one of them show a retry message. */
   loadErrors: LoadErrors;
-  addSchool: (school: Omit<School, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  /**
+   * The save actions below resolve to true once the database confirmed the write, and to
+   * false when it failed (the error is already shown). Callers await them before saying
+   * "saved" or closing a form (audit A08).
+   */
+  addSchool: (school: Omit<School, 'id' | 'createdAt' | 'updatedAt'>) => Promise<boolean>;
   addSchoolsBulk: (schools: Omit<School, 'id' | 'createdAt' | 'updatedAt'>[]) => Promise<School[]>;
   /** `changes` limits the database write to those fields; without it every field is written. */
-  updateSchool: (school: School, changes?: Partial<School>) => void;
+  updateSchool: (school: School, changes?: Partial<School>) => Promise<boolean>;
   /** Archives, never deletes (db/009): hidden everywhere, restorable in Settings → Archived. */
-  archiveSchool: (id: string) => void;
-  addContact: (contact: Omit<Contact, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  archiveSchool: (id: string) => Promise<boolean>;
+  addContact: (contact: Omit<Contact, 'id' | 'createdAt' | 'updatedAt'>) => Promise<boolean>;
   addContactsBulk: (contacts: Omit<Contact, 'id' | 'createdAt' | 'updatedAt'>[]) => void;
   /** `changes` limits the database write to those fields; without it every field is written. */
-  updateContact: (contact: Contact, changes?: Partial<Contact>) => void;
-  archiveContact: (id: string) => void;
+  updateContact: (contact: Contact, changes?: Partial<Contact>) => Promise<boolean>;
+  archiveContact: (id: string) => Promise<boolean>;
   /** Resolves to the saved event, or null when saving failed (the error is shown). */
   addEvent: (event: Omit<Event, 'id' | 'createdAt' | 'updatedAt'>) => Promise<Event | null>;
   /** `changes` limits the database write to those fields; without it every field is written. */
-  updateEvent: (event: Event, changes?: Partial<Event>) => void;
-  archiveEvent: (id: string) => void;
+  updateEvent: (event: Event, changes?: Partial<Event>) => Promise<boolean>;
+  archiveEvent: (id: string) => Promise<boolean>;
   /** Resolves once saved; rejects on failure so the caller can keep the form open. */
   addActivity: (activity: Omit<ActivityRecord, 'id'>) => Promise<void>;
   /** Rejects on failure, so the panel keeps the edit open with what was typed. */
   updateActivity: (id: string, changes: ActivityChanges) => Promise<ActivityRecord>;
-  archiveActivity: (id: string) => void;
-  addProgram: (program: Omit<Program, 'id' | 'createdAt' | 'updatedAt'>) => void;
-  updateProgram: (program: Program) => void;
-  archiveProgram: (id: string) => void;
+  archiveActivity: (id: string) => Promise<boolean>;
+  addProgram: (program: Omit<Program, 'id' | 'createdAt' | 'updatedAt'>) => Promise<boolean>;
+  updateProgram: (program: Program) => Promise<boolean>;
+  archiveProgram: (id: string) => Promise<boolean>;
   verifySchool: (id: string) => void;
   unverifySchool: (id: string) => void;
   /** Resolves once saved, with the database's own count in the message; rejects on failure. */
@@ -320,14 +325,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [applyLoad]);
 
   // Schools
-  const addSchool = (school: Omit<School, 'id' | 'createdAt' | 'updatedAt'>): void => {
-    createSchool(school)
-      .then((created) => dispatch({ type: 'ADD_SCHOOL', payload: created }))
-      .catch((err) => {
-        console.error('addSchool failed:', err);
-        toast.error(writeErrorMessage(err, 'Failed to save school'));
-      });
+  // Runs a write; true once it is saved, false (with the error shown) when it failed.
+  const attempt = async (what: string, failMessage: string, write: () => Promise<void>): Promise<boolean> => {
+    try {
+      await write();
+      return true;
+    } catch (err) {
+      console.error(`${what} failed:`, err);
+      toast.error(writeErrorMessage(err, failMessage));
+      return false;
+    }
   };
+
+  const addSchool = (school: Omit<School, 'id' | 'createdAt' | 'updatedAt'>): Promise<boolean> =>
+    attempt('addSchool', 'Failed to save school', async () => {
+      const created = await createSchool(school);
+      dispatch({ type: 'ADD_SCHOOL', payload: created });
+    });
 
   const addSchoolsBulk = async (
     schools: Omit<School, 'id' | 'createdAt' | 'updatedAt'>[]
@@ -337,43 +351,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return created;
   };
 
-  const updateSchool = (school: School, changes?: Partial<School>): void => {
-    dbUpdateSchool(school.id, changes ?? school)
+  const updateSchool = (school: School, changes?: Partial<School>): Promise<boolean> =>
+    attempt('updateSchool', 'Failed to update school', async () => {
+      await dbUpdateSchool(school.id, changes ?? school);
       // The database decides whether this was a real change and stamps who and when (db/027).
-      .then(() => fetchSchoolUpdateStamp(school.id).catch(() => ({})))
-      .then((stamp) =>
-        dispatch({
-          type: 'UPDATE_SCHOOL',
-          payload: { ...school, updatedAt: nowISO(), ...stamp },
-        })
-      )
-      .catch((err) => {
-        console.error('updateSchool failed:', err);
-        toast.error(writeErrorMessage(err, 'Failed to update school'));
-      });
-  };
+      const stamp = await fetchSchoolUpdateStamp(school.id).catch(() => ({}));
+      dispatch({ type: 'UPDATE_SCHOOL', payload: { ...school, updatedAt: nowISO(), ...stamp } });
+    });
 
-  const archiveSchool = (id: string): void => {
-    dbArchiveSchool(id)
-      .then(() => {
-        dispatch({ type: 'ARCHIVE_CONTACTS_BY_SCHOOL', payload: id });
-        dispatch({ type: 'ARCHIVE_SCHOOL', payload: id });
-      })
-      .catch((err) => {
-        console.error('archiveSchool failed:', err);
-        toast.error(writeErrorMessage(err, 'Failed to archive school'));
-      });
-  };
+  const archiveSchool = (id: string): Promise<boolean> =>
+    attempt('archiveSchool', 'Failed to archive school', async () => {
+      await dbArchiveSchool(id);
+      dispatch({ type: 'ARCHIVE_CONTACTS_BY_SCHOOL', payload: id });
+      dispatch({ type: 'ARCHIVE_SCHOOL', payload: id });
+    });
 
   // Contacts
-  const addContact = (contact: Omit<Contact, 'id' | 'createdAt' | 'updatedAt'>): void => {
-    createContact(contact)
-      .then((created) => dispatch({ type: 'ADD_CONTACT', payload: created }))
-      .catch((err) => {
-        console.error('addContact failed:', err);
-        toast.error(writeErrorMessage(err, 'Failed to save contact'));
-      });
-  };
+  const addContact = (contact: Omit<Contact, 'id' | 'createdAt' | 'updatedAt'>): Promise<boolean> =>
+    attempt('addContact', 'Failed to save contact', async () => {
+      const created = await createContact(contact);
+      dispatch({ type: 'ADD_CONTACT', payload: created });
+    });
 
   const addContactsBulk = (
     contacts: Omit<Contact, 'id' | 'createdAt' | 'updatedAt'>[]
@@ -386,29 +384,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
       });
   };
 
-  const updateContact = (contact: Contact, changes?: Partial<Contact>): void => {
-    dbUpdateContact(contact.id, changes ?? contact)
-      .then(() => fetchContactUpdateStamp(contact.id).catch(() => ({})))
-      .then((stamp) =>
-        dispatch({
-          type: 'UPDATE_CONTACT',
-          payload: { ...contact, updatedAt: nowISO(), ...stamp },
-        })
-      )
-      .catch((err) => {
-        console.error('updateContact failed:', err);
-        toast.error(writeErrorMessage(err, 'Failed to update contact'));
-      });
-  };
+  const updateContact = (contact: Contact, changes?: Partial<Contact>): Promise<boolean> =>
+    attempt('updateContact', 'Failed to update contact', async () => {
+      await dbUpdateContact(contact.id, changes ?? contact);
+      const stamp = await fetchContactUpdateStamp(contact.id).catch(() => ({}));
+      dispatch({ type: 'UPDATE_CONTACT', payload: { ...contact, updatedAt: nowISO(), ...stamp } });
+    });
 
-  const archiveContact = (id: string): void => {
-    dbArchiveContact(id)
-      .then(() => dispatch({ type: 'ARCHIVE_CONTACT', payload: id }))
-      .catch((err) => {
-        console.error('archiveContact failed:', err);
-        toast.error(writeErrorMessage(err, 'Failed to archive contact'));
-      });
-  };
+  const archiveContact = (id: string): Promise<boolean> =>
+    attempt('archiveContact', 'Failed to archive contact', async () => {
+      await dbArchiveContact(id);
+      dispatch({ type: 'ARCHIVE_CONTACT', payload: id });
+    });
 
   // Events
   const addEvent = (event: Omit<Event, 'id' | 'createdAt' | 'updatedAt'>): Promise<Event | null> =>
@@ -423,28 +410,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return null;
       });
 
-  const updateEvent = (event: Event, changes?: Partial<Event>): void => {
-    dbUpdateEvent(event.id, changes ?? event, event.hostSchoolId)
-      .then(() =>
-        dispatch({
-          type: 'UPDATE_EVENT',
-          payload: { ...event, updatedAt: nowISO() },
-        })
-      )
-      .catch((err) => {
-        console.error('updateEvent failed:', err);
-        toast.error(writeErrorMessage(err, 'Failed to update event'));
-      });
-  };
+  const updateEvent = (event: Event, changes?: Partial<Event>): Promise<boolean> =>
+    attempt('updateEvent', 'Failed to update event', async () => {
+      await dbUpdateEvent(event.id, changes ?? event, event.hostSchoolId);
+      dispatch({ type: 'UPDATE_EVENT', payload: { ...event, updatedAt: nowISO() } });
+    });
 
-  const archiveEvent = (id: string): void => {
-    dbArchiveEvent(id)
-      .then(() => dispatch({ type: 'ARCHIVE_EVENT', payload: id }))
-      .catch((err) => {
-        console.error('archiveEvent failed:', err);
-        toast.error(writeErrorMessage(err, 'Failed to archive event'));
-      });
-  };
+  const archiveEvent = (id: string): Promise<boolean> =>
+    attempt('archiveEvent', 'Failed to archive event', async () => {
+      await dbArchiveEvent(id);
+      dispatch({ type: 'ARCHIVE_EVENT', payload: id });
+    });
 
   // Activities (Supabase-backed)
   const addActivity = async (activity: Omit<ActivityRecord, 'id'>): Promise<void> => {
@@ -463,42 +439,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return saved;
   };
 
-  const archiveActivity = (id: string): void => {
-    dbArchiveActivity(id)
-      .then(() => dispatch({ type: 'ARCHIVE_ACTIVITY', payload: id }))
-      .catch((err) => {
-        console.error('archiveActivity failed:', err);
-        toast.error(writeErrorMessage(err, 'Failed to archive activity'));
-      });
-  };
+  const archiveActivity = (id: string): Promise<boolean> =>
+    attempt('archiveActivity', 'Failed to archive activity', async () => {
+      await dbArchiveActivity(id);
+      dispatch({ type: 'ARCHIVE_ACTIVITY', payload: id });
+    });
 
   // Programs
-  const addProgram = (program: Omit<Program, 'id' | 'createdAt' | 'updatedAt'>): void => {
-    createProgram(program)
-      .then((created) => dispatch({ type: 'ADD_PROGRAM', payload: created }))
-      .catch((err) => {
-        console.error('addProgram failed:', err);
-        toast.error(writeErrorMessage(err, 'Failed to save program'));
-      });
-  };
+  const addProgram = (program: Omit<Program, 'id' | 'createdAt' | 'updatedAt'>): Promise<boolean> =>
+    attempt('addProgram', 'Failed to save program', async () => {
+      const created = await createProgram(program);
+      dispatch({ type: 'ADD_PROGRAM', payload: created });
+    });
 
-  const updateProgram = (program: Program): void => {
-    dbUpdateProgram(program.id, program)
-      .then(() => dispatch({ type: 'UPDATE_PROGRAM', payload: { ...program, updatedAt: nowISO() } }))
-      .catch((err) => {
-        console.error('updateProgram failed:', err);
-        toast.error(writeErrorMessage(err, 'Failed to update program'));
-      });
-  };
+  const updateProgram = (program: Program): Promise<boolean> =>
+    attempt('updateProgram', 'Failed to update program', async () => {
+      await dbUpdateProgram(program.id, program);
+      dispatch({ type: 'UPDATE_PROGRAM', payload: { ...program, updatedAt: nowISO() } });
+    });
 
-  const archiveProgram = (id: string): void => {
-    dbArchiveProgram(id)
-      .then(() => dispatch({ type: 'ARCHIVE_PROGRAM', payload: id }))
-      .catch((err) => {
-        console.error('archiveProgram failed:', err);
-        toast.error(writeErrorMessage(err, 'Failed to archive program'));
-      });
-  };
+  const archiveProgram = (id: string): Promise<boolean> =>
+    attempt('archiveProgram', 'Failed to archive program', async () => {
+      await dbArchiveProgram(id);
+      dispatch({ type: 'ARCHIVE_PROGRAM', payload: id });
+    });
 
   // Verify / Unverify. The database stamps who and when (db/027); the reply carries them.
   const setSchoolsVerifiedState = (ids: string[], verified: boolean, done: string, failed: string): void => {

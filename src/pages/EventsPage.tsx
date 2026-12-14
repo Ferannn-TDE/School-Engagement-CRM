@@ -369,11 +369,10 @@ export function EventsPage() {
       <ConfirmDialog
         open={!!archivingEvent}
         onClose={() => setArchivingEvent(null)}
-        onConfirm={() => {
-          if (archivingEvent) {
-            archiveEvent(archivingEvent.id);
-            toast.success('Event archived');
-          }
+        onConfirm={async () => {
+          if (!archivingEvent) return;
+          if (!(await archiveEvent(archivingEvent.id))) return false;
+          toast.success('Event archived');
         }}
         title="Archive Event"
         message={archivingEvent ? `Archive "${archivingEvent.name}"? It will be hidden everywhere. You can restore it from Settings → Archived.` : ''}

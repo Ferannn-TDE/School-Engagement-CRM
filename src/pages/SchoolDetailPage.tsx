@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { createSaveGuard } from '../utils/saveGuard';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Edit, MapPin, Users, Calendar, CalendarX, Archive, School, ArrowLeft, Plus, BookOpen, TrendingUp, ShieldCheck, ShieldOff, Phone, Globe } from 'lucide-react';
 import { format, startOfDay } from 'date-fns';
@@ -52,6 +53,8 @@ export function SchoolDetailPage() {
   const { canEdit } = useRole();
   const { menuItems: contactMenuItems, dialogs: contactDialogs } = useContactActions();
   const [showEditModal, setShowEditModal] = useState(false);
+  // One program save at a time; the form closes only once it is saved (audit A08).
+  const [programGuard] = useState(createSaveGuard);
   const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
   const [showUnverifyConfirm, setShowUnverifyConfirm] = useState(false);
   const [showAddProgramModal, setShowAddProgramModal] = useState(false);
@@ -579,11 +582,10 @@ export function SchoolDetailPage() {
         size="md"
       >
         <ProgramForm
-          onSubmit={(data) => {
-            addProgram({ ...data, schoolId: school.id });
+          onSubmit={(data) => programGuard(() => addProgram({ ...data, schoolId: school.id }), () => {
             toast.success('STEM program added');
             setShowAddProgramModal(false);
-          }}
+          })}
           onCancel={() => setShowAddProgramModal(false)}
         />
       </Modal>
@@ -591,11 +593,10 @@ export function SchoolDetailPage() {
       <ConfirmDialog
         open={programToArchive !== null}
         onClose={() => setProgramToArchive(null)}
-        onConfirm={() => {
-          if (programToArchive) {
-            archiveProgram(programToArchive.id);
-            toast.success('STEM program archived');
-          }
+        onConfirm={async () => {
+          if (!programToArchive) return;
+          if (!(await archiveProgram(programToArchive.id))) return false;
+          toast.success('STEM program archived');
           setProgramToArchive(null);
         }}
         title="Archive STEM program"
@@ -607,11 +608,10 @@ export function SchoolDetailPage() {
       <ConfirmDialog
         open={activityToArchive !== null}
         onClose={() => setActivityToArchive(null)}
-        onConfirm={() => {
-          if (activityToArchive) {
-            archiveActivity(activityToArchive);
-            toast.success('Logged contact archived');
-          }
+        onConfirm={async () => {
+          if (!activityToArchive) return;
+          if (!(await archiveActivity(activityToArchive))) return false;
+          toast.success('Logged contact archived');
           setActivityToArchive(null);
         }}
         title="Archive Logged Contact"
@@ -635,8 +635,8 @@ export function SchoolDetailPage() {
       <ConfirmDialog
         open={showArchiveConfirm}
         onClose={() => setShowArchiveConfirm(false)}
-        onConfirm={() => {
-          archiveSchool(school.id);
+        onConfirm={async () => {
+          if (!(await archiveSchool(school.id))) return false;
           toast.success('School archived');
           navigate('/schools');
         }}

@@ -23,7 +23,8 @@ type ProgramPayload = Omit<Program, 'id' | 'schoolId' | 'createdAt' | 'updatedAt
 
 interface ProgramFormProps {
   program?: Program;
-  onSubmit: (data: ProgramPayload) => void;
+  /** Resolves to true once saved; the form shows nothing more (the caller closes it). */
+  onSubmit: (data: ProgramPayload) => Promise<boolean>;
   onCancel: () => void;
 }
 
@@ -47,9 +48,10 @@ export function ProgramForm({ program, onSubmit, onCancel }: ProgramFormProps) {
       : {},
   });
 
-  const handleFormSubmit = (raw: ProgramFormData) => {
+  const handleFormSubmit = async (raw: ProgramFormData) => {
     const data = trimStrings(raw);
-    onSubmit({
+    // Awaited, so the button stays disabled (isSubmitting) until the save is done.
+    await onSubmit({
       name: data.name,
       category: data.category as Program['category'],
       categoryOther: data.category === 'other' ? data.categoryOther?.trim() : undefined,

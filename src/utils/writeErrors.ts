@@ -49,6 +49,8 @@ const FIELD: Record<string, string> = {
 
 /** Known CHECK constraints, in words. */
 const CHECKS: Array<[RegExp, string]> = [
+  [/events_end_time_check/, 'the end time must be after the start time, on the same day'],
+  [/events_notes_check/, 'notes can be at most 2,000 characters'],
   [/event_type/, 'the event type isn’t one of the listed types'],
   [/attendee_count|visitors|attendance/, 'counts must be a whole number of at least 1'],
   [/file_hash/, 'the file’s fingerprint is not valid; upload the file again'],
@@ -113,6 +115,7 @@ export function writeErrorReason(err: unknown): string {
     case 'PGRST116':
       return 'the record wasn’t found. It may have been archived; refresh the page';
     case 'PGRST202':
+    case 'PGRST204':
     case 'PGRST205':
     case '42P01':
     case '42883':

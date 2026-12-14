@@ -25,6 +25,9 @@ interface EventRow {
   /** db/028: NULL = "Not set". */
   event_type?: string | null;
   event_type_other?: string | null;
+  /** db/044; absent until it's applied. */
+  end_time?: string | null;
+  notes?: string | null;
   created_at: string | null;
   updated_at: string | null;
 }
@@ -45,6 +48,8 @@ function rowToEvent(row: EventRow, listed: string[] = []): Event {
     typeOther: row.event_type_other ?? undefined,
     date,
     hasTime,
+    endTime: row.end_time?.slice(0, 5) ?? undefined,
+    notes: row.notes ?? undefined,
     source: row.external_id?.startsWith('schoolreach:')
       ? 'school_calendar'
       : row.external_id?.startsWith('iacac:')
@@ -137,6 +142,9 @@ export async function createEvent(
       is_scraped: false,
       event_type: event.type ?? null,
       event_type_other: event.type === 'other' ? event.typeOther ?? null : null,
+      // Named only when filled in, so other events still save before db/044 is applied.
+      ...(event.endTime ? { end_time: event.endTime } : {}),
+      ...(event.notes ? { notes: event.notes } : {}),
     })
     .select()
     .single();

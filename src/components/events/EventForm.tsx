@@ -1,42 +1,20 @@
 import { useMemo, useState } from 'react';
 import { createSaveGuard } from '../../utils/saveGuard';
 import { eventDateFromForm, formDateTime } from '../../utils/eventTime';
-import { activityDateError, EARLIEST_DAY, latestActivityDay } from '../../utils/activityDates';
+import { EARLIEST_DAY, latestActivityDay } from '../../utils/activityDates';
 import { useForm } from 'react-hook-form';
 import { Search, X } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { MAX, optionalText, requiredChoice, requiredText, trimStrings, wholeNumber } from '../../utils/formRules';
+import { changedEventText, eventSchema, type EventFormData } from '../../utils/eventFields';
+import { trimStrings } from '../../utils/formRules';
 import { Input } from '../common/Input';
 import { Select } from '../common/Select';
+import { Textarea } from '../common/Textarea';
 import { Button } from '../common/Button';
 import { useAppContext } from '../../context/useAppContext';
 import { EventType, EventTypeLabels } from '../../types';
 import type { Event } from '../../types';
 import toast from 'react-hot-toast';
-
-// Keep attendeeCount as a string in the form; convert to number on submit
-const eventSchema = z.object({
-  name: requiredText('Event name', MAX.name),
-  // Starts blank and must be chosen, so no event is saved as "Outreach Fair" by default.
-  type: requiredChoice('Choose an event type.'),
-  date: requiredChoice('Choose the start date and time.'),
-  // Optional: 25 events from school calendars have no location, and requiring one
-  // made them impossible to save.
-  location: optionalText('Location', MAX.location),
-  attendeeCountStr: wholeNumber('Attendee count', { max: 100000 }),
-  participatingSchools: z.array(z.string()).max(2000, 'An event can list at most 2,000 schools.'),
-  // Other: "Please specify" is required, and shown instead of "Other" (db/028).
-  typeOther: optionalText('"Please specify"', MAX.other),
-})
-  .refine((d) => d.type !== 'other' || !!d.typeOther?.trim(), { path: ['typeOther'], message: 'Say what kind of event it is.' })
-  // From 2000-01-01 to 2 years ahead, like activities (audit A17).
-  .superRefine((d, ctx) => {
-    const message = d.date ? activityDateError(d.date.slice(0, 10)) : '';
-    if (message) ctx.addIssue({ code: 'custom', path: ['date'], message });
-  });
-
-type EventFormData = z.infer<typeof eventSchema>;
 
 interface EventFormProps {
   event?: Event;
@@ -66,6 +44,8 @@ export function EventForm({ event, onClose, onCreated, initialDate }: EventFormP
           type: event.type ?? '',
           typeOther: event.typeOther ?? '',
           date: event.date ? formDateTime(event.date) : '',
+          endTime: event.endTime ?? '',
+          notes: event.notes ?? '',
           location: event.location,
           attendeeCountStr: event.attendeeCount != null ? String(event.attendeeCount) : '',
           participatingSchools: event.participatingSchools,
@@ -74,6 +54,8 @@ export function EventForm({ event, onClose, onCreated, initialDate }: EventFormP
           type: '',
           typeOther: '',
           date: initialDate ? `${initialDate}T09:00` : '',
+          endTime: '',
+          notes: '',
           participatingSchools: [],
           attendeeCountStr: '',
         },
@@ -117,6 +99,7 @@ export function EventForm({ event, onClose, onCreated, initialDate }: EventFormP
       location: data.location ?? '',
       attendeeCount,
       participatingSchools: data.participatingSchools,
+      ...changedEventText(data, event),
     };
 
     if (isEditing && event) {
@@ -182,15 +165,24 @@ export function EventForm({ event, onClose, onCreated, initialDate }: EventFormP
           {...register('typeOther')}
         />
       )}
-      <Input
-        label="Date & Time (Central)"
-        type="datetime-local"
-        min={`${EARLIEST_DAY}T00:00`}
-        max={`${latestActivityDay()}T23:59`}
-        required
-        error={errors.date?.message}
-        {...register('date')}
-      />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Input
+          label="Date & Time (Central)"
+          type="datetime-local"
+          min={`${EARLIEST_DAY}T00:00`}
+          max={`${latestActivityDay()}T23:59`}
+          required
+          error={errors.date?.message}
+          {...register('date')}
+        />
+        <Input
+          label="End time (Central)"
+          type="time"
+          helpText="Optional. The same day as the start."
+          error={errors.endTime?.message}
+          {...register('endTime')}
+        />
+      </div>
       <Input
         label="Attendee Count"
         type="text"
@@ -198,6 +190,13 @@ export function EventForm({ event, onClose, onCreated, initialDate }: EventFormP
         placeholder="Leave blank if not counted"
         error={errors.attendeeCountStr?.message}
         {...register('attendeeCountStr')}
+      />
+      <Textarea
+        label="Notes"
+        rows={4}
+        placeholder="Optional. Everyone signed in can read them."
+        error={errors.notes?.message}
+        {...register('notes')}
       />
 
       {/* The school whose calendar listed the event (events.schools_involved). Read-only:

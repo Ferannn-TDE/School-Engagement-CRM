@@ -56,6 +56,14 @@ export function eventDateText(event: { date: string | null }, pattern = 'MMM d, 
   return event.date ? format(new Date(event.date), pattern) : 'No date';
 }
 
+/** An event's time as shown: "2:00 PM Central", or "2:00 PM to 4:30 PM Central" with an end. */
+export function eventTimeText(event: { date: string | null; hasTime?: boolean; endTime?: string }): string {
+  if (!event.date || !event.hasTime) return 'All day, or no time given';
+  const start = eventDateText(event, 'h:mm a');
+  if (!event.endTime) return `${start} Central`;
+  return `${start} to ${eventDateText({ date: `${event.date.slice(0, 10)}T${event.endTime}:00` }, 'h:mm a')} Central`;
+}
+
 /** For sorting by day, newest first: events with no date come last. */
 export function newestEventFirst(a: { date: string | null }, b: { date: string | null }): number {
   return (b.date ?? '').localeCompare(a.date ?? '');

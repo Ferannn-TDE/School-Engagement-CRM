@@ -6,6 +6,7 @@
  * Run:  npm run verify:dates
  */
 import { strict as assert } from 'node:assert';
+import { eventSchema } from '../src/utils/eventFields.ts';
 import { readFileSync } from 'node:fs';
 import { activityDateError, EARLIEST_DAY, latestActivityDay } from '../src/utils/activityDates.ts';
 
@@ -46,7 +47,12 @@ check('a blank date still asks for one', () => {
 });
 
 check('the event form checks its date with the same rule', () => {
-  assert.match(readFileSync('src/components/events/EventForm.tsx', 'utf8'), /activityDateError\(/);
+  const problems = (day: string) => (eventSchema.safeParse({ name: 'A', type: 'workshop', date: `${day}T09:00`, participatingSchools: [] })
+    .error?.issues ?? []).map((i) => i.message);
+  for (const day of ['0022-11-19', '1999-12-31', '2000-01-01']) {
+    assert.deepEqual(problems(day), [activityDateError(day)].filter(Boolean), day);
+  }
+  assert.match(readFileSync('src/components/events/EventForm.tsx', 'utf8'), /zodResolver\(eventSchema\)/);
 });
 
 check('the date inputs offer only allowed days', () => {

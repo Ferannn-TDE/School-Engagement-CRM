@@ -105,6 +105,8 @@ jobs:
         run: npm run verify:saves
       - name: Event edits keep Chicago time and save whole
         run: npm run verify:event-edit
+      - name: An event's end time and notes
+        run: npm run verify:event-end-notes
       - name: Clearing a field saves null
         run: npm run verify:clear-fields
       - name: Every multi-row read is paged

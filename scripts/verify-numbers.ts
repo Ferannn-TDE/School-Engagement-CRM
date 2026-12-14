@@ -6,6 +6,7 @@
  * The same rows go through db/checks/reports_checks.sql in verify-reports-sql.ts.
  */
 import { strict as assert } from 'node:assert';
+import { eventSchema } from '../src/utils/eventFields';
 import { readFileSync } from 'node:fs';
 
 import { countySummaryFromData, engagementRateFromData } from '../src/services/analyticsService';
@@ -220,7 +221,8 @@ check('R15 display: a blank count is a dash, and a counted number is itself', ()
   const page = source('src/pages/EventsPage.tsx');
   assert.doesNotMatch(page, /count \?\? 0/, 'the Attendees column shows 0 for a blank');
   assert.match(page, /countText\(/);
-  assert.match(source('src/components/events/EventForm.tsx'), /wholeNumber\('Attendee count', \{ max: 100000 \}\)/, 'the form keeps its minimum of 1');
+  const form = (attendeeCountStr: string) => eventSchema.safeParse({ name: 'A', type: 'workshop', date: '2026-11-12T09:00', participatingSchools: [], attendeeCountStr }).success;
+  assert.deepEqual(['', '1', '100000', '0', '100001'].map(form), [true, true, true, false, false], 'the form keeps its minimum of 1');
 });
 
 check('R16: a student count under 5, zero included, reads "fewer than 5"', () => {

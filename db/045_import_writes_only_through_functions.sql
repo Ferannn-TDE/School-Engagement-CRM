@@ -18,6 +18,10 @@ begin;
 revoke update (visitor_name) on public.import_rows from authenticated;
 commit;
 
+-- AFTER APPLYING (read-only). BEFORE check 2 again. Expect no rows: only SELECT is left.
+--   select column_name, privilege_type from information_schema.column_privileges
+--   where table_schema = 'public' and table_name = 'import_rows' and grantee = 'authenticated' and privilege_type <> 'SELECT';
+
 
 -- ============================================================================
 -- TEST (after applying). One block; run it whole. It ends with an exception so EVERYTHING it
@@ -91,7 +95,7 @@ BEFORE 1: the Phase 4 app is live at school-engagement-crm.vercel.app. A TEST li
 BEFORE 2: visitor_name UPDATE          expected: one row: visitor_name, UPDATE
 Migration: no error. (No warning shown.)
 TEST: TEST 045 finished: 7 PASS, 0 FAIL. Everything above was rolled back.          expected: 7 PASS, 0 FAIL
-After: BEFORE 2 run again: no rows          expected: no rows (nothing but SELECT left)
+AFTER 1: no rows          expected: no rows (only SELECT left)
 
 Tested locally on Dec 14, 2026, on a Postgres with production's columns, NOT NULLs, foreign
 keys and trigger bodies: TEST 7 PASS, 0 FAIL.

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../services/supabase';
 import { Button } from '../components/common/Button';
+import { signUpOutcome } from '../utils/authMessages';
 
 export function SignUpPage() {
   const navigate = useNavigate();
@@ -30,12 +31,14 @@ export function SignUpPage() {
     const { data, error: authError } = await supabase.auth.signUp({ email, password });
 
     if (authError) {
-      setError(authError.message);
+      const outcome = signUpOutcome(authError);
       setLoading(false);
+      if (outcome.kind === 'sent') setConfirmationSent(true);
+      else setError(outcome.message);
       return;
     }
 
-    if (data.user && !data.session) {
+    if (!data.session) {
       setConfirmationSent(true);
       setLoading(false);
       return;

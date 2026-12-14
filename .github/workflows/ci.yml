@@ -64,3 +64,5 @@ jobs:
         run: npm run verify:exports
       - name: Export database is admins only
         run: npm run verify:admin-export
+      - name: Sign-in and sign-up don't reveal accounts
+        run: npm run verify:auth-messages

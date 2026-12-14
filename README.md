@@ -192,6 +192,7 @@ them needs a database or any secret.
 | `npm run verify:event-schools` | An event's schools are counted one way everywhere (host plus participants, once each) |
 | `npm run verify:exports` | Every CSV export, Excel template and copied email list shows text as typed: a cell starting with =, +, -, @, a tab or a carriage return gets a leading ' so it can't run as a formula |
 | `npm run verify:admin-export` | Export database (Settings) is shown to admins only, and the export checks the role with the database again |
+| `npm run verify:auth-messages` | Sign-in and sign-up never say whether an email has an account: one message for every sign-in failure, and the same "check your email" screen for a new or existing email |
 | `npm run verify:no-deletes` | No code under `src/` deletes from the database |
 | `npm run verify:no-names` | Visitors' names can't reach lists, exports or Reports |
 | `npm run verify:no-student-fields` | No student name, ID, birth date or email appears in the SIUE students code or migrations |
@@ -205,7 +206,7 @@ npm run lint && npm run build && npm run verify:import && npm run verify:activit
   && npm run verify:students && npm run verify:reports && npm run verify:errors && npm run verify:forms \
   && npm run verify:event-schools && npm run verify:no-deletes && npm run verify:no-names \
   && npm run verify:no-student-fields && npm run verify:no-mfa && npm run verify:exports \
-  && npm run verify:admin-export
+  && npm run verify:admin-export && npm run verify:auth-messages
 ```
 
 ## Open items and proposals

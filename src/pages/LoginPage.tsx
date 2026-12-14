@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../services/supabase';
 import { Button } from '../components/common/Button';
+import { signInErrorMessage } from '../utils/authMessages';
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -16,7 +17,7 @@ export function LoginPage() {
     setLoading(true);
     const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
     if (authError) {
-      setError(authError.message);
+      setError(signInErrorMessage(authError));
       setLoading(false);
     } else {
       navigate('/');

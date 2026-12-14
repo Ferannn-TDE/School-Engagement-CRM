@@ -190,6 +190,7 @@ them needs a database or any secret.
 | `npm run verify:errors` | Every failed save explains why in plain words |
 | `npm run verify:forms` | The shared form rules (required, email, phone, zip, numbers, dates) and table widths |
 | `npm run verify:event-schools` | An event's schools are counted one way everywhere (host plus participants, once each) |
+| `npm run verify:exports` | Every CSV export, Excel template and copied email list shows text as typed: a cell starting with =, +, -, @, a tab or a carriage return gets a leading ' so it can't run as a formula |
 | `npm run verify:no-deletes` | No code under `src/` deletes from the database |
 | `npm run verify:no-names` | Visitors' names can't reach lists, exports or Reports |
 | `npm run verify:no-student-fields` | No student name, ID, birth date or email appears in the SIUE students code or migrations |
@@ -202,7 +203,7 @@ Run all the CI checks locally before opening a pull request:
 npm run lint && npm run build && npm run verify:import && npm run verify:activity-import \
   && npm run verify:students && npm run verify:reports && npm run verify:errors && npm run verify:forms \
   && npm run verify:event-schools && npm run verify:no-deletes && npm run verify:no-names \
-  && npm run verify:no-student-fields && npm run verify:no-mfa
+  && npm run verify:no-student-fields && npm run verify:no-mfa && npm run verify:exports
 ```
 
 ## Open items and proposals

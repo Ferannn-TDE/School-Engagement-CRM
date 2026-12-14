@@ -60,3 +60,5 @@ jobs:
         run: npm run verify:no-student-fields
       - name: No two-factor checks or MFA calls
         run: npm run verify:no-mfa
+      - name: Exports keep text as text
+        run: npm run verify:exports

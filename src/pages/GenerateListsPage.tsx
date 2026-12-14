@@ -14,6 +14,7 @@ import { countyChoiceLabel, countyOptions, inCounty } from '../utils/counties';
 import { ContactRole, ContactRoleLabels } from '../types';
 import { contactRoleLabel } from '../utils/contactRoles';
 import { contactsToCsv, downloadFile } from '../utils/helpers';
+import { emailsForClipboard } from '../utils/spreadsheetSafe';
 import toast from 'react-hot-toast';
 import { type ColumnDef } from '@tanstack/react-table';
 import { DataTable } from '../components/common/DataTable';
@@ -136,7 +137,7 @@ export function GenerateListsPage() {
   }, [state, countyFilter, roleFilter, schoolTypeFilter, eventFilter, activeOnly, includeUnverified, limitIds]);
 
   const handleCopyEmails = () => {
-    const emails = filteredContacts.map((c) => c.email).join(', ');
+    const emails = emailsForClipboard(filteredContacts.map((c) => c.email));
     navigator.clipboard.writeText(emails).then(() => {
       toast.success(`Copied ${filteredContacts.length} emails to clipboard`);
     });

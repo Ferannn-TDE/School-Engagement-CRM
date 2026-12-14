@@ -204,7 +204,7 @@ export function loggingStatus(activities: ActivityRecord[]): LoggingStatus {
 // ── Reach ───────────────────────────────────────────────────────────────────────
 
 /**
- * Activities dated on or before today. A future-dated activity (up to a year ahead) is
+ * Activities dated on or before today. A future-dated activity (up to 2 years ahead) is
  * planned, not done: it counts in no figure until its day. The page applies this to
  * everything it passes in; the SQL check does the same (act: day <= today).
  */

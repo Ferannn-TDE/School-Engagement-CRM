@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { createSaveGuard } from '../../utils/saveGuard';
 import { eventDateFromForm, formDateTime } from '../../utils/eventTime';
+import { activityDateError, EARLIEST_DAY, latestActivityDay } from '../../utils/activityDates';
 import { useForm } from 'react-hook-form';
 import { Search, X } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -28,7 +29,12 @@ const eventSchema = z.object({
   // Other: "Please specify" is required, and shown instead of "Other" (db/028).
   typeOther: optionalText('"Please specify"', MAX.other),
 })
-  .refine((d) => d.type !== 'other' || !!d.typeOther?.trim(), { path: ['typeOther'], message: 'Say what kind of event it is.' });
+  .refine((d) => d.type !== 'other' || !!d.typeOther?.trim(), { path: ['typeOther'], message: 'Say what kind of event it is.' })
+  // From 2000-01-01 to 2 years ahead, like activities (audit A17).
+  .superRefine((d, ctx) => {
+    const message = d.date ? activityDateError(d.date.slice(0, 10)) : '';
+    if (message) ctx.addIssue({ code: 'custom', path: ['date'], message });
+  });
 
 type EventFormData = z.infer<typeof eventSchema>;
 
@@ -179,6 +185,8 @@ export function EventForm({ event, onClose, onCreated, initialDate }: EventFormP
       <Input
         label="Date & Time (Central)"
         type="datetime-local"
+        min={`${EARLIEST_DAY}T00:00`}
+        max={`${latestActivityDay()}T23:59`}
         required
         error={errors.date?.message}
         {...register('date')}

@@ -32,7 +32,7 @@ import { specifyError } from '../../utils/labels';
 import { MAX, textProblem } from '../../utils/formRules';
 import { AttachRowsButton, BatchRowsModal } from './ImportRows';
 import { useUrlState } from '../../hooks/useUrlState';
-import { activityDateError, futureDateNote, latestActivityDay } from '../../utils/activityDates';
+import { activityDateError, EARLIEST_DAY, futureDateNote, latestActivityDay } from '../../utils/activityDates';
 import { describeFileRejection, formatBytes, MAX_UPLOAD_BYTES } from '../../utils/helpers';
 import type { ArchivedDecision, ArchivedMatch } from '../../utils/archivedMatches';
 import { restoreItem } from '../../services/archiveService';
@@ -275,7 +275,7 @@ export function ActivityImport() {
   const [saved, setSaved] = useState<{ activities: number; rows: number; fileName: string } | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  // Past dates and up to a year ahead: a list of people coming to tomorrow's event can be
+  // From 2000 to 2 years ahead: a list of people coming to tomorrow's event can be
   // imported now, and counts once the day comes (utils/activityDates).
   const latestDay = latestActivityDay();
   const dateError = activityDateError(details.date);
@@ -572,6 +572,7 @@ export function ActivityImport() {
               label="Date"
               type="date"
               required
+              min={EARLIEST_DAY}
               max={latestDay}
               value={details.date}
               error={details.date ? dateError || undefined : undefined}

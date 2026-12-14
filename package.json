@@ -31,7 +31,8 @@
     "verify:saves": "esbuild scripts/verify-saves.ts --bundle --platform=node --format=cjs --outfile=node_modules/.cache/verify-saves.cjs --log-level=warning && node node_modules/.cache/verify-saves.cjs",
     "verify:event-edit": "esbuild scripts/verify-event-edit.ts --bundle --platform=node --format=cjs --outfile=node_modules/.cache/verify-event-edit.cjs --log-level=warning && node node_modules/.cache/verify-event-edit.cjs",
     "verify:clear-fields": "esbuild scripts/verify-clear-fields.ts --bundle --platform=node --format=cjs --outfile=node_modules/.cache/verify-clear-fields.cjs --log-level=warning && node node_modules/.cache/verify-clear-fields.cjs",
-    "verify:paged-reads": "node scripts/verify-paged-reads.mjs"
+    "verify:paged-reads": "node scripts/verify-paged-reads.mjs",
+    "verify:dates": "esbuild scripts/verify-dates.ts --bundle --platform=node --format=cjs --outfile=node_modules/.cache/verify-dates.cjs --log-level=warning && node node_modules/.cache/verify-dates.cjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

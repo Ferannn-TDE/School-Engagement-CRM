@@ -1,7 +1,9 @@
 import { addYears, format } from 'date-fns';
 import type { ActivityRecord } from '../types';
 
-// An activity can be dated up to a year ahead: a visit or an event that is planned,
+// An activity or event can be dated from 2000-01-01 to 2 years ahead (audit A17): a
+// planned visit or event is fine; a year typed as "22" (0022) or "2062" is refused.
+// A date in the future is a visit or an event that is planned,
 // such as a list of people coming tomorrow. Until its day it is "Upcoming": shown in
 // the school's Activity History, but counted nowhere (Reports, Priorities, the
 // engagement score, the Schools columns, the Dashboard) and never the "last contact".
@@ -11,15 +13,25 @@ export function todayDay(now: Date = new Date()): string {
   return format(now, 'yyyy-MM-dd');
 }
 
-/** The latest date an activity can have: one year from today. */
+/** The earliest date an activity or event can have. */
+export const EARLIEST_DAY = '2000-01-01';
+
+/** How far ahead an activity or event can be dated. */
+export const YEARS_AHEAD = 2;
+
+/** The latest date an activity or event can have: two years from today. */
 export function latestActivityDay(now: Date = new Date()): string {
-  return format(addYears(now, 1), 'yyyy-MM-dd');
+  return format(addYears(now, YEARS_AHEAD), 'yyyy-MM-dd');
 }
 
-/** The rule for an activity date typed in a form: '' when it's fine. */
+/** The rule for an activity or event date ("yyyy-MM-dd"): '' when it's fine. */
 export function activityDateError(day: string, now: Date = new Date()): string {
   if (!day) return 'Choose the date';
-  if (day > latestActivityDay(now)) return 'The date can’t be more than a year ahead';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day < EARLIEST_DAY) {
+    return `${day} is before ${EARLIEST_DAY}. Check the year.`;
+  }
+  const latest = latestActivityDay(now);
+  if (day > latest) return `${day} is more than ${YEARS_AHEAD} years ahead (the latest is ${latest}). Check the year.`;
   return '';
 }
 
@@ -38,3 +50,4 @@ export function futureDateNote(day: string): string {
   const shown = format(new Date(`${day}T12:00:00`), 'MMM d, yyyy');
   return `This date is in the future. It’s saved as upcoming and won’t count in Reports or Priorities until ${shown}. Update the number of visitors after the event if it changed.`;
 }
+

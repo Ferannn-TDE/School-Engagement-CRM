@@ -15,7 +15,7 @@ import type { ActivityRecord } from '../../types';
 import { activityTypeLabel } from '../../utils/reportLists';
 import { specifyError } from '../../utils/labels';
 import { parseVisitors, visitorsLabel } from '../../utils/visitors';
-import { activityDateError, futureDateNote, hasHappened, latestActivityDay, todayDay } from '../../utils/activityDates';
+import { activityDateError, EARLIEST_DAY, futureDateNote, hasHappened, latestActivityDay, todayDay } from '../../utils/activityDates';
 import { writeErrorMessage } from '../../utils/writeErrors';
 import { fetchImportBatch, fetchVisitorNames, type ImportBatch } from '../../services/importBatchesService';
 import { EventPicker } from '../events/EventPicker';
@@ -171,7 +171,7 @@ function Muted({ children }: { children: ReactNode }) {
   return <span className="text-neutral-400">{children}</span>;
 }
 
-/** The edit form: the same rules as Log contact (date up to a year ahead, visitors on in-person types). */
+/** The edit form: the same rules as Log contact (date from 2000 to 2 years ahead, visitors on in-person types). */
 function ActivityEditForm({ activity, onCancel, onSaved, save }: {
   activity: ActivityRecord;
   onCancel: () => void;
@@ -245,6 +245,7 @@ function ActivityEditForm({ activity, onCancel, onSaved, save }: {
           label="Date"
           type="date"
           required
+          min={EARLIEST_DAY}
           max={latestActivityDay()}
           value={date}
           error={dateError || undefined}

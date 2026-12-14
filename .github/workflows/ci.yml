@@ -84,3 +84,5 @@ jobs:
         run: npm run verify:clear-fields
       - name: Every multi-row read is paged
         run: npm run verify:paged-reads
+      - name: Dates from 2000 to 2 years ahead
+        run: npm run verify:dates

@@ -1,7 +1,8 @@
 # Keep this workflow DISABLED in GitHub (Actions -> Monthly School Scraper -> Disable)
 # until the Part 3 scraper changes are merged and one watched manual run has been
 # checked. Every run now snapshots the tables into the database's backup schema first
-# and saves a list of every value it changed (Scraper/run_audit.py).
+# and counts what it changed (Scraper/run_audit.py). Nothing is uploaded as an artifact:
+# the run's outputs hold contact details (audit C12).
 name: Monthly School Scraper
 
 on:
@@ -22,6 +23,8 @@ jobs:
     name: Scrape schools and upsert results
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    # The scraper environment: its secret and who may start a run can be set there (audit C12).
+    environment: scraper
 
     defaults:
       run:
@@ -36,10 +39,10 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Python 3.11
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
 
@@ -109,31 +112,3 @@ jobs:
         run: |
           set -Eeuo pipefail
           python run_audit.py changes --label "$RUN_LABEL" --out output
-
-      - name: Upload the change list
-        if: ${{ always() && steps.snapshot.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: scraper-changes-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            ${{ github.workspace }}/Scraper/output/changes.csv
-            ${{ github.workspace }}/Scraper/output/changes_summary.json
-          if-no-files-found: warn
-          retention-days: 90
-
-      - name: Upload completed reports
-        if: ${{ success() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: school-scraper-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            ${{ github.workspace }}/Scraper/output/results.json
-            ${{ github.workspace }}/Scraper/output/schools.json
-            ${{ github.workspace }}/Scraper/output/contacts.json
-            ${{ github.workspace }}/Scraper/output/events.json
-            ${{ github.workspace }}/Scraper/output/iacac_events.json
-            ${{ github.workspace }}/Scraper/output/contact_quality.json
-            ${{ github.workspace }}/Scraper/output/review.json
-          if-no-files-found: error
-          retention-days: 31
-          compression-level: 9

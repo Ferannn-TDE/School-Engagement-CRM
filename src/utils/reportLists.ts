@@ -6,6 +6,7 @@
  */
 import type { ActivityRecord, Contact, Event, School } from '../types';
 import { eventSchoolIds } from './events';
+import { csvField } from './spreadsheetSafe';
 import { ContactMethodLabels } from '../types';
 import { EVENT_ATTENDANCE_TYPE } from '../constants/reportSettings';
 import { dayOf, formatDay, type Day, type ReportInput } from './reports';
@@ -145,14 +146,9 @@ export function listBuilders(data: ReportInput, asOf: Day) {
   };
 }
 
-function csvCell(value: string | number): string {
-  const s = String(value);
-  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
-
 /** The list as CSV, with a byte-order mark so Excel reads accents correctly. */
 export function listToCsv(list: ListSpec): string {
-  const lines = [list.columns.map((c) => csvCell(c.label)).join(',')];
-  for (const row of list.rows) lines.push(list.columns.map((c) => csvCell(row.cells[c.key] ?? '')).join(','));
+  const lines = [list.columns.map((c) => csvField(c.label)).join(',')];
+  for (const row of list.rows) lines.push(list.columns.map((c) => csvField(row.cells[c.key] ?? '')).join(','));
   return '﻿' + lines.join('\r\n');
 }

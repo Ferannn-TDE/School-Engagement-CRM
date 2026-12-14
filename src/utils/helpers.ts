@@ -1,4 +1,5 @@
 import { v4Style } from './id';
+import { csvField } from './spreadsheetSafe';
 
 export function generateId(): string {
   return v4Style();
@@ -32,14 +33,9 @@ export function contactsToCsv(
   contacts: Array<Record<string, unknown>>,
   fields: string[]
 ): string {
-  const header = fields.join(',');
+  const header = fields.map(csvField).join(',');
   const rows = contacts.map((c) =>
-    fields.map((f) => {
-      const val = String(c[f] ?? '');
-      return val.includes(',') || val.includes('"')
-        ? `"${val.replace(/"/g, '""')}"`
-        : val;
-    }).join(',')
+    fields.map((f) => csvField(String(c[f] ?? ''))).join(',')
   );
   return [header, ...rows].join('\n');
 }

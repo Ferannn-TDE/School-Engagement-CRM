@@ -30,9 +30,13 @@ dist-ssr
 # Claude Code
 .claude/
 
-# Markdown files
-*.md
-!README.md
+# Local notes and the audit: never commit them
+/CURRENT_STATE.md
+/master.md
+/plan.md
+/db-schema.md
+/audit/
+.pytest_cache/
 
 .env
 .env.local

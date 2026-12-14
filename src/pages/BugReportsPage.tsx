@@ -47,7 +47,7 @@ function ReportDetails({ report: r }: { report: BugReport }) {
           <dt className="text-neutral-500">App version</dt>
           <dd>
             {r.appVersion && /^[0-9a-f]{7,40}$/.test(r.appVersion) ? (
-              <a href={`https://github.com/Ferannn-TDE/School-Engagement-CRM/commit/${r.appVersion}`} target="_blank" rel="noreferrer"
+              <a href={`https://github.com/Ferannn-TDE/School-Engagement-CRM/commit/${r.appVersion}`} target="_blank" rel="noopener noreferrer"
                 className="font-mono underline decoration-dotted underline-offset-2 hover:text-siue-red">{r.appVersion}</a>
             ) : r.appVersion ?? 'Not recorded'}
             <span className="text-neutral-500"> (the commit that was live when it was sent)</span>

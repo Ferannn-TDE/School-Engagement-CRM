@@ -1,4 +1,5 @@
 import { downloadFile } from './helpers';
+import { csvField } from './spreadsheetSafe';
 
 // "Export CSV" on the main tables: the current filtered, sorted view, every page.
 // Visitors' names (db/029) are never exported: scripts/verify-no-names.mjs fails the
@@ -9,15 +10,10 @@ export interface CsvColumn<T> {
   value: (row: T) => string | number | null | undefined;
 }
 
-function cell(value: string | number | null | undefined): string {
-  const s = value == null ? '' : String(value);
-  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
-
 /** CSV text with a header row and a byte-order mark, so Excel reads accents correctly. */
 export function toCsv<T>(columns: CsvColumn<T>[], rows: T[]): string {
-  const lines = [columns.map((c) => cell(c.label)).join(',')];
-  for (const r of rows) lines.push(columns.map((c) => cell(c.value(r))).join(','));
+  const lines = [columns.map((c) => csvField(c.label)).join(',')];
+  for (const r of rows) lines.push(columns.map((c) => csvField(c.value(r))).join(','));
   return '﻿' + lines.join('\r\n');
 }
 

@@ -23,6 +23,8 @@ import re
 import sys
 from pathlib import Path
 
+from helpers import run_main
+
 # Include reference rows introduced by the 50-state writer as well.
 TABLES = {
     "state": ("state_code",),
@@ -134,7 +136,7 @@ def write_changes(lines, summary, out):
     step_summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if step_summary:
         with open(step_summary, "a") as f:
-            f.write("### What this scraper run changed\n\n" + report + "\n\nFull list: the changes.csv artifact.\n")
+            f.write("### What this scraper run changed\n\n" + report + "\n\nCounts only. The values are in the run's backup tables; `python run_audit.py changes --label <label>` lists them.\n")
     return report
 
 
@@ -156,4 +158,4 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    main()
+    run_main(main)

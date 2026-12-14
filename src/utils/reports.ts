@@ -309,7 +309,8 @@ export interface MonthRow {
   month: string;
   activityIds: string[];
   byType: Record<string, number>;
-  /** Schools with activity that month, and those whose first-ever activity it was. */
+  /** Schools with activity that month, and those reached for the first time in it: their
+   *  first-ever activity is that month and inside the range, so the months add up to reach. */
   schoolIds: string[];
   newSchoolIds: string[];
   visitors: number;
@@ -338,7 +339,8 @@ export function monthly(activities: ActivityRecord[], schools: School[], range: 
     row.byType[a.activityType] = (row.byType[a.activityType] ?? 0) + 1;
     if (!row.schoolIds.includes(a.schoolId)) {
       row.schoolIds.push(a.schoolId);
-      if (monthOf(first.get(a.schoolId)!) === row.month) row.newSchoolIds.push(a.schoolId);
+      const firstDay = first.get(a.schoolId)!;
+      if (inRange(firstDay, range) && monthOf(firstDay) === row.month) row.newSchoolIds.push(a.schoolId);
     }
     if (a.attendeeCount) row.visitors += a.attendeeCount;
   }

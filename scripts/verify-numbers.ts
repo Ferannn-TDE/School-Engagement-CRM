@@ -19,7 +19,7 @@ import { buildContactList } from '../src/utils/generateList';
 import { meetingSummary } from '../src/utils/meetingSummary';
 import { priorityLists } from '../src/utils/priorities';
 import { scopeToRegion, type Region } from '../src/utils/region';
-import { addMonths, reportSnapshot } from '../src/utils/reports';
+import { addMonths, monthly, reach, reportSnapshot } from '../src/utils/reports';
 import { setupStatus } from '../src/utils/setupStatus';
 import { studentCountText } from '../src/utils/siueStudents';
 import { loadFixtureRows, toAppData } from './reportsFixture';
@@ -181,6 +181,12 @@ check('B05: the four Priorities groups hold every listed school once, in each re
     assert.deepEqual(ids.sort(), data[r].schools.map((s) => s.id).sort(), r || 'All');
   }
   assert.deepEqual(groups('').older.map((x) => x.schoolId), ['c8', 'c1', 'c6'], 'longest wait first, then by name');
+});
+
+check('B06: first-time schools by month add up to the term figure', () => {
+  const months = monthly(all.activities, all.schools, TERM).months;
+  assert.deepEqual(months.map((m) => m.newSchoolIds.length), [0, 0, 3, 1, 0]);
+  assert.equal(reach(all.schools, all.activities, TERM).firstTimeIds.length, 4);
 });
 
 check('R3 backup: Export database keeps the rows the counts leave out', () => {

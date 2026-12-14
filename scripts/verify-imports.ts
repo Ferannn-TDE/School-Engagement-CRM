@@ -4,6 +4,8 @@
  *    moves the import's activities between semesters on Reports.
  *  - Undo is offered for edits only, never for a correction made by the database owner.
  *  - A12: rows added from an old file are certain, or wait for a person.
+ *  - L1/L2: suggestions are the same day first, then within 3 days; a linked list's
+ *    attendance, visitors and follow-ups show in Event impact.
  *  - A03: a contact with two live school links is shown at the school their record names.
  *  - C06: a visitor's name is removed through the database's function, which logs it.
  * The database's own rules are tested in the migrations.
@@ -12,11 +14,12 @@
  */
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
-import type { ActivityRecord, School } from '../src/types';
+import type { ActivityRecord, Event, School } from '../src/types';
 import { canUndo, describeChange, importEdit, overwrittenCount, type ImportChange, type ImportDetails } from '../src/utils/importChanges.ts';
+import { suggestEvents } from '../src/utils/unlinkedLists.ts';
 import { reviewAttachRows } from '../src/utils/attachRows.ts';
 import { matchRows, type MatchSchool } from '../src/utils/activityImportMatch.ts';
-import { activitySummary, resolveRange } from '../src/utils/reports.ts';
+import { activitySummary, eventImpact, resolveRange } from '../src/utils/reports.ts';
 
 let passed = 0;
 let failed = 0;
@@ -27,6 +30,7 @@ const check = async (name: string, fn: () => void | Promise<void>) => {
 const details = (over: Partial<ImportDetails> = {}): ImportDetails => ({ activityDate: '2026-10-02', activityType: 'event_participation', activityTypeOther: '', description: 'Fair', eventId: '', ...over });
 const school = (id: string, over: Partial<School> = {}) => ({ id, name: `School ${id}`, city: 'Alton', state: 'IL', county: 'Madison', isActive: true, ...over }) as School;
 const activity = (id: string, over: Partial<ActivityRecord> = {}): ActivityRecord => ({ id, schoolId: 'A', activityType: 'event_participation', date: '2026-10-02T12:00:00', description: 'Fair', importBatchId: 'b1', attendeeCount: 3, ...over });
+const event = (id: string, name: string, date: string, over: Partial<Event> = {}) => ({ id, name, date: `${date}T12:00:00`, participatingSchools: [], location: '', ...over }) as unknown as Event;
 const change = (id: string, action: ImportChange['action'], over: Partial<ImportChange> = {}): ImportChange => ({ id, action, oldValues: {}, newValues: {}, at: '2026-12-14T15:00:00Z', by: 'ed@example.test', ...over });
 
 const main = async () => {
@@ -88,6 +92,27 @@ const main = async () => {
     assert.ok(!other.options.some((s) => s.id === 'E'), 'and a school outside the import isn’t offered');
   });
 
+  const events = [
+    event('e_1', 'Three after', '2026-10-05'), event('e_2', 'Same day', '2026-10-02'), event('e_3', 'One before', '2026-10-01'),
+    event('e_4', 'Four after', '2026-10-06'), event('e_5', 'SAT', '2026-10-02', { category: 'school_testing_date' }),
+  ];
+  await check('L2: suggestions are the same day first, then within 3 days, and never a testing date', () => {
+    assert.deepEqual(suggestEvents('2026-10-02', events).map((s) => [s.event.name, s.daysAway]), [['Same day', 0], ['One before', -1], ['Three after', 3]]);
+  });
+  await check('L2: linking a list makes its attendance, visitors and follow-ups appear in Event impact', () => {
+    const listed = [school('A'), school('B')];
+    const range = { start: '2026-08-01', end: '2026-12-31' };
+    const rows = [activity('1', { attendeeCount: 3 }), activity('2', { schoolId: 'B', attendeeCount: 4 }), activity('3', { importBatchId: undefined, activityType: 'call', date: '2026-10-10T12:00:00', attendeeCount: undefined })];
+    assert.deepEqual(eventImpact(events, rows, listed, range, '2026-12-14'), [], 'nothing before it is linked');
+    const edit = importEdit(details(), details({ eventId: 'e_2' }));
+    const linked = rows.map((a) => (a.importBatchId ? { ...a, eventId: `e_${edit.event_id}` } : a));
+    const [impact] = eventImpact(events, linked, listed, range, '2026-12-14');
+    assert.ok(impact, 'the event is listed');
+    const text = JSON.stringify(impact);
+    assert.match(text, /"visitors":7/, text);
+    assert.deepEqual(impact.followedIds, ['A']);
+  });
+
   // The real services, against a pretend database.
   const env = globalThis as unknown as { TEST_ENV: Record<string, string>; fetch: unknown };
   env.TEST_ENV = { VITE_SUPABASE_URL: 'http://127.0.0.1:1', VITE_SUPABASE_ANON_KEY: 'test' };
@@ -133,7 +158,7 @@ const main = async () => {
     assert.match(page, /This file is already imported/);
   });
   await check('names never reach the import list, its summary or the change log', () => {
-    for (const f of ['pages/ImportsPage.tsx', 'pages/ImportDetailPage.tsx', 'utils/importText.ts', 'utils/importChanges.ts']) {
+    for (const f of ['pages/ImportsPage.tsx', 'pages/ImportDetailPage.tsx', 'utils/importText.ts', 'utils/importChanges.ts', 'pages/UnlinkedListsPage.tsx']) {
       assert.doesNotMatch(readFileSync(`src/${f}`, 'utf8'), /visitorName|visitor_name/, f);
     }
   });

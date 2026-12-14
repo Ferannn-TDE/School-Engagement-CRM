@@ -26,6 +26,7 @@ const PAGE_TABLES: [pattern: string, tables: DataTable[]][] = [
   // Import Activities checks for duplicate activities and lists events to link.
   ['/import', ['schools', 'contacts', 'events', 'activities']],
   ['/imports', ['schools', 'events', 'activities']],
+  ['/imports/unlinked', ['schools', 'events']],
   ['/imports/:id', ['schools', 'events', 'activities']],
   ['/settings', ['schools', 'contacts', 'events', 'activities']],
   // Reads the database itself, so it works whatever failed at startup.

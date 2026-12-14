@@ -138,6 +138,21 @@ export async function fetchImportPage(pageIndex: number, pageSize: number): Prom
   };
 }
 
+/** Live event-attendance imports with no event, newest first, with their live activity counts. */
+export async function fetchUnlinkedLists(): Promise<ImportBatch[]> {
+  const rows = await readAllPages<ImportBatchRow>((from, to) => supabase
+    .from('import_batches').select('*')
+    .eq('archived', false).eq('activity_type', 'event_participation').is('event_id', null)
+    .order('activity_date', { ascending: false }).order('batch_id').range(from, to));
+  if (!rows.length) return [];
+  const ids = rows.map((r) => r.batch_id);
+  const acts = await readAllPages<{ import_batch_id: string }>((from, to) => supabase
+    .from('activities').select('import_batch_id').in('import_batch_id', ids).eq('archived', false).order('activity_id').range(from, to));
+  const counts = new Map<string, number>();
+  for (const a of acts) counts.set(a.import_batch_id, (counts.get(a.import_batch_id) ?? 0) + 1);
+  return rows.map((r) => rowToBatch(r, { total: counts.get(r.batch_id) ?? 0, archived: 0 }));
+}
+
 export interface ImportedActivity {
   id: string;
   schoolId: string;
@@ -345,6 +360,11 @@ export async function setImportRowRemoved(rowId: string, removed: boolean): Prom
 /** For imports saved before rows were kept: changes one of their activities. */
 export async function changeImportActivity(activityId: string, schoolId: string, visitors: number): Promise<void> {
   await call('change_import_activity', { p_activity_id: activityId, p_school_id: schoolId, p_visitors: visitors });
+}
+
+/** Remembers (or forgets) that a list isn't going to be linked to an event. */
+export async function skipImportLink(batchId: string, skip: boolean): Promise<void> {
+  await call('skip_import_link', { p_batch_id: batchId, p_skip: skip });
 }
 
 /** Archived schools, so an import row that names one is shown as archived, not "Not found". */

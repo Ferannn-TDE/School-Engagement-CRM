@@ -49,6 +49,7 @@ export function ImportsPage() {
           </p>
           {canEdit && (
             <div className="flex flex-wrap gap-2">
+              <Link to="/imports/unlinked" className={`${button} border-siue-red text-siue-red hover:bg-red-50`}>Lists not linked to an event</Link>
               <Link to="/import" className={`${button} border-siue-red bg-siue-red text-white hover:bg-siue-maroon`}>Import data</Link>
             </div>
           )}

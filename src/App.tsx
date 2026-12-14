@@ -16,6 +16,7 @@ import { EventsPage } from './pages/EventsPage';
 import { ImportPage } from './pages/ImportPage';
 import { ImportsPage } from './pages/ImportsPage';
 import { ImportDetailPage } from './pages/ImportDetailPage';
+import { UnlinkedListsPage } from './pages/UnlinkedListsPage';
 import { GenerateListsPage } from './pages/GenerateListsPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { MeetingSummaryPage } from './pages/MeetingSummaryPage';
@@ -74,6 +75,7 @@ function App() {
               <Route path="/schools/:id" element={<SchoolDetailPage />} />
               <Route path="/import" element={<ImportPage />} />
               <Route path="/imports" element={<ImportsPage />} />
+              <Route path="/imports/unlinked" element={<UnlinkedListsPage />} />
               <Route path="/imports/:id" element={<ImportDetailPage />} />
               {/* Kept so existing bookmarks and links to the old Analytics page still work. */}
               <Route path="/analytics" element={<Navigate to="/reports" replace />} />

@@ -1,6 +1,6 @@
 -- 045 — The last direct write to import rows goes (C06)
 --
--- NOT APPLIED. Apply only AFTER the Phase 4 app is live. Needs 040.
+-- Applied to production 2026-12-14. Apply only AFTER the Phase 4 app is live. Needs 040.
 --
 -- Why: 040 leaves one direct write open because the app before Phase 4 uses it: blanking a
 -- visitor's name. The Phase 4 app calls remove_visitor_name() instead.
@@ -17,6 +17,10 @@
 begin;
 revoke update (visitor_name) on public.import_rows from authenticated;
 commit;
+
+-- AFTER APPLYING (read-only). BEFORE check 2 again. Expect no rows: only SELECT is left.
+--   select column_name, privilege_type from information_schema.column_privileges
+--   where table_schema = 'public' and table_name = 'import_rows' and grantee = 'authenticated' and privilege_type <> 'SELECT';
 
 
 -- ============================================================================
@@ -83,7 +87,15 @@ grant update (visitor_name) on public.import_rows to authenticated;
 -- Checked before applying (paste the BEFORE APPLYING outputs here, inside a comment)
 -- ============================================================================
 /*
-Not applied yet.
+Applied to production on Dec 14, 2026 (SQL Editor, by Ferannn-TDE).
+BEFORE 1: the Phase 4 app is live at school-engagement-crm.vercel.app. A TEST list with one
+          visitor name was imported; Remove name blanked it and the change log showed
+          "Removed a visitor's name" without the name; the TEST list and its TEST school
+          were rolled back.          expected: Remove name works on the live app
+BEFORE 2: visitor_name UPDATE          expected: one row: visitor_name, UPDATE
+Migration: no error. (No warning shown.)
+TEST: TEST 045 finished: 7 PASS, 0 FAIL. Everything above was rolled back.          expected: 7 PASS, 0 FAIL
+AFTER 1: no rows          expected: no rows (only SELECT left)
 
 Tested locally on Dec 14, 2026, on a Postgres with production's columns, NOT NULLs, foreign
 keys and trigger bodies: TEST 7 PASS, 0 FAIL.

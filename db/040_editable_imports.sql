@@ -1,7 +1,7 @@
 -- 040 — Editable imports, event links, and rollback with the created event
 --       (E1, L1, L2, A06, A12, C06; the clear message for A13)
 --
--- NOT APPLIED. Needs 038. Apply before the Phase 4 app.
+-- Applied to production 2026-12-14. Needs 038. Apply before the Phase 4 app.
 --
 -- What it does:
 --   * One function per thing an editor does to an import, each in one transaction, each

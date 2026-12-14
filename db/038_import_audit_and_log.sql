@@ -1,6 +1,6 @@
 -- 038 — Stamps on every activity, import and import row, and an import change log (C04)
 --
--- NOT APPLIED. First of the Phase 4 files: 039 and 040 need it.
+-- Applied to production 2026-12-14. First of the Phase 4 files: 039 and 040 need it.
 --
 -- Why (audit C04): who created a record was a column default that a request could override;
 -- changing only an activity's "Please specify" text wasn't stamped; an archive stamp sent

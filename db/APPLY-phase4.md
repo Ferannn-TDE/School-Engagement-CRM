@@ -1,7 +1,7 @@
 # Applying Phase 4 to production (038 to 044)
 
-How 038 to 044 go onto production, what each check must return, and when to stop.
-045 is not part of this: it waits until the Phase 4 app is live.
+How 038 to 045 went onto production, what each check had to return, and when to stop.
+045 went on separately, once the Phase 4 app was live. All eight were applied on Dec 14, 2026.
 
 ## Order
 
@@ -227,6 +227,40 @@ unexpected, and wait for "continue".
 
 After 044: a summary report, then stop. The app is deployed next, and 045 waits for its
 own instruction.
+
+## 045: the last direct write to import rows
+
+Applied on its own instruction, after the Phase 4 app was live.
+
+| Check | Lines | Expected |
+|---|---|---|
+| BEFORE 1 | — | On the live app: import a TEST list with one visitor name, Remove name, the name is gone and the change log says "Removed a visitor's name"; roll the TEST list back |
+| BEFORE 2 | 14–15 | one row: `visitor_name` `UPDATE` |
+
+- **Migration:** lines 17–19 (3 lines). Starts `begin;` / `revoke update (visitor_name)`;
+  ends `revoke update (visitor_name) …` / `commit;`.
+- **TEST:** lines 31–74 (44 lines). Expect
+  `TEST 045 finished: 7 PASS, 0 FAIL. Everything above was rolled back.`
+- **After:** lines 22–23, BEFORE 2 again: no rows.
+
+## 046: rollback compares content only (fix-directory-rollback)
+
+Applied 2026-12-14. Follows the same rules as 038 to 045.
+
+| Check | Lines | Expected |
+|---|---|---|
+| BEFORE 1 | 29 | exactly three rows: `5aff3e75-…` `TEST-p4-directory.xlsx` `false`; `85e78e3d-…` `TEST-p4-contacts-edit.xlsx` `true`; `671fa543-…` `TEST-p5-school.xlsx` `true` |
+| BEFORE 2 | 32–33 | md5 and md5_no_cr both `3b9c59e5a105e3942eb483c3c9f73196`; `true`; `{search_path=""}` |
+| BEFORE 3 | 36 | `5aff3e75-…` 4; `671fa543-…` 1; `85e78e3d-…` 1 |
+
+- **Migration:** lines 38–67 (30 lines). Starts `begin;` / `do $only_test_uploads$`; ends
+  ` where import_id in (…);` / `commit;`. If any other upload exists it stops with
+  `046 stopped, nothing changed: …`: that is a stop.
+- **TEST:** lines 85–209 (125 lines). Expect
+  `TEST 046 finished: 16 PASS, 0 FAIL. Everything above was rolled back.`
+- **After:** lines 71–72: total `6`, stale `0`. Lines 74–75: `true`, `{search_path=""}`, md5 recorded
+  (locally `78dd80a2faab3120e7c7f70b52ab84d5`).
+- **Then, in the app:** roll back D1 (`5aff3e75-…`, TEST-p4-directory.xlsx) so it shows as rolled back.
 
 ## Rehearsed
 

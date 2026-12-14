@@ -1,4 +1,4 @@
-import { eventSchoolIds } from '../utils/events';
+import { eventSchoolIds, isAttendance } from '../utils/events';
 
 
 export interface CountyEngagementRow {
@@ -27,8 +27,8 @@ export interface CountySchoolSummaryRow {
 
 /**
  * The county_engagement_rate view's rows, from loaded data: per county, its schools
- * and those at an outreach event (testing dates left out): listed on it, or with any
- * imported attendance (pass `attended`, from utils/events schoolsWithAttendance). Schools are matched
+ * and those at an outreach event (testing dates left out): listed on it, or with
+ * attendance (pass `attended`, from utils/events schoolsWithAttendance). Schools are matched
  * by exact id, where the view's LIKE could also match a key inside a longer one.
  */
 export function engagementRateFromData(
@@ -105,7 +105,7 @@ export function countySummaryFromData(
     for (const id of eventSchoolIds(e)) rowOf(id)?.eventKeys.add(`e:${e.id}`);
   }
   for (const a of activities) {
-    if (a.activityType !== 'event_participation' || a.date.slice(0, 10) > today) continue;
+    if (!isAttendance(a) || a.date.slice(0, 10) > today) continue;
     rowOf(a.schoolId)?.eventKeys.add(a.eventId ? `e:${a.eventId}` : `import:${a.importBatchId ?? a.id}`);
   }
   return [...rows.values()].map(({ eventKeys, ...row }) => ({ ...row, total_events: eventKeys.size }));

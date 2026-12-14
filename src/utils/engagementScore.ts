@@ -1,6 +1,7 @@
 import { happenedActivities, todayDay } from './activityDates';
+import { isAttendance } from './events';
 import { dayOf, daysBetween, monthsBack } from './reports';
-import { EVENT_ATTENDANCE_TYPE, QUIET_MONTHS } from '../constants/reportSettings';
+import { QUIET_MONTHS } from '../constants/reportSettings';
 import type { Contact, ActivityRecord, Event, Program } from '../types';
 
 export interface EngagementResult {
@@ -22,7 +23,7 @@ export function computeEngagementScore(
   // Events: the ones passed in (listed, or attended and linked), plus imported
   // attendance with no event linked, one each.
   const eventCount = events.length
-    + activities.filter((a) => a.activityType === EVENT_ATTENDANCE_TYPE && !a.eventId).length;
+    + activities.filter((a) => isAttendance(a) && !a.eventId).length;
 
   const activeContacts = contacts.filter((c) => c.isActive);
   const recentActivities = activities.filter((a) => dayOf(a.date) >= recentFrom);

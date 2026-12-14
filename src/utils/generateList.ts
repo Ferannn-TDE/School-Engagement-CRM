@@ -1,6 +1,6 @@
 // Generate Lists: which contacts a list holds (audit A07). A filter the page can't work
 // out never widens the list: an event that can't be found, or activities that failed
-// to load (imported attendance decides who was at an event), block Copy and Download
+// to load (attendance decides who was at an event), block Copy and Download
 // with the reason instead.
 import type { ActivityRecord, Contact, Event, School } from '../types';
 import { inCounty } from './counties';
@@ -56,7 +56,7 @@ export function buildContactList(d: ListData, f: ListFilters, today: string): Co
   }
 
   if (event) {
-    // Listed on the event, or imported attendance for it.
+    // Listed on the event, or attendance for it.
     const ids = new Set(schoolsAtEvent(event, attendanceByEvent(d.activities, today)));
     contacts = contacts.filter((c) => ids.has(c.schoolId));
   }

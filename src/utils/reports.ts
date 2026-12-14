@@ -12,10 +12,9 @@
  * always passed in.
  */
 import type { ActivityRecord, Contact, Event, School } from '../types';
-import { eventSchoolIds, eventTiming, isTestingDate } from './events';
+import { eventSchoolIds, eventTiming, isAttendance, isTestingDate } from './events';
 import { chicagoParts } from './eventTime';
 import {
-  EVENT_ATTENDANCE_TYPE,
   FOLLOW_UP_DAYS,
   IN_APP_LOGGING_START,
   QUIET_MONTHS,
@@ -257,7 +256,7 @@ export interface Reach {
 }
 
 /**
- * Engaged = at least one logged activity in the range, bulk-imported attendance
+ * Engaged = at least one logged activity in the range, attendance
  * included. Being listed on an event doesn't count.
  */
 export function reach(schools: School[], activities: ActivityRecord[], range: DayRange): Reach {
@@ -286,7 +285,7 @@ export interface ActivitySummary {
   ids: string[];
   /** Activity ids by activity_type. */
   byType: Record<string, string[]>;
-  /** Visitors: the sum of every visitor count, from logged visits and imported attendance. */
+  /** Visitors: the sum of every visitor count, from logged visits and attendance. */
   visitors: number;
   /** The activities those visitors come from (the ones with a count). */
   visitorRowIds: string[];
@@ -452,9 +451,9 @@ export function eventSummary(events: Event[], range: DayRange, today: Day): Even
 export interface EventImpact {
   eventId: string;
   day: Day;
-  /** Schools with imported attendance for the event (listed schools only). */
+  /** Schools with attendance for the event (listed schools only). */
   schoolIds: string[];
-  /** Visitors: the imported attendee counts for the event. */
+  /** Visitors: the visitor counts on that attendance. */
   visitors: number;
   /** Of those schools, the ones with a call, email or visit within FOLLOW_UP_DAYS after. */
   followedIds: string[];
@@ -463,11 +462,11 @@ export interface EventImpact {
 }
 
 /**
- * Events in the range that have happened and have imported attendance (rows saved
- * by Import → Import activities with this event chosen), most schools first. Events
- * with no imported attendance aren't ranked: their listed schools are mostly the
- * calendar a scraped event came from, not who attended. A follow-up is a call, email
- * or visit with the school in the FOLLOW_UP_DAYS days after the event, not itself
+ * Events in the range that are past and have attendance (docs/numbers.md R10: the type
+ * "Event attendance" linked to the event, imported or logged by hand), most schools
+ * first. Events without it aren't ranked: their listed schools are mostly the calendar a
+ * scraped event came from, not who attended. A follow-up is a call, email or visit
+ * with the school in the FOLLOW_UP_DAYS days after the event, not itself
  * attendance and not linked to the same event.
  */
 export function eventImpact(events: Event[], activities: ActivityRecord[], schools: School[], range: DayRange, today: Day): EventImpact[] {
@@ -478,10 +477,10 @@ export function eventImpact(events: Event[], activities: ActivityRecord[], schoo
     .map((e) => {
       const day = dayOf(e.date);
       const until = addDays(day, FOLLOW_UP_DAYS);
-      const rows = listed.filter((a) => a.importBatchId && a.eventId === e.id);
+      const rows = listed.filter((a) => isAttendance(a) && a.eventId === e.id);
       const schoolIds = [...new Set(rows.map((a) => a.schoolId))];
       const followedIds = schoolIds.filter((id) => listed.some((a) => a.schoolId === id
-        && a.activityType !== EVENT_ATTENDANCE_TYPE && a.eventId !== e.id
+        && !isAttendance(a) && a.eventId !== e.id
         && dayOf(a.date) > day && dayOf(a.date) <= until));
       return { eventId: e.id, day, schoolIds, visitors: rows.reduce((n, a) => n + (a.attendeeCount ?? 0), 0), followedIds, windowOpen: until >= today };
     })

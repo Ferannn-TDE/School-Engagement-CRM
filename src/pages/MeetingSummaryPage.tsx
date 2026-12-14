@@ -75,12 +75,12 @@ export function MeetingSummaryPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 print:grid-cols-2">
         <Section title="Events and follow-ups">
           <p className="text-sm text-neutral-700 mb-2">
-            {fmt(s.events.withAttendance)} event{s.events.withAttendance === 1 ? '' : 's'} with imported attendance brought {fmt(s.events.visitorsAtEvents)} visitors.{' '}
+            {fmt(s.events.withAttendance)} event{s.events.withAttendance === 1 ? '' : 's'} with attendance brought {fmt(s.events.visitorsAtEvents)} visitors.{' '}
             {s.followUps.schools
               ? <>{fmt(s.followUps.followed)} of {fmt(s.followUps.schools)} attending schools ({pct(s.followUps.followed, s.followUps.schools)}) got a call, email or visit within {FOLLOW_UP_DAYS} days.</>
               : s.followUps.pending
                 ? `Follow-up rates are final ${FOLLOW_UP_DAYS} days after each event.`
-                : 'No attendance imported for this term yet.'}
+                : 'No attendance recorded for this term yet.'}
             {s.followUps.schools > 0 && s.followUps.pending > 0 && (
               <> {fmt(s.followUps.pending)} more school{s.followUps.pending === 1 ? '' : 's'} at events in the last {FOLLOW_UP_DAYS} days aren't counted yet.</>
             )}

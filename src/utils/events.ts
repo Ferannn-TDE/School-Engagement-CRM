@@ -1,4 +1,5 @@
 import type { Event } from '../types';
+import { EVENT_ATTENDANCE_TYPE } from '../constants/reportSettings';
 import { todayDay } from './activityDates';
 
 /**
@@ -96,9 +97,14 @@ export function similarEvents(name: string, events: Event[], nearDay: string, li
     .map((x) => x.e);
 }
 
+/** Attendance: an activity of type "Event attendance", from an imported list or logged by
+ *  hand (docs/numbers.md R10, Dr. Gordon 2026-12-13). Other types never are. */
+export function isAttendance(activity: { activityType: string }): boolean {
+  return activity.activityType === EVENT_ATTENDANCE_TYPE;
+}
+
 /**
- * Who attended each event, from imported attendance: activities of type
- * event_participation linked to the event (db/022). An event's own school list
+ * Who attended each event: attendance (isAttendance) linked to the event (db/022). An event's own school list
  * (participatingSchools) is often a scraped calendar, not who came, and imports never
  * add to it, so "went to this event" is the two together. Only attendance whose day
  * has come counts. The event records themselves are never changed.
@@ -109,7 +115,7 @@ export function attendanceByEvent(
 ): Map<string, Set<string>> {
   const map = new Map<string, Set<string>>();
   for (const a of activities) {
-    if (!a.eventId || a.activityType !== 'event_participation' || a.date.slice(0, 10) > today) continue;
+    if (!a.eventId || !isAttendance(a) || a.date.slice(0, 10) > today) continue;
     const set = map.get(a.eventId) ?? new Set<string>();
     set.add(a.schoolId);
     map.set(a.eventId, set);
@@ -117,7 +123,7 @@ export function attendanceByEvent(
   return map;
 }
 
-/** The schools at an event: listed on it, or with imported attendance for it. */
+/** The schools at an event: listed on it, or with attendance for it (docs/numbers.md R11). */
 export function schoolsAtEvent(event: Pick<Event, 'id' | 'participatingSchools' | 'hostSchoolId'>, attendance: Map<string, Set<string>>): string[] {
   const attended = attendance.get(event.id);
   const listed = eventSchoolIds(event);
@@ -136,7 +142,7 @@ export function unlinkedAttendance(
 ): Map<string, number> {
   const map = new Map<string, number>();
   for (const a of activities) {
-    if (a.eventId || a.activityType !== 'event_participation' || a.date.slice(0, 10) > today) continue;
+    if (a.eventId || !isAttendance(a) || a.date.slice(0, 10) > today) continue;
     map.set(a.schoolId, (map.get(a.schoolId) ?? 0) + 1);
   }
   return map;

@@ -23,7 +23,7 @@ import { HeaderWithInfo, InfoTip } from '../components/common/InfoTip';
 import { COLUMN_HELP } from '../constants/columnHelp';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../components/common/tableColumns';
 import { countyLabel, countyPath, mergeCountyRows, sameCounty } from '../utils/counties';
-import { attendanceByEvent, eventSourceLabel, outreachEvents, schoolsAtEvent, schoolsWithAttendance } from '../utils/events';
+import { attendanceByEvent, eventSourceLabel, outreachEvents, schoolsAtEvent, schoolsWithAttendance, isAttendance } from '../utils/events';
 import { eventDateText, newestEventFirst } from '../utils/eventTime';
 import { useToday } from '../hooks/useToday';
 
@@ -171,7 +171,7 @@ export function CountyDetailPage() {
   const countyImports = useMemo(() => {
     const byKey = new Map<string, { key: string; batchId?: string; day: string; description: string; schoolIds: Set<string> }>();
     for (const a of state.activities) {
-      if (a.activityType !== 'event_participation' || a.eventId || !countySchoolIds.has(a.schoolId)) continue;
+      if (!isAttendance(a) || a.eventId || !countySchoolIds.has(a.schoolId)) continue;
       const day = a.date.slice(0, 10);
       if (day > today) continue;
       const key = a.importBatchId ?? a.id;
@@ -448,7 +448,7 @@ export function CountyDetailPage() {
                         {name && name !== label ? ` · ${name}` : ''}
                       </p>
                     </div>
-                    <span className="shrink-0 text-xs text-neutral-500">Imported attendance, no event linked</span>
+                    <span className="shrink-0 text-xs text-neutral-500">Attendance, no event linked</span>
                   </>
                 );
                 const cls = 'w-full flex items-center justify-between gap-4 py-3 text-left rounded-lg px-2 -mx-2';

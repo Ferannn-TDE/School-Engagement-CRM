@@ -26,13 +26,12 @@ import { ProgramCategoryLabels, ProgramCategory } from '../types';
 import { activityTypeLabel } from '../utils/reportLists';
 import { visitorsLabel } from '../utils/visitors';
 import { hasHappened } from '../utils/activityDates';
-import { EVENT_ATTENDANCE_TYPE } from '../constants/reportSettings';
 import { useToday } from '../hooks/useToday';
 import { eventDateText, newestEventFirst } from '../utils/eventTime';
 import type { Contact, Program } from '../types';
 import { formatSchoolType } from '../utils/helpers';
 import { computeEngagementScore } from '../utils/engagementScore';
-import { isTestingDate, eventTiming } from '../utils/events';
+import { isTestingDate, eventTiming, isAttendance } from '../utils/events';
 import { lastUpdatedText, schoolFreshness, verificationText } from '../utils/freshness';
 import { contactRoleLabel } from '../utils/contactRoles';
 import { countyLabel } from '../utils/counties';
@@ -75,7 +74,7 @@ export function SchoolDetailPage() {
   // Upcoming (future-dated) activities are listed but not counted.
   const doneActivities = useMemo(() => activities.filter((a) => hasHappened(a, today)), [activities, today]);
   // Imported attendance with no event linked still means the school attended an event.
-  const unlinkedAttended = doneActivities.filter((a) => a.activityType === EVENT_ATTENDANCE_TYPE && !a.eventId).length;
+  const unlinkedAttended = doneActivities.filter((a) => isAttendance(a) && !a.eventId).length;
   const openActivity = openActivityId ? activities.find((a) => a.id === openActivityId) ?? null : null;
   const schoolEvents = useMemo(() => (decodedId ? getEventsBySchool(decodedId) : []), [decodedId, getEventsBySchool]);
   // Testing dates are busy dates, not outreach: they never count as events here (db/007).
@@ -256,7 +255,7 @@ export function SchoolDetailPage() {
             <p className="text-2xl font-bold text-neutral-800">{events.length + unlinkedAttended}</p>
             {unlinkedAttended > 0 && (
               <p className="text-xs text-neutral-500">
-                Includes {unlinkedAttended} imported attendance {unlinkedAttended === 1 ? 'list' : 'lists'} with no event linked
+                Includes {unlinkedAttended} attendance {unlinkedAttended === 1 ? 'record' : 'records'} with no event linked
               </p>
             )}
             <p className="text-sm text-neutral-500">

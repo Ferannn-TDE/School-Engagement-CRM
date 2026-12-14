@@ -10,7 +10,7 @@ export const COLUMN_HELP = {
     'Out of 100, from four parts:\n' +
     '• Contacts: 10 points per active contact person, up to 30.\n' +
     '• Recent activity: 10 points per visit, call, email or event in the last 6 months, up to 30.\n' +
-    '• Events: 10 points per event the school was listed on or attended, up to 20. An imported attendance list with no event chosen counts as one event.\n' +
+    '• Events: 10 points per event the school was listed on or attended, up to 20. Attendance with no event chosen counts as one event.\n' +
     '• Programs: 10 points per active STEM program, up to 20.\n' +
     'Activities dated in the future count once their day comes.',
   engagement:

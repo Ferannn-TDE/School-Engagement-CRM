@@ -324,7 +324,7 @@ export function ReachSection({ m }: { m: ReportModel }) {
       takeaway={engaged
         ? <>{range.label}: <b>{fmt(engaged)} of {plural(r.totalSchools, 'school')}</b> engaged ({pctText(engaged, r.totalSchools)}){r.firstTimeIds.length ? <>, <b>{fmt(r.firstTimeIds.length)}</b> of them for the first time</> : null}.</>
         : <>{range.label}: <b>no school engaged</b> in {placeName(region)} yet.</>}
-      source="activities (not archived) on listed schools, dated in the range. Engaged = at least one activity of any type, imported attendance included; being listed on an event doesn't count."
+      source="activities (not archived) on listed schools, dated in the range. Engaged = at least one activity of any type, attendance included; being listed on an event doesn't count."
     >
       <LoggingNote m={m} />
       <Tiles>
@@ -375,7 +375,7 @@ export function ActivitySection({ m }: { m: ReportModel }) {
       takeaway={total
         ? <>{range.label}: <b>{plural(total, 'activity', 'activities')}</b> ({mix}). {a.visitors
           ? <>Visits and events counted <b>{plural(a.visitors, 'visitor')}</b>.</>
-          : 'No visitor counts recorded yet: they come from logged visits and imported attendance lists.'}</>
+          : 'No visitor counts recorded yet: they come from logged visits and attendance.'}</>
         : <>{range.label}: no activity logged.</>}
       source="activities (not archived) on listed schools, by activity_type and date. Visitors = the sum of attendee_count on every activity that has one (logged visits and imported rows)."
     >
@@ -468,16 +468,16 @@ export function ImpactSection({ m }: { m: ReportModel }) {
       takeaway={best
         ? <><b>{names.get(best.eventId)}</b> drew the most schools ({fmt(best.schoolIds.length)}{best.visitors ? `, ${plural(best.visitors, 'visitor')}` : ''}).{' '}
           {closedSchools ? <><b>{fmt(closedFollowed)} of {plural(closedSchools, 'school')}</b> got a follow-up within {FOLLOW_UP_DAYS} days.</> : `Follow-up rates are final ${FOLLOW_UP_DAYS} days after each event.`}</>
-        : <>{range.label} has <b>{plural(e.pastIds.length, 'past outreach event')}</b>, but none has imported attendance yet, so there is nothing to rank.</>}
-      source={`events (testing dates left out) dated in the range and before today. Ranked only with imported attendance (Import data → Import activities, with the event chosen). Follow-up = a call, email or visit within ${FOLLOW_UP_DAYS} days after, not part of the same event.`}
+        : <>{range.label} has <b>{plural(e.pastIds.length, 'past outreach event')}</b>, but none has attendance yet, so there is nothing to rank.</>}
+      source={`events (testing dates left out) dated in the range and before today. Ranked only with attendance: an imported list with the event chosen, or an activity of type Event attendance logged by hand for it. Follow-up = a call, email or visit within ${FOLLOW_UP_DAYS} days after, not part of the same event.`}
     >
       <Tiles>
         <Tile label="Past outreach events" note={range.label}
           value={<Figure value={e.pastIds.length} onOpen={open} list={() => lists.events(e.pastIds, 'Past outreach events', range.label, `past-events-${slug(range.label)}`)} />} />
         <Tile label="Upcoming outreach events" note={`From ${formatDay(today)}`}
           value={<Figure value={e.upcomingIds.length} onOpen={open} list={() => lists.events(e.upcomingIds, 'Upcoming outreach events', `From ${formatDay(today)}`, 'upcoming-events')} />} />
-        <Tile label="With imported attendance"
-          value={<Figure value={impact.length} onOpen={open} list={() => lists.events(impact.map((x) => x.eventId), 'Events with imported attendance', range.label, 'events-with-attendance')} />} />
+        <Tile label="With attendance"
+          value={<Figure value={impact.length} onOpen={open} list={() => lists.events(impact.map((x) => x.eventId), 'Events with attendance', range.label, 'events-with-attendance')} />} />
       </Tiles>
       {impact.length ? (
         <div className="overflow-x-auto">
@@ -486,7 +486,7 @@ export function ImpactSection({ m }: { m: ReportModel }) {
               { label: 'Event', value: (x) => names.get(x.eventId) ?? x.eventId },
               { label: 'Date', value: (x) => x.day },
               { label: 'Schools', value: (x) => x.schoolIds.length },
-              { label: 'Visitors', value: (x) => x.visitors },
+              { label: 'Visitors', value: (x) => x.visitors || '' },
               { label: `Followed up in ${FOLLOW_UP_DAYS} days`, value: (x) => x.followedIds.length },
               { label: 'Window open', value: (x) => (x.windowOpen ? 'Yes' : 'No') },
             ]} />
@@ -522,7 +522,7 @@ export function ImpactSection({ m }: { m: ReportModel }) {
           </table>
         </div>
       ) : (
-        <Note title="Results appear once attendance is imported.">
+        <Note title="Results appear once attendance is recorded.">
           Import an attendance list with its event chosen (Import data → Import activities). The event then shows its schools and visitors here, and whether each school got a call, email or visit within {FOLLOW_UP_DAYS} days.
         </Note>
       )}

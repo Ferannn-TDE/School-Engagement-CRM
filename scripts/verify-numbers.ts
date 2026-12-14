@@ -8,7 +8,7 @@
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 
-import { activityDateError, latestActivityDay, todayDay } from '../src/utils/activityDates';
+import { activityDateError, happenedActivities, latestActivityDay, todayDay } from '../src/utils/activityDates';
 import { dashboardFigures } from '../src/utils/dashboard';
 import { buildEmailList } from '../src/utils/emailList';
 import { computeEngagementScore } from '../src/utils/engagementScore';
@@ -19,7 +19,7 @@ import { buildContactList } from '../src/utils/generateList';
 import { meetingSummary } from '../src/utils/meetingSummary';
 import { priorityLists } from '../src/utils/priorities';
 import { eventStates, scopeToRegion, type Region } from '../src/utils/region';
-import { addMonths, monthly, reach, reportSnapshot } from '../src/utils/reports';
+import { addMonths, eventImpact, monthly, reach, reportSnapshot } from '../src/utils/reports';
 import { setupStatus } from '../src/utils/setupStatus';
 import { studentCountText } from '../src/utils/siueStudents';
 import { loadFixtureRows, toAppData } from './reportsFixture';
@@ -153,9 +153,22 @@ check('R9 A16: an archived school is on no event', () => {
   assert.equal(snap['']['events.upcoming_with_schools'], 2);
 });
 
+check('R10 B08: attendance is the type, imported or logged by hand', () => {
+  const [x] = eventImpact(all.events, happenedActivities(all.activities, TODAY), all.schools, TERM, TODAY);
+  assert.deepEqual([x.eventId, x.schoolIds.sort(), x.visitors], ['e_11', ['c1', 'c4', 'c5'], 16]);
+});
+
 check('R11: the schools at an event are those listed plus those that attended', () => {
   const att = attendanceByEvent(all.activities, TODAY);
   assert.deepEqual(schoolsAtEvent(all.events.find((e) => e.id === 'e_11')!, att).sort(), ['c1', 'c4', 'c5']);
+});
+
+check('R12 B07: an event is in every state with a school listed or attending', () => {
+  const e = (r: Region) => outreachEvents(data[r].events).map((x) => x.id);
+  assert.deepEqual(e('IL'), ['e_11', 'e_12', 'e_15', 'e_18']);
+  assert.deepEqual(e('MO'), ['e_11', 'e_16', 'e_18']);
+  assert.deepEqual(by((r) => snap[r]['impact.schools']), { All: 3, IL: 1, MO: 2 });
+  assert.deepEqual(by((r) => snap[r]['impact.visitors']), { All: 16, IL: 8, MO: 8 });
 });
 
 check('R12: with no school listed, the state in the location stays', () => {

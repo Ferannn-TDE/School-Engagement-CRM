@@ -16,7 +16,8 @@ const PAGE_TABLES: [pattern: string, tables: DataTable[]][] = [
   ['/schools/:id', ALL],
   ['/contacts', ['schools', 'contacts']],
   ['/events', ['schools', 'events']],
-  ['/generate', ['schools', 'contacts', 'events']],
+  // Imported attendance decides who was at an event (audit A07).
+  ['/generate', ['schools', 'contacts', 'events', 'activities']],
   ['/reports', ['schools', 'contacts', 'events', 'activities']],
   ['/reports/summary', ['schools', 'contacts', 'events', 'activities']],
   ['/counties', ALL],

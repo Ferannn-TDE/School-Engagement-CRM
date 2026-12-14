@@ -74,3 +74,5 @@ jobs:
         run: npm run verify:bulk-verify
       - name: Combined import leaves existing schools alone
         run: npm run verify:combined-import
+      - name: Generate Lists blocks a list it can't work out
+        run: npm run verify:generate-lists

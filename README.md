@@ -197,6 +197,7 @@ them needs a database or any secret.
 | `npm run verify:workflows` | Every GitHub Action in `.github/workflows` is pinned to a full commit SHA, with its version in a comment |
 | `npm run verify:bulk-verify` | Mark All Verified acts on the schools the table shows (search and filters applied, every page), after a confirmation with the exact count |
 | `npm run verify:combined-import` | The combined import adds new schools only; a school already stored is not changed, and the preview says so |
+| `npm run verify:generate-lists` | Generate Lists blocks Copy and Download when the chosen event can't be found or activities didn't load, and the page needs activities to open |
 | `npm run verify:no-deletes` | No code under `src/` deletes from the database |
 | `npm run verify:no-names` | Visitors' names can't reach lists, exports or Reports |
 | `npm run verify:no-student-fields` | No student name, ID, birth date or email appears in the SIUE students code or migrations |
@@ -213,7 +214,8 @@ npm run lint && npm run build && npm run verify:import && npm run verify:activit
   && npm run verify:admin-export && npm run verify:auth-messages \
   && npm run verify:headers && npm run verify:workflows \
   && npm run verify:bulk-verify \
-  && npm run verify:combined-import
+  && npm run verify:combined-import \
+  && npm run verify:generate-lists
 ```
 
 ## Open items and proposals

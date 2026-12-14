@@ -350,6 +350,11 @@ check('The Dashboard, Reports and Meeting summary show the same figure for the s
 await_all();
 async function await_all() {
   await Promise.all(pending);
+  const rules = [...source('docs/numbers.md').matchAll(/^\| (R\d+) /gm)].map((m) => m[1]);
+  check('Every rule in docs/numbers.md has a test', () => {
+    assert.ok(rules.length >= 16, `${rules.length} rules found`);
+    assert.deepEqual(rules.filter((r) => !names.some((n) => n.split(/[ :]/).includes(r))), []);
+  });
   console.log(`verify:numbers  ${names.length - failed} passed, ${failed} failed`);
   if (failed) process.exit(1);
 }

@@ -277,7 +277,8 @@ export function PrioritiesPage() {
   // Generate Lists, limited to these schools' contacts (for event invites). The school
   // list travels with the page change, not in the address, so the link stays short.
   const exportContacts = (schoolIds: string[], label: string) =>
-    navigate('/generate', { state: { schoolIds, label } });
+    // The schools that send students are editors' and admins' to see, there too.
+    navigate('/generate', { state: { schoolIds, label, editorsOnly: list === 'students' } });
 
 
   const tiles: { key: ListKey; icon: ReactNode; title: string; description: string; count: number }[] = [

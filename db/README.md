@@ -274,6 +274,10 @@ cleared on restore.
   "Editors change" policies. A viewer's write fails with
   `new row violates row-level security policy` (42501). The app hiding buttons is only
   a convenience.
+- An open tab follows a role change by itself: the app reads the role every 15 seconds
+  and when the tab regains focus. On a demotion, visitors' names, SIUE counts, the role
+  tables and other people's problem reports go from the screen without a reload; a failed
+  check (no connection) changes nothing (audit C05).
 - Roles are keyed by account id (`user_roles.user_id`); the email column is only for
   showing who it is.
 - Rules (`guard_role_change`): only admins change roles; nobody raises their own role;

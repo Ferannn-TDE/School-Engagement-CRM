@@ -8,6 +8,7 @@ import { Select } from '../components/common/Select';
 import { Badge } from '../components/common/Badge';
 import { OneLine } from '../components/common/OneLine';
 import { useAppContext } from '../context/useAppContext';
+import { useRole } from '../context/useRole';
 import { EventPicker } from '../components/events/EventPicker';
 import { useUrlState } from '../hooks/useUrlState';
 import { countyChoiceLabel, countyOptions } from '../utils/counties';
@@ -96,7 +97,10 @@ export function GenerateListsPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const today = useToday();
-  const limit = (location.state as { schoolIds?: string[]; label?: string } | null) ?? null;
+  const { canEdit } = useRole();
+  const sent = location.state as { schoolIds?: string[]; label?: string; editorsOnly?: boolean } | null;
+  // The schools that send SIUE students are for editors and admins only (audit C05).
+  const limit = sent && (!sent.editorsOnly || canEdit) ? sent : null;
   const limitIds = useMemo(() => (limit?.schoolIds?.length ? new Set(limit.schoolIds) : null), [limit]);
   const clearLimit = () => navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
 

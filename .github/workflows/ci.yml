@@ -99,6 +99,8 @@ jobs:
         run: npm run verify:load-errors
       - name: A website answer changes only its own field
         run: npm run verify:website-answers
+      - name: An open tab follows a role change
+        run: npm run verify:role-changes
       - name: Saves report success only after the database
         run: npm run verify:saves
       - name: Event edits keep Chicago time and save whole

@@ -47,20 +47,6 @@ export function ActivityDetails({ activity, onClose, onArchive }: ActivityDetail
   const [batchError, setBatchError] = useState<string | null>(null);
   const [batchTry, setBatchTry] = useState(0);
 
-  // Visitors' names from the import's rows (db/029). Student data: only editors and admins
-  // can read them (RLS); for everyone else this stays empty and the count is shown.
-  const [names, setNames] = useState<string[]>([]);
-  const [namesError, setNamesError] = useState<string | null>(null);
-  const [namesTry, setNamesTry] = useState(0);
-  useEffect(() => {
-    if (!activity.importBatchId || !canEdit) return;
-    let live = true;
-    fetchVisitorNames(activity.id)
-      .then((n) => { if (live) { setNames(n); setNamesError(null); } })
-      .catch((err: unknown) => { if (live) setNamesError(loadErrorReason(err)); });
-    return () => { live = false; };
-  }, [activity.id, activity.importBatchId, canEdit, namesTry]);
-
   useEffect(() => {
     if (!activity.importBatchId) return;
     let live = true;
@@ -78,7 +64,7 @@ export function ActivityDetails({ activity, onClose, onArchive }: ActivityDetail
   const loggedBy = activity.createdBy
     ?? (batch?.createdBy ? `${batch.createdBy} (imported)` : undefined);
 
-  if (editing) {
+  if (editing && canEdit) {
     return (
       <ActivityEditForm
         activity={activity}
@@ -101,16 +87,7 @@ export function ActivityDetails({ activity, onClose, onArchive }: ActivityDetail
         {IN_PERSON_ACTIVITY_TYPES.includes(activity.activityType) && (
           <Field label="Number of visitors">
             {activity.attendeeCount != null ? visitorsLabel(activity.attendeeCount) : <Muted>Not recorded</Muted>}
-            {names.length > 0 && (
-              <ul className="mt-1 text-sm text-neutral-700 list-disc ml-4">
-                {names.map((n, i) => <li key={i}>{n}</li>)}
-              </ul>
-            )}
-            {canEdit && namesError && (
-              <div className="mt-2">
-                <LoadError title="The visitors’ names couldn’t be loaded" message={namesError} onRetry={() => setNamesTry((n) => n + 1)} />
-              </div>
-            )}
+            {canEdit && activity.importBatchId && <VisitorNames key={activity.id} activityId={activity.id} />}
           </Field>
         )}
         <Field label="Who you spoke to">
@@ -169,6 +146,38 @@ export function ActivityDetails({ activity, onClose, onArchive }: ActivityDetail
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Visitors' names from the import's rows (db/029). Student data: only editors and admins
+ * can read them (RLS). Shown only while the account can edit, so a demotion throws the
+ * names away with this component (audit C05); everyone else sees the count alone.
+ */
+function VisitorNames({ activityId }: { activityId: string }) {
+  const [names, setNames] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [tries, setTries] = useState(0);
+  useEffect(() => {
+    let live = true;
+    fetchVisitorNames(activityId)
+      .then((n) => { if (live) { setNames(n); setError(null); } })
+      .catch((err: unknown) => { if (live) setError(loadErrorReason(err)); });
+    return () => { live = false; };
+  }, [activityId, tries]);
+
+  if (error) {
+    return (
+      <div className="mt-2">
+        <LoadError title="The visitors’ names couldn’t be loaded" message={error} onRetry={() => setTries((n) => n + 1)} />
+      </div>
+    );
+  }
+  if (!names.length) return null;
+  return (
+    <ul className="mt-1 text-sm text-neutral-700 list-disc ml-4">
+      {names.map((n, i) => <li key={i}>{n}</li>)}
+    </ul>
   );
 }
 

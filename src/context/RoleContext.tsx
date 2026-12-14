@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { RoleContext } from './useRole';
 import { fetchMyRole, isRolesMissing, type Role } from '../services/rolesService';
+import { createRoleReader, startRoleChecks } from '../utils/roleWatch';
 import { useAuth } from './useAuth';
 
 /**
@@ -12,35 +13,20 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   const [rolesEnabled, setRolesEnabled] = useState(true);
   const [loading, setLoading] = useState(true);
 
-  const apply = useCallback((result: { role: Role; enabled: boolean }) => {
-    setRole(result.role);
-    setRolesEnabled(result.enabled);
+  // Reads the role and uses the newest answer (utils/roleWatch).
+  const [refresh] = useState(() => createRoleReader(fetchMyRole, isRolesMissing, (answer) => {
+    setRole(answer.role);
+    setRolesEnabled(answer.enabled);
     setLoading(false);
-  }, []);
+  }));
 
-  const load = useCallback(
-    () =>
-      fetchMyRole()
-        .then((r) => ({ role: r, enabled: true }))
-        .catch((err: unknown) => {
-          // Before 023 every account can edit, so show the controls as before.
-          if (isRolesMissing(err)) return { role: 'editor' as Role, enabled: false };
-          console.error('fetchMyRole failed:', err);
-          return { role: 'viewer' as Role, enabled: true };
-        }),
-    []
-  );
-
-  // Read again on every sign-in event for this account (token refresh, the tab coming
-  // back): a role an admin changed reaches an open tab without a reload.
+  // Read again every 15 seconds, when the tab regains focus, and on every sign-in event
+  // for this account: a role an admin changed reaches an open tab without a reload.
   const { sessionVersion } = useAuth();
   useEffect(() => {
-    void load().then(apply);
-  }, [load, apply, sessionVersion]);
-
-  const refresh = useCallback(async () => {
-    apply(await load());
-  }, [load, apply]);
+    void refresh();
+  }, [refresh, sessionVersion]);
+  useEffect(() => startRoleChecks(() => void refresh()), [refresh]);
 
   const value = useMemo(
     () => ({

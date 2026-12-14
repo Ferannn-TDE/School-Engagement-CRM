@@ -96,12 +96,6 @@ export async function fetchBugReports(): Promise<BugReport[]> {
   return rows.map(rowToReport);
 }
 
-export async function fetchIsAdmin(): Promise<boolean> {
-  const { data, error } = await supabase.rpc('is_admin');
-  if (error) throw error;
-  return data === true;
-}
-
 /** Admins only (RLS). The database stamps who resolved it and when. */
 export async function setBugReportStatus(id: string, status: 'open' | 'resolved'): Promise<void> {
   const { data, error } = await supabase.from('bug_reports').update({ status }).eq('report_id', id).select('report_id');

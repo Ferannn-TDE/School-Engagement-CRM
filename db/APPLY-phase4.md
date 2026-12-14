@@ -245,7 +245,7 @@ Applied on its own instruction, after the Phase 4 app was live.
 
 ## 046: rollback compares content only (fix-directory-rollback)
 
-Not applied. Follows the same rules as 038 to 045.
+Applied 2026-12-14. Follows the same rules as 038 to 045.
 
 | Check | Lines | Expected |
 |---|---|---|

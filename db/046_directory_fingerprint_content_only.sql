@@ -1,6 +1,6 @@
 -- 046 — An upload's rollback compares content only, so a rolled-back upload no longer blocks the one before it
 --
--- Applied to production 2026-12-14 (TEST stopped, see the end). Needs 042.
+-- Applied to production 2026-12-14. Needs 042.
 --
 -- Why: on production (Dec 14), upload A added a TEST contact, upload B changed its phone, and
 -- B was rolled back, which put the phone back. A's rollback was then refused: "TEST - delete me
@@ -249,4 +249,12 @@ TEST: STOPPED. It didn't reach its message:
           The error rolled back everything the TEST did. Cause: the TEST sets missing_since with
           missed_runs = 2, and db/011 allows missing_since only once missed_runs reaches 3. The local
           base the TEST was rehearsed on didn't have that rule. Not fixed; AFTER checks not run.
+TEST, corrected (that line now sets missed_runs = 3, still bookkeeping only; the local base now
+          has production's 49 CHECK rules, and gave 16 PASS):
+          TEST 046 finished: 16 PASS, 0 FAIL. Everything above was rolled back.          expected: 16 PASS, 0 FAIL
+AFTER 1: total 6, stale 0          expected: total 6, stale 0
+AFTER 2: 78dd80a2faab3120e7c7f70b52ab84d5, true, {search_path=""}          expected: true, {search_path=""}, md5 recorded
+Then, in the app: D1 (5aff3e75-…, TEST-p4-directory.xlsx) rolled back from its Imports page.
+          The dialog listed nothing in the way. It now shows "Rolled back" on its page and in
+          the Imports list; its three schools and the contact show as Archived.
 */

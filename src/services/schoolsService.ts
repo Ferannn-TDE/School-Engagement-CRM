@@ -1,5 +1,5 @@
 import { supabase, fetchAllRows, readAllPages } from './supabase';
-import { acceptPatch, dismissPatch } from '../utils/pending';
+import { resolveWebsiteUpdate } from './websiteUpdates';
 import type { PendingMap } from '../utils/pending';
 import type { School, SchoolType } from '../types';
 import type { DistrictOption } from '../utils/districts';
@@ -366,27 +366,9 @@ export async function setSchoolsVerified(ids: string[], verified: boolean): Prom
   return stamps;
 }
 
-/**
- * Answers "The website now says X — keep yours or use this?" for a school field.
- * Reads the row fresh so the answer applies to what is stored now. Returns the school.
- */
-export async function resolveSchoolPending(
-  id: string,
-  column: string,
-  choice: 'use' | 'keep',
-  who: string
-): Promise<School> {
-  const { data: current, error: readError } = await supabase
-    .from('schools').select('manual_fields, pending_scraped').eq('facility_key', id).single();
-  if (readError) throw readError;
-  const pending = (current.pending_scraped ?? {}) as PendingMap;
-  if (!pending[column]) throw new Error(`No website value waiting for ${column}`);
-  const patch = choice === 'use'
-    ? acceptPatch(column, pending, current.manual_fields ?? [])
-    : dismissPatch(column, pending, who);
-  const { data, error } = await supabase.from('schools').update(patch).eq('facility_key', id).select().single();
-  if (error) throw error;
-  return rowToSchool(data as SchoolRow);
+/** Answers "The website now says X — keep yours or use this?" for a school field. Returns the school. */
+export async function resolveSchoolPending(id: string, column: string, choice: 'use' | 'keep', seen: unknown): Promise<School> {
+  return rowToSchool(await resolveWebsiteUpdate<SchoolRow>('schools', id, column, choice, seen));
 }
 
 /**

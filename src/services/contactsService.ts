@@ -1,5 +1,5 @@
 import { supabase, fetchAllRows, readAllPages } from './supabase';
-import { acceptPatch, dismissPatch } from '../utils/pending';
+import { resolveWebsiteUpdate } from './websiteUpdates';
 import type { VerificationStamp } from './schoolsService';
 import type { PendingMap } from '../utils/pending';
 import type { Contact } from '../types';
@@ -380,25 +380,11 @@ export async function archiveContact(id: string): Promise<void> {
   if (error) throw error;
 }
 
-/** Answers "The website now says X — keep yours or use this?" for a contact field. */
-export async function resolveContactPending(
-  contact: Contact,
-  column: string,
-  choice: 'use' | 'keep',
-  who: string
-): Promise<Contact> {
-  const staffId = parseInt(contact.id, 10);
-  const { data: current, error: readError } = await supabase
-    .from('staff').select('manual_fields, pending_scraped').eq('staff_id', staffId).single();
-  if (readError) throw readError;
-  const pending = (current.pending_scraped ?? {}) as PendingMap;
-  if (!pending[column]) throw new Error(`No website value waiting for ${column}`);
-  const patch = choice === 'use'
-    ? acceptPatch(column, pending, current.manual_fields ?? [])
-    : dismissPatch(column, pending, who);
-  const { data, error } = await supabase.from('staff').update(patch).eq('staff_id', staffId).select().single();
-  if (error) throw error;
-  return rowToContact(data as StaffRow, contact.schoolId);
+/** Answers "The website now says X — keep yours or use this?" for a contact field. Returns the contact. */
+export async function resolveContactPending(contact: Contact, column: string, choice: 'use' | 'keep', seen: unknown): Promise<Contact> {
+  const row = await resolveWebsiteUpdate<StaffRow>('staff', contact.id, column, choice, seen);
+  // Accepting a new school moves the contact there (their link too, db/043).
+  return rowToContact(row, column === 'school_worked_at' ? row.school_worked_at ?? '' : contact.schoolId);
 }
 
 /** The "last updated" stamp the database recorded for a contact (db/027), read after an edit. */

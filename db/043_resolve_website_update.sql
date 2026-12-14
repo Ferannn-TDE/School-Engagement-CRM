@@ -306,7 +306,19 @@ notify pgrst, 'reload schema';
 -- Checked before applying (paste the BEFORE APPLYING outputs here, inside a comment)
 -- ============================================================================
 /*
-Not applied yet.
+Applied to production on Dec 14, 2026 (SQL Editor, by Ferannn-TDE).
+BEFORE 1: no rows          expected: no rows
+BEFORE 2: schools protect_manual_edits; staff protect_manual_edits          expected: exactly those two
+BEFORE 3: schools 16 address, admin, city, county_name, enrollment, grade_range, grades_served, is_active,
+          name, notes, phone, priority_tier, state_code, type_of_school, website, zipcode;
+          staff 7 email, is_active, job_name, name, notes, phone, school_worked_at
+          expected: schools 16, staff 7; the field lists: record
+BEFORE 4: contacts_pkey PRIMARY KEY (school_id, staff_id)          expected: a primary or unique key on exactly (school_id, staff_id)
+BEFORE 5: 56ba06597b96e0b0ea46b76ff2d12312          expected: 56ba06597b96e0b0ea46b76ff2d12312
+BEFORE 6: schools 0, staff 4          expected: record
+Migration: no error. (No warning shown.)
+TEST: TEST 043 finished: 25 PASS, 0 FAIL. Everything above was rolled back.          expected: 25 PASS, 0 FAIL
+AFTER 1: schools 0, staff 4          expected: the same counts as BEFORE 6
 
 Tested locally on Dec 14, 2026, on a Postgres with production's columns, NOT NULLs, foreign
 keys and trigger bodies: TEST 25 PASS, 0 FAIL; 4 rules broken on purpose, each caught.

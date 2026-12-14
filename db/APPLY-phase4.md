@@ -129,7 +129,7 @@ unexpected, and wait for "continue".
 | Check | Lines | Expected |
 |---|---|---|
 | BEFORE 1 | 39 | `import_changes` |
-| BEFORE 2 | 48–49 | exactly these five rows, all prosecdef `false`; STOP if a fingerprint differs: `archive_import_batch(uuid)` `72e8b903ecb7eb06a6fd195f18e4e5ed`; `attach_import_rows(uuid,text,jsonb)` `a8b01f2a03fb8a4e754178395aa21440`; `create_import_batch(text,text,integer,text,date,text,integer,jsonb,jsonb,text)` `da4e5b16934cba8b1fc82fc5917719d1`; `insert_import_rows(uuid,jsonb)` `7446c13871aede12a1359b66fe065830`; `restore_import_batch(uuid)` `3ef9e3def69feec09197e68717726f9b` |
+| BEFORE 2 | 48–49 | exactly these five rows, all prosecdef `false`. Each row shows `md5` and `md5_no_cr` (the body with `\r` taken out; production bodies can hold `\r\n`, as `app_role()` did). A row passes if either matches its fingerprint; STOP only if neither does: `archive_import_batch(uuid)` `72e8b903ecb7eb06a6fd195f18e4e5ed`; `attach_import_rows(uuid,text,jsonb)` `a8b01f2a03fb8a4e754178395aa21440`; `create_import_batch(text,text,integer,text,date,text,integer,jsonb,jsonb,text)` `da4e5b16934cba8b1fc82fc5917719d1`; `insert_import_rows(uuid,jsonb)` `7446c13871aede12a1359b66fe065830`; `restore_import_batch(uuid)` `3ef9e3def69feec09197e68717726f9b` |
 | BEFORE 3 | 53–56 | exactly two rows: `activities`, `activity_type`, `text`, `b`, empty rule; `import_batches`, the same |
 | BEFORE 4 | 59–60 | no rows |
 | BEFORE 5 | 038's lines 59–60 | activities `1106`, batches `41`, import_rows as after 038; newest_edit: record (039 moved it) |

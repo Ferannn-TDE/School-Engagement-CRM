@@ -37,15 +37,15 @@
 -- BEFORE APPLYING (read-only). Paste the outputs into "Checked before applying".
 --   -- 1. 038 is applied. Expect import_changes.
 --   select to_regclass('public.import_changes');
---   -- 2. The five functions this file replaces are the ones REVERSE puts back. Expect
---   --    exactly these rows, all with prosecdef false. STOP if a fingerprint differs: the
---   --    body on production is then not the one in REVERSE.
+--   -- 2. The five functions this file replaces are the ones REVERSE puts back. Expect exactly
+--   --    these rows, prosecdef false. A row passes if md5 or md5_no_cr (\r taken out) matches;
+--   --    STOP if neither does: the body on production is then not the one in REVERSE.
 --   --      archive_import_batch(uuid)  72e8b903ecb7eb06a6fd195f18e4e5ed
 --   --      attach_import_rows(uuid,text,jsonb)  a8b01f2a03fb8a4e754178395aa21440
 --   --      create_import_batch(text,text,integer,text,date,text,integer,jsonb,jsonb,text)  da4e5b16934cba8b1fc82fc5917719d1
 --   --      insert_import_rows(uuid,jsonb)  7446c13871aede12a1359b66fe065830
 --   --      restore_import_batch(uuid)  3ef9e3def69feec09197e68717726f9b
---   select p.oid::regprocedure, p.prosecdef, md5(p.prosrc) from pg_proc p where p.pronamespace = 'public'::regnamespace
+--   select p.oid::regprocedure, p.prosecdef, md5(p.prosrc), md5(replace(p.prosrc, E'\r', '')) as md5_no_cr from pg_proc p where p.pronamespace = 'public'::regnamespace
 --     and p.proname in ('create_import_batch','insert_import_rows','attach_import_rows','archive_import_batch','restore_import_batch') order by 1::text;
 --   -- 3. The database's own rule for activity types, before this file adds one. Expect
 --   --    exactly two rows, activities and import_batches, each activity_type | text | b with

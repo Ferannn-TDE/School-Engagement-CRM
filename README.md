@@ -201,6 +201,7 @@ them needs a database or any secret.
 | `npm run verify:saves` | The school, contact, event and program forms and every archive wait for the database before saying saved; a failed save keeps the form open, and a second click while saving does nothing |
 | `npm run verify:event-edit` | The event form keeps times in Chicago time (no shift on a second edit, any browser zone, across daylight saving), has no End Date or Notes fields, and puts an event back if saving its schools fails |
 | `npm run verify:clear-fields` | Clearing an optional field on a school, contact or event saves null; fields not changed are left out, and zero is kept as zero |
+| `npm run verify:paged-reads` | Every database read that can return many rows is paged (1,000 rows per request), ordered by a unique key; fails on a new unpaged read |
 | `npm run verify:no-deletes` | No code under `src/` deletes from the database |
 | `npm run verify:no-names` | Visitors' names can't reach lists, exports or Reports |
 | `npm run verify:no-student-fields` | No student name, ID, birth date or email appears in the SIUE students code or migrations |
@@ -221,7 +222,8 @@ npm run lint && npm run build && npm run verify:import && npm run verify:activit
   && npm run verify:generate-lists \
   && npm run verify:saves \
   && npm run verify:event-edit \
-  && npm run verify:clear-fields
+  && npm run verify:clear-fields \
+  && npm run verify:paged-reads
 ```
 
 ## Open items and proposals

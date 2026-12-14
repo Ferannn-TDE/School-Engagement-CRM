@@ -1,4 +1,4 @@
-import { supabase, fetchAllRows } from './supabase';
+import { supabase, fetchAllRows, readAllPages } from './supabase';
 import { collectPages } from '../utils/paging';
 import type { MatchSchool } from '../utils/activityImportMatch';
 import type { PlannedActivity } from '../utils/activityImportFile';
@@ -107,13 +107,14 @@ export async function fetchImportBatch(batchId: string): Promise<ImportBatch | n
 
 /** Earlier batches saved from a file with the same bytes, archived ones included. */
 export async function findImportBatchesByHash(fileHash: string): Promise<ImportBatch[]> {
-  const { data, error } = await supabase
+  const rows = await readAllPages<ImportBatchRow>((from, to) => supabase
     .from('import_batches')
     .select('*')
     .eq('file_hash', fileHash)
-    .order('created_at', { ascending: false });
-  if (error) throw error;
-  return ((data ?? []) as ImportBatchRow[]).map((r) => rowToBatch(r));
+    .order('created_at', { ascending: false })
+    .order('batch_id', { ascending: true })
+    .range(from, to));
+  return rows.map((r) => rowToBatch(r));
 }
 
 export interface NewImportBatch {
@@ -179,10 +180,9 @@ const toImportRow = (r: ImportRowRow): ImportRow => ({
 
 /** A batch's saved rows, in file order. Empty for viewers (RLS) and for batches saved before 029. */
 export async function fetchImportRows(batchId: string): Promise<ImportRow[]> {
-  const { data, error } = await supabase
-    .from('import_rows').select('*').eq('batch_id', batchId).order('row_number');
-  if (error) throw error;
-  return ((data ?? []) as ImportRowRow[]).map(toImportRow);
+  const rows = await readAllPages<ImportRowRow>((from, to) => supabase
+    .from('import_rows').select('*').eq('batch_id', batchId).order('row_number').order('row_id').range(from, to));
+  return rows.map(toImportRow);
 }
 
 /** How many rows each batch has saved (0 = saved before 029, or a viewer). */
@@ -201,11 +201,10 @@ export async function fetchImportRowCounts(batchIds: string[]): Promise<Map<stri
 
 /** The visitors' names behind one activity (editors and admins only; [] for viewers). */
 export async function fetchVisitorNames(activityId: string): Promise<string[]> {
-  const { data, error } = await supabase
+  const rows = await readAllPages<{ visitor_name: string }>((from, to) => supabase
     .from('import_rows').select('visitor_name, row_number').eq('activity_id', activityId)
-    .not('visitor_name', 'is', null).order('row_number');
-  if (error) throw error;
-  return ((data ?? []) as { visitor_name: string }[]).map((r) => r.visitor_name);
+    .not('visitor_name', 'is', null).order('row_number').order('row_id').range(from, to));
+  return rows.map((r) => r.visitor_name);
 }
 
 /**

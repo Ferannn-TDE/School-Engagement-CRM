@@ -1,4 +1,4 @@
-import { supabase, fetchAllRows } from './supabase';
+import { supabase, fetchAllRows, readAllPages } from './supabase';
 import { acceptPatch, dismissPatch } from '../utils/pending';
 import type { VerificationStamp } from './schoolsService';
 import type { PendingMap } from '../utils/pending';
@@ -264,12 +264,15 @@ export async function importContactsBulk(
   const emails = [...new Set(contacts.map((c) => c.email.toLowerCase()).filter(Boolean))];
 
   // Fresh DB look-up — not relying on potentially-stale in-memory state
-  const { data: existingData, error: fetchError } = await supabase
-    .from('staff')
-    .select('*')
-    .in('email', emails);
-
-  if (fetchError) {
+  let existingData: StaffRow[];
+  try {
+    existingData = await readAllPages<StaffRow>((from, to) => supabase
+      .from('staff')
+      .select('*')
+      .in('email', emails)
+      .order('staff_id')
+      .range(from, to));
+  } catch (fetchError) {
     console.error('importContactsBulk: fetch existing failed', fetchError);
     throw fetchError;
   }

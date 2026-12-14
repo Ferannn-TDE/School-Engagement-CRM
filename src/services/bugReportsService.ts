@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { supabase, readAllPages } from './supabase';
 
 // Problem reports (db/024). Anyone signed in, viewers included, can file one and read
 // their own; only admins (db/023) read every report and resolve or archive them. The
@@ -87,13 +87,13 @@ export async function submitBugReport(page: string, description: string): Promis
 
 /** Every report an admin may see (anyone else gets only their own), newest first. */
 export async function fetchBugReports(): Promise<BugReport[]> {
-  const { data, error } = await supabase
+  const rows = await readAllPages<BugReportRow>((from, to) => supabase
     .from('bug_reports')
     .select('*')
     .order('created_at', { ascending: false })
-    .limit(500);
-  if (error) throw error;
-  return ((data ?? []) as BugReportRow[]).map(rowToReport);
+    .order('report_id', { ascending: true })
+    .range(from, to));
+  return rows.map(rowToReport);
 }
 
 export async function fetchIsAdmin(): Promise<boolean> {

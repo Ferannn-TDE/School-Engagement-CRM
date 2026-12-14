@@ -1,4 +1,4 @@
-import { supabase, fetchAllRows } from './supabase';
+import { supabase, fetchAllRows, readAllPages } from './supabase';
 import { acceptPatch, dismissPatch } from '../utils/pending';
 import type { PendingMap } from '../utils/pending';
 import type { School, SchoolType } from '../types';
@@ -249,12 +249,15 @@ export async function importSchoolsBulk(
   const names = [...new Set(schools.map((s) => s.name).filter(Boolean))];
 
   // Fresh DB look-up — not relying on potentially-stale in-memory state
-  const { data: existingData, error: fetchError } = await supabase
-    .from('schools')
-    .select('*')
-    .in('name', names);
-
-  if (fetchError) {
+  let existingData: SchoolRow[];
+  try {
+    existingData = await readAllPages<SchoolRow>((from, to) => supabase
+      .from('schools')
+      .select('*')
+      .in('name', names)
+      .order('facility_key')
+      .range(from, to));
+  } catch (fetchError) {
     console.error('importSchoolsBulk: fetch existing failed', fetchError);
     throw fetchError;
   }

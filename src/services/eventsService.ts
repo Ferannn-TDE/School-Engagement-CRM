@@ -99,12 +99,11 @@ async function fetchListedSchools(): Promise<Map<number, string[]>> {
 
 export async function fetchEvents(): Promise<Event[]> {
   // Archived events (db/009) are left out; Settings → Archived lists them.
-  const [{ data, error }, listed] = await Promise.all([
-    supabase.from('events').select('*').eq('archived', false),
+  const [rows, listed] = await Promise.all([
+    fetchAllRows<EventRow>('events', 'event_id', '*', { archived: false }),
     fetchListedSchools(),
   ]);
-  if (error) throw error;
-  return (data as EventRow[]).map((row) => rowToEvent(row, listed.get(row.event_id)));
+  return rows.map((row) => rowToEvent(row, listed.get(row.event_id)));
 }
 
 /**

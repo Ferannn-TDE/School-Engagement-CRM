@@ -82,3 +82,5 @@ jobs:
         run: npm run verify:event-edit
       - name: Clearing a field saves null
         run: npm run verify:clear-fields
+      - name: Every multi-row read is paged
+        run: npm run verify:paged-reads

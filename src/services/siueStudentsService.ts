@@ -1,4 +1,4 @@
-import { supabase, fetchAllRows } from './supabase';
+import { supabase, fetchAllRows, readAllPages } from './supabase';
 import type {
   OtherKind,
   SiueStudentBatch,
@@ -68,10 +68,10 @@ export async function fetchSiueStudentBatchPage(pageIndex: number, pageSize: num
 
 /** Earlier uploads of the same file (by SHA-256), newest first. */
 export async function findSiueStudentBatchesByHash(fileHash: string): Promise<SiueStudentBatch[]> {
-  const { data, error } = await supabase
-    .from('siue_student_batches').select('*').eq('file_hash', fileHash).order('created_at', { ascending: false });
-  if (error) throw error;
-  return ((data ?? []) as BatchRow[]).map(rowToBatch);
+  const rows = await readAllPages<BatchRow>((from, to) => supabase
+    .from('siue_student_batches').select('*').eq('file_hash', fileHash)
+    .order('created_at', { ascending: false }).order('batch_id', { ascending: true }).range(from, to));
+  return rows.map(rowToBatch);
 }
 
 export interface NewSiueStudentBatch {

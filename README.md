@@ -29,7 +29,7 @@ monthly scraper.
 | Routing, state | React Router v7; React Context with `useReducer` (`src/context/AppContext.tsx`) |
 | Tables, charts, forms | TanStack Table v8, Recharts v3, React Hook Form with Zod v4 |
 | Spreadsheets | SheetJS (`xlsx`) and PapaParse for imports and exports |
-| Backend | Supabase: PostgreSQL with row-level security, Auth (password plus authenticator app) |
+| Backend | Supabase: PostgreSQL with row-level security, Auth (email and password) |
 | Hosting | Vercel (`vercel.json` sends every path to `index.html`) |
 | Scraper | Python 3.11 in `Scraper/`, run monthly by GitHub Actions |
 
@@ -106,9 +106,8 @@ npm run lint       # ESLint
 
 - **New sign-ups start as viewers.** An admin raises them in Settings → Team. Every role
   change is logged there.
-- **Editors and admins need an authenticator app** (two-factor sign-in). The first time
-  they sign in they are asked to set one up (`/mfa/enroll`), and after that they enter
-  its code each time (`/mfa/verify`). Viewers sign in with a password only.
+- **Everyone signs in with email and password.** There is no authenticator step for any
+  role (db/037): what someone can do comes from their role alone.
 - The database enforces roles, not just the screens: a viewer's save is refused by
   row-level security, and the app explains why.
 - Handing over admin to a new maintainer, step by step: `db/README.md` → "Roles".
@@ -120,7 +119,7 @@ npm run lint       # ESLint
   brings it back. Signed-in users have no delete permission at all, and
   `npm run verify:no-deletes` fails CI if code tries one.
 - **Row-level security** on every table: signed-in users only, editors and admins for
-  changes, and the authenticator step for editors and admins.
+  changes.
 - **Bulk-delete guard.** A single delete of more than 100 rows is refused at the
   database (002), as a second layer.
 - **Edit locks on scraped fields.** When a person edits a school or contact field the

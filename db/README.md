@@ -40,6 +40,7 @@ how 001 and 002 went missing once (found and re-applied on 2026-09-26/28).
 | `031_event_schools.sql` | Applied 2026-11-19: `event_schools`, an event's participating schools (one row per event and school, archived rather than removed), and `set_event_schools(event, schools)`, which adds, restores and archives them in one transaction. `events.schools_involved` stays the host school from the scraper (one school, its foreign key), and the app never writes it. Protections as on every data table. The next migration is 032. |
 | `032_drop_legacy_all_policies.sql` | Applied 2026-12-02 (and `event_schools` tidied 2026-12-08): dropped leftover permissive `FOR ALL` policies across the 11 core/reference tables (`state`, `county`, `district`, `schools`, `staff`, `events`, `contacts`, `event_schools`, `programs`, `activities`, `import_batches`) and replaced them with explicit permissive `SELECT`, `INSERT`, and `UPDATE` policies paired with the restrictive `can_edit()` policies, keeping `editor`/`admin` writes working while enforcing read-only access for `viewer` accounts. The next migration is 033. |
 | `033_siue_student_counts.sql` | Applied 2026-12-08 under its draft name `032_siue_student_counts.sql`, renamed to 033 the same day because `032_drop_legacy_all_policies.sql` had taken 032 (only the file name changed). SIUE student counts by high school, editors and admins only for reading too (RLS on `can_edit()`; viewers get no rows). `siue_student_batches` (one row per upload: term, file name and SHA-256, row count, who, when), `siue_student_counts` (per upload, school and student type: a count of at least 1, CEEB as typed) and `siue_student_other_sources` (colleges and schools not in our list, by name as typed). Counts only: no column can hold a student's name, ID, birth date or email. Saved uploads can't be edited. An upload is the term's complete snapshot: the views `siue_student_current_batches`, `siue_student_current` and `siue_student_current_other` give each term's newest non-archived upload, so a new upload replaces the old one (kept as history, never added in) and archiving it brings the old one back. `save_siue_student_batch` saves an upload in one transaction; `archive_siue_student_batch` / `restore_siue_student_batch`. TEST 3: 24 checks PASS. The next migration is 034. |
+| `037_remove_mfa_requirement.sql` | Not yet applied. Removes the two-factor requirement (client decision: access is by role only). `app_role()` returns the assigned role at any sign-in level (its 023 body; security definer, `search_path = ''` and grants kept), and the restrictive "Require MFA (aal2)" policies on `user_roles` and `role_changes` are dropped. Nothing else checked aal. Problem reports already match the client's rule (viewers submit, only as themselves; only admins read other people's) and are unchanged. `auth.mfa_factors` and `assigned_role()` are left in place. Apply before deploying the app without the authenticator screens. Checks before applying, a rolled-back TEST (138 checks, 0 FAIL on a local copy) and REVERSE are in the file. Numbered 037 by the owner; 034 to 036 are not in the repo. |
 
 ## Open items (handoff, 2026-11-13)
 
@@ -120,7 +121,7 @@ activities (`isUsed`). Proposed:
 with the wrong activity type or event can only be archived and imported again. Proposed:
 
 - `change_import_batch(p_batch_id, p_activity_type, p_activity_type_other, p_event_id,
-  p_reason)`: editors and admins only (`can_edit()`, aal2), one transaction. It updates
+  p_reason)`: editors and admins only (`can_edit()`), one transaction. It updates
   the batch and every non-archived activity in it to the new type and event. **The date
   never changes**: activities keep the batch's own date even when the new event is on a
   different day.
@@ -139,7 +140,7 @@ with the wrong activity type or event can only be archived and imported again. P
 Visitors' names in `import_rows.visitor_name` are student data. Nothing is ever deleted,
 so a name is removed by blanking it on its row:
 
-1. An editor or admin (after the authenticator step) opens Import data → Activities →
+1. An editor or admin opens Import data → Activities →
    Recent imports → **View rows** on the batch.
 2. On the row, **Remove name**, and confirm. The name is blanked (`visitor_name = null`);
    the row, its school and its visitor count stay, so the activity and Reports are
@@ -219,8 +220,10 @@ cleared on restore.
   problem report (024). **editor**: read and change data. **viewer**: read only.
 - New accounts start as **viewer** (a trigger on `auth.users` adds the row). An admin
   grants edit access in Settings → Team.
+- Sign-in is email and password for every role (037). No authenticator is needed at any
+  level; factors enrolled before 037 stay on the account but are never asked for.
 - The database enforces it: every data table has restrictive "Editors add" and
-  "Editors change" policies next to the aal2 rule. A viewer's write fails with
+  "Editors change" policies. A viewer's write fails with
   `new row violates row-level security policy` (42501). The app hiding buttons is only
   a convenience.
 - Roles are keyed by account id (`user_roles.user_id`); the email column is only for
@@ -238,8 +241,7 @@ cleared on restore.
 
 **Handing over admin (e.g. to a new SIUE maintainer):**
 
-1. The new person signs up with their email address and sets up 2FA. They start
-   as a viewer.
+1. The new person signs up with their email address. They start as a viewer.
 2. An existing admin opens Settings → Team and makes them **admin**.
 3. The new admin signs in, opens Settings → Team, and confirms they can see every
    account and change a role (try a viewer → editor → viewer and check the log).

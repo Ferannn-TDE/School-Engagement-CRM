@@ -236,6 +236,14 @@ check('B06: first-time schools by month add up to the term figure', () => {
   assert.equal(reach(all.schools, all.activities, TERM).firstTimeIds.length, 4);
 });
 
+check('B10: the setup box counts imported activities and lists that count, and says what they are', () => {
+  const s = setupStatus(all, TODAY);
+  assert.deepEqual([s.importedActivities, s.importedLists], [5, 3]);
+  const page = source('src/pages/ReportsPage.tsx');
+  assert.doesNotMatch(page, /imported rows so far|scraper has run by hand/);
+  assert.match(page, /not typed in by hand/);
+});
+
 check('R3 backup: Export database keeps the rows the counts leave out', () => {
   const page = source('src/pages/SettingsPage.tsx');
   const body = page.slice(page.indexOf('exportDatabase({'), page.indexOf('})', page.indexOf('exportDatabase({')));

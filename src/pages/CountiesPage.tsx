@@ -360,7 +360,7 @@ export function CountiesPage() {
             <AnalysisSection
               icon={<BookOpen size={18} />}
               title="Programs by category"
-              description="Which kinds of programs run in each county — top 10 counties by total."
+              description="Schools with an active program of each kind, by county. Top 10 counties."
               badge={`${programCoverageByCounty.length} counties`}
             >
               {programCoverageByCounty.length > 0 ? (

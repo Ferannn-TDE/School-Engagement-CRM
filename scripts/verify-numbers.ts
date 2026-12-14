@@ -20,11 +20,13 @@ import { contactFreshness } from '../src/utils/freshness';
 import { buildContactList } from '../src/utils/generateList';
 import { meetingSummary } from '../src/utils/meetingSummary';
 import { priorityLists } from '../src/utils/priorities';
+import { programCoverage } from '../src/utils/programCoverage';
 import { eventStates, scopeToRegion, type Region } from '../src/utils/region';
 import { addMonths, eventImpact, monthly, reach, reportSnapshot } from '../src/utils/reports';
 import { setupStatus } from '../src/utils/setupStatus';
 import { studentCountText } from '../src/utils/siueStudents';
 import { readStudentParts } from '../src/utils/studentRead';
+import type { ProgramCategory } from '../src/types';
 import { loadFixtureRows, toAppData } from './reportsFixture';
 
 // ── A fixed clock: 4 pm in Chicago on Dec 13, 2026 ────────────────────────────────
@@ -256,6 +258,12 @@ check('B12: SIUE totals never mix two uploads', async () => {
   let m = 0;
   const changing = () => Promise.resolve(row(String(m++)));
   await assert.rejects(readStudentParts({ uploads: changing, counts: changing, other: changing }), /being replaced/);
+});
+
+check('B15: program coverage counts schools with an active program, not programs', () => {
+  const p = (schoolId: string, isActive = true) => ({ schoolId, isActive, category: 'robotics' as ProgramCategory });
+  assert.deepEqual([...programCoverage([p('c1'), p('c1'), p('c6', false), p('c9')], new Set(['c1', 'c6']))], [['robotics', 1]]);
+  assert.match(source('src/hooks/useCountyAnalytics.ts'), /programCoverage\(/, 'the Counties chart uses the same rule');
 });
 
 check('R3 backup: Export database keeps the rows the counts leave out', () => {

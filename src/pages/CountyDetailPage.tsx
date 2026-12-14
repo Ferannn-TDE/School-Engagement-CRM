@@ -25,6 +25,7 @@ import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../
 import { countyLabel, countyPath, mergeCountyRows, sameCounty } from '../utils/counties';
 import { attendanceByEvent, eventSourceLabel, outreachEvents, schoolsAtEvent, schoolsWithAttendance, isAttendance } from '../utils/events';
 import { eventDateText, newestEventFirst } from '../utils/eventTime';
+import { programCoverage as programCoverageOf } from '../utils/programCoverage';
 import { useToday } from '../hooks/useToday';
 
 /** School, Type, Contacts, Score, Engagement (the score's band, not the priority tier). */
@@ -200,16 +201,11 @@ export function CountyDetailPage() {
     [countyEvents, countyImports]
   );
 
-  // Program coverage: count per category across all county schools
+  // Program coverage: the county's schools with an active program of each kind
   const programCoverage = useMemo(() => {
-    const counts: Partial<Record<ProgramCategory, number>> = {};
-    for (const p of state.programs) {
-      if (countySchoolIds.has(p.schoolId) && p.isActive) {
-        counts[p.category] = (counts[p.category] ?? 0) + 1;
-      }
-    }
+    const counts = programCoverageOf(state.programs, countySchoolIds);
     return Object.values(ProgramCategory)
-      .map((cat) => ({ category: cat, label: ProgramCategoryLabels[cat], count: counts[cat] ?? 0 }))
+      .map((cat) => ({ category: cat, label: ProgramCategoryLabels[cat], count: counts.get(cat) ?? 0 }))
       .filter((c) => c.count > 0)
       .sort((a, b) => b.count - a.count);
   }, [state.programs, countySchoolIds]);
@@ -486,7 +482,7 @@ export function CountyDetailPage() {
             <div>
               <h2 className="text-base font-semibold text-neutral-800">Program Coverage</h2>
               <p className="text-xs text-neutral-500">
-                Active programs recorded across schools in {title}
+                Schools in {title} with an active program of each kind
               </p>
             </div>
           </div>

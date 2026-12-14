@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect, useId, useMemo } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
 import Papa from 'papaparse';
@@ -81,11 +81,14 @@ function DropzoneBody({
   isDragActive,
   idleLabel,
   hint,
+  hintId,
 }: {
   isParsing: boolean;
   isDragActive: boolean;
   idleLabel: string;
   hint: string;
+  /** The id screen readers use to read the hint as the file input's description. */
+  hintId: string;
 }) {
   if (isParsing) {
     return (
@@ -93,6 +96,7 @@ function DropzoneBody({
         <Loader2 className="w-12 h-12 mx-auto mb-4 text-siue-red animate-spin" />
         <p className="text-lg text-neutral-700 mb-2">Reading your file…</p>
         <p className="text-sm text-neutral-500">This can take a moment for large spreadsheets.</p>
+        <p id={hintId} className="sr-only">{hint}</p>
       </>
     );
   }
@@ -102,7 +106,7 @@ function DropzoneBody({
       <p className="text-lg text-neutral-700 mb-2">
         {isDragActive ? 'Drop file here' : idleLabel}
       </p>
-      <p className="text-sm text-neutral-500">{hint}</p>
+      <p id={hintId} className="text-sm text-neutral-500">{hint}</p>
     </>
   );
 }
@@ -178,6 +182,8 @@ export function ImportPage() {
   // ?tab=students, ?file=schools) so links and Back work.
   const [oldBatch] = useUrlState('batch');
   const [tabRaw, setTabRaw] = useUrlState('tab', 'people');
+  const combinedHintId = useId();
+  const fileHintId = useId();
   const [fileRaw, setFileRaw] = useUrlState('file', 'combined');
   const fileKind: 'combined' | 'schools' | 'contacts' =
     fileRaw === 'schools' || fileRaw === 'contacts' ? fileRaw : 'combined';
@@ -488,6 +494,7 @@ export function ImportPage() {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
     },
     maxFiles: 1,
+    noKeyboard: true, // the file input takes Tab instead (audit E04)
     maxSize: MAX_UPLOAD_BYTES,
     disabled: isParsing,
     onDrop: (files) => { if (files[0]) parseCombinedFile(files[0]); },
@@ -507,6 +514,7 @@ export function ImportPage() {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
     },
     maxFiles: 1,
+    noKeyboard: true, // the file input takes Tab instead (audit E04)
     maxSize: MAX_UPLOAD_BYTES,
     disabled: isParsing,
     onDrop: (files) => { if (files[0]) parseFile(files[0]); },
@@ -625,7 +633,7 @@ export function ImportPage() {
                 </div>
                 <div
                   {...getCombinedRootProps()}
-                  className={`border-2 border-dashed rounded-lg p-12 text-center transition-colors ${
+                  className={`drop-zone border-2 border-dashed rounded-lg p-12 text-center transition-colors ${
                     isParsing
                       ? 'border-neutral-200 bg-neutral-50 cursor-wait'
                       : isCombinedDragActive
@@ -633,10 +641,12 @@ export function ImportPage() {
                         : 'border-neutral-300 hover:border-siue-red cursor-pointer'
                   }`}
                 >
-                  <input {...getCombinedInputProps()} />
+                  {/* The file input itself takes Tab, with its name and what it accepts (audit E04). */}
+                  <input {...getCombinedInputProps({ 'aria-label': 'Schools and contacts file', 'aria-describedby': combinedHintId, tabIndex: 0, disabled: isParsing })} />
                   <DropzoneBody
                     isParsing={isParsing}
                     isDragActive={isCombinedDragActive}
+                    hintId={combinedHintId}
                     idleLabel="Drag and drop Excel file, or click to browse"
                     hint={`Accepts .xlsx or .xls files with Schools + Contacts sheets — up to ${formatBytes(MAX_UPLOAD_BYTES)}`}
                   />
@@ -853,7 +863,7 @@ export function ImportPage() {
                 </div>
                 <div
                   {...getRootProps()}
-                  className={`border-2 border-dashed rounded-lg p-12 text-center transition-colors ${
+                  className={`drop-zone border-2 border-dashed rounded-lg p-12 text-center transition-colors ${
                     isParsing
                       ? 'border-neutral-200 bg-neutral-50 cursor-wait'
                       : isDragActive
@@ -861,10 +871,12 @@ export function ImportPage() {
                         : 'border-neutral-300 hover:border-siue-red cursor-pointer'
                   }`}
                 >
-                  <input {...getInputProps()} />
+                  {/* The file input itself takes Tab, with its name and what it accepts (audit E04). */}
+                  <input {...getInputProps({ 'aria-label': 'File to import', 'aria-describedby': fileHintId, tabIndex: 0, disabled: isParsing })} />
                   <DropzoneBody
                     isParsing={isParsing}
                     isDragActive={isDragActive}
+                    hintId={fileHintId}
                     idleLabel="Drag and drop file, or click to browse"
                     hint={`Supports CSV and Excel (.xlsx, .xls) files — up to ${formatBytes(MAX_UPLOAD_BYTES)}`}
                   />

@@ -1,8 +1,6 @@
 {
   "rules": {
     "color-contrast": "E05",
-    "select-name": "E04",
-    "label": "E04",
     "definition-list": "not in Phase 5 (import detail summary uses <dl> wrongly)",
     "dlitem": "not in Phase 5 (import detail summary uses <dl> wrongly)"
   },
@@ -14,22 +12,16 @@
       "color-contrast"
     ],
     "admin /contacts @1440": [
-      "color-contrast",
-      "select-name"
+      "color-contrast"
     ],
     "admin /contacts @375": [
-      "color-contrast",
-      "select-name"
+      "color-contrast"
     ],
     "admin /counties/IL/Madison @1440": [
       "color-contrast"
     ],
     "admin /events @1440": [
-      "color-contrast",
-      "select-name"
-    ],
-    "admin /events @375": [
-      "select-name"
+      "color-contrast"
     ],
     "admin /events?view=calendar @1440": [
       "color-contrast"
@@ -38,12 +30,10 @@
       "color-contrast"
     ],
     "admin /import @1440": [
-      "color-contrast",
-      "label"
+      "color-contrast"
     ],
     "admin /import @375": [
-      "color-contrast",
-      "label"
+      "color-contrast"
     ],
     "admin /imports/20000000-0000-4000-8000-000000000001 @1440": [
       "definition-list",
@@ -54,11 +44,7 @@
       "dlitem"
     ],
     "admin /schools @1440": [
-      "color-contrast",
-      "select-name"
-    ],
-    "admin /schools @375": [
-      "select-name"
+      "color-contrast"
     ],
     "admin /schools/FAKE-002 @1440": [
       "color-contrast"
@@ -97,11 +83,7 @@
       "color-contrast"
     ],
     "viewer /schools @1440": [
-      "color-contrast",
-      "select-name"
-    ],
-    "viewer /schools @375": [
-      "select-name"
+      "color-contrast"
     ],
     "viewer /schools/FAKE-002 @1440": [
       "color-contrast"

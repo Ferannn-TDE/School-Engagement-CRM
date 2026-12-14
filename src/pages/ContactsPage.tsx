@@ -217,9 +217,10 @@ export function ContactsPage() {
           onSearchChange={setSearch}
           searchPlaceholder="Search contacts..."
           filters={[
-            { value: roleFilter, onChange: setRoleFilter, options: roleOptions, placeholder: 'All Roles', className: 'w-48' },
-            { value: schoolFilter, onChange: setSchoolFilter, options: schoolOptions, placeholder: 'All Schools', className: 'w-48' },
+            { label: 'Role', value: roleFilter, onChange: setRoleFilter, options: roleOptions, placeholder: 'All Roles', className: 'w-48' },
+            { label: 'School', value: schoolFilter, onChange: setSchoolFilter, options: schoolOptions, placeholder: 'All Schools', className: 'w-48' },
             {
+              label: 'Status',
               value: activeFilter,
               onChange: setActiveFilter,
               options: [

@@ -246,7 +246,7 @@ export function EventsPage() {
           <>
             <FilterBar
               filters={[
-                { value: sourceFilter, onChange: setSourceFilter, options: EVENT_SOURCE_OPTIONS, placeholder: 'All sources', className: 'w-48' },
+                { label: 'Source', value: sourceFilter, onChange: setSourceFilter, options: EVENT_SOURCE_OPTIONS, placeholder: 'All sources', className: 'w-48' },
               ]}
               onClear={() => setSourceFilter('')}
             />

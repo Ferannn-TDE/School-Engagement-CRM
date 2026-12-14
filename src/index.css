@@ -161,6 +161,12 @@ body {
   --tw-ring-offset-shadow: 0 0 #0000 !important;
 }
 
+/* A drop area shows the ring while its file input has keyboard focus (audit E04). */
+.drop-zone:has(input[type="file"]:focus-visible) {
+  outline: 3px solid var(--palette-focus);
+  outline-offset: 2px;
+}
+
 @media (hover: hover) {
   [data-own-focus]:focus-visible {
     outline: none !important;

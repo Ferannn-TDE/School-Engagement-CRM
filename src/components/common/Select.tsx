@@ -1,4 +1,4 @@
-import { type SelectHTMLAttributes, forwardRef } from 'react';
+import { type SelectHTMLAttributes, forwardRef, useId } from 'react';
 import { classNames } from '../../utils/helpers';
 
 interface SelectOption {
@@ -15,7 +15,9 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
   ({ label, error, options, placeholder, className, id, required, ...props }, ref) => {
-    const selectId = id || label?.toLowerCase().replace(/\s+/g, '-');
+    // A unique id, so the label always points at this select (audit E04).
+    const autoId = useId();
+    const selectId = id || autoId;
     return (
       <div className="w-full">
         {label && (

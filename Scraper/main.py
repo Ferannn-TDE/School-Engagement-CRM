@@ -21,6 +21,7 @@ from helpers import (
     WORKERS,
     json_value,
     read_json,
+    run_main,
     school_result_from_dict,
     write_json,
 )
@@ -354,4 +355,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    run_main(main)

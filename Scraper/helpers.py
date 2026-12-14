@@ -1240,3 +1240,25 @@ def insert_district(self, name, county, state):
 
     return response.data[0]["district_id"]
 
+
+
+def run_main(entry, *args):
+    """Run a command-line entry point; on a crash print where it failed, not the error's text.
+
+    A database error's text can carry a row's values (a duplicate email, for one), and the
+    monthly run's log is readable on GitHub (audit C12). The type and SQLSTATE say what
+    kind of failure it was; rerun locally to see the full message.
+    """
+    import sys
+    import traceback
+
+    try:
+        return entry(*args)
+    except Exception as error:
+        state = getattr(error, "sqlstate", None)
+        kind = type(error).__name__ + (f" (SQLSTATE {state})" if state else "")
+        print("Traceback (most recent call last):\n"
+              + "".join(traceback.format_tb(error.__traceback__))
+              + f"{kind}: details hidden so no database values reach the log.",
+              file=sys.stderr, flush=True)
+        sys.exit(1)

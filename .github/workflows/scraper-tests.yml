@@ -5,10 +5,12 @@ on:
     paths:
       - 'Scraper/**'
       - '.github/workflows/scraper-tests.yml'
+      - '.github/workflows/monthly-scraper.yml'
   pull_request:
     paths:
       - 'Scraper/**'
       - '.github/workflows/scraper-tests.yml'
+      - '.github/workflows/monthly-scraper.yml'
   workflow_dispatch:
 
 permissions:

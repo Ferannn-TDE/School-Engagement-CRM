@@ -1,6 +1,6 @@
 -- 046 — An upload's rollback compares content only, so a rolled-back upload no longer blocks the one before it
 --
--- NOT APPLIED. Needs 042.
+-- Applied to production 2026-12-14 (TEST stopped, see the end). Needs 042.
 --
 -- Why: on production (Dec 14), upload A added a TEST contact, upload B changed its phone, and
 -- B was rolled back, which put the phone back. A's rollback was then refused: "TEST - delete me
@@ -235,5 +235,18 @@ commit;
 -- Checked before applying (paste the BEFORE APPLYING outputs here, inside a comment)
 -- ============================================================================
 /*
-Not applied yet.
+Applied to production on Dec 14, 2026 (SQL Editor, by Ferannn-TDE).
+BEFORE 1: 5aff3e75-d1e5-4a2b-849f-8b991a059f04 TEST-p4-directory.xlsx false;
+          85e78e3d-528f-41ee-aeab-7410ad057452 TEST-p4-contacts-edit.xlsx true;
+          671fa543-0e2e-45f2-905a-d17a7e97a34d TEST-p5-school.xlsx true          expected: the same
+BEFORE 2: 3b9c59e5a105e3942eb483c3c9f73196, 3b9c59e5a105e3942eb483c3c9f73196, true, {search_path=""}          expected: the same
+BEFORE 3: 5aff3e75-… 4; 671fa543-… 1; 85e78e3d-… 1          expected: the same
+Migration: no error. (No warning shown.)
+TEST: STOPPED. It didn't reach its message:
+          ERROR: 23514: new row for relation "staff" violates check constraint "staff_missing_after_three_runs"
+          at "update public.staff set last_scraped_at = now(), missed_runs = 2, missing_since = now(), …" (check 4)
+          expected: 16 PASS, 0 FAIL
+          The error rolled back everything the TEST did. Cause: the TEST sets missing_since with
+          missed_runs = 2, and db/011 allows missing_since only once missed_runs reaches 3. The local
+          base the TEST was rehearsed on didn't have that rule. Not fixed; AFTER checks not run.
 */

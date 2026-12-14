@@ -16,6 +16,8 @@
 --   * use: that field gets the website's value, its pending entry goes and its lock goes.
 --     No other lock and no other pending entry is touched. For a contact's school, their
 --     link in contacts moves to the new school too, as the contact form does.
+--   * which fields: the ones the db/012 lock trigger on that table protects, read from the
+--     trigger's own arguments each time, so the two can't drift apart.
 --   * refused, with nothing changed: a viewer, a field that isn't waiting any more, a value
 --     that has changed since the page was opened, an archived record, an unknown field.
 --
@@ -31,18 +33,20 @@
 --   select oid::regprocedure from pg_proc where proname = 'resolve_website_update';
 --   -- 2. The db/012 lock trigger is on both tables. Expect 2 rows: schools and staff.
 --   select tgrelid::regclass, tgname from pg_trigger where tgname = 'protect_manual_edits' order by 1::text;
---   -- 3. Every protected column is one this file knows. Expect no rows.
---   select t.tgrelid::regclass as on_table, c.col
+--   -- 3. The fields each lock trigger protects: these are the ones that can be answered.
+--   --    Expect 16 for schools and 7 for staff (db/006).
+--   select t.tgrelid::regclass as on_table, count(*), string_agg(c.col, ', ' order by c.col)
 --   from pg_trigger t, unnest(string_to_array(encode(t.tgargs, 'escape'), '\000')) as c(col)
---   where t.tgname = 'protect_manual_edits' and c.col <> '' and c.col <> all (
---     array['name', 'phone', 'address', 'type_of_school', 'admin', 'city', 'zipcode', 'grades_served', 'website',
---           'county_name', 'is_active', 'notes', 'enrollment', 'grade_range', 'priority_tier', 'state_code',
---           'email', 'job_name', 'school_worked_at']);
+--   where t.tgname = 'protect_manual_edits' and c.col <> '' group by 1 order by 1::text;
 --   -- 4. contacts has one link per school and contact. Expect a unique or primary key
 --   --    on exactly (school_id, staff_id).
 --   select conname, pg_get_constraintdef(oid) from pg_constraint
 --   where conrelid = 'public.contacts'::regclass and contype in ('p', 'u');
---   -- 5. Questions waiting now, to compare after (applying changes none of them).
+--   -- 5. The lock trigger is the one this was tested against. Expect
+--   --    56ba06597b96e0b0ea46b76ff2d12312 (comments and spaces are left out of it). If not, stop.
+--   select md5(regexp_replace(regexp_replace(prosrc, '--[^\n]*', '', 'g'), '\s+', '', 'g')) from pg_proc
+--   where oid = 'public.protect_manual_edits()'::regprocedure;
+--   -- 6. Questions waiting now, to compare after (applying changes none of them).
 --   select 'schools' as t, count(*) from public.schools where pending_scraped <> '{}'
 --   union all select 'staff', count(*) from public.staff where pending_scraped <> '{}';
 
@@ -62,10 +66,10 @@ begin
   if not public.can_edit() then
     raise exception 'Only editors and admins can answer a website update' using errcode = '42501';
   end if;
-  if v_key is null or p_choice is null or p_choice not in ('use', 'keep') or p_column is null or p_column <> all (case p_table
-       when 'schools' then array['name', 'phone', 'address', 'type_of_school', 'admin', 'city', 'zipcode', 'grades_served',
-         'website', 'county_name', 'is_active', 'notes', 'enrollment', 'grade_range', 'priority_tier', 'state_code']
-       else array['name', 'phone', 'email', 'job_name', 'school_worked_at', 'is_active', 'notes'] end) then
+  -- The fields are the ones this table's own lock trigger protects (its arguments).
+  if v_key is null or p_choice is null or p_choice not in ('use', 'keep') or p_column is null or not exists (
+       select 1 from pg_catalog.pg_trigger g, unnest(string_to_array(encode(g.tgargs, 'escape'), '\000')) as f(col)
+        where g.tgrelid = format('public.%I', p_table)::regclass and g.tgname = 'protect_manual_edits' and f.col <> '' and f.col = p_column) then
     raise exception 'Unknown field or answer';
   end if;
 
@@ -113,7 +117,7 @@ notify pgrst, 'reload schema';
 -- TEST (after applying). One block; run it whole. It makes two test accounts, two schools
 -- and a contact, answers website updates as an editor and as a viewer, and ends with an
 -- exception so EVERYTHING it did is rolled back (the exception is expected). Its message
--- gives the counts and prints any line that isn't a PASS. Expect 19 PASS, 0 FAIL.
+-- gives the counts and prints any line that isn't a PASS. Expect 25 PASS, 0 FAIL.
 -- ============================================================================
 /*
 do $test$
@@ -125,7 +129,7 @@ declare
   stid integer;
   editor_claims text; viewer_claims text;
   s record; before_row jsonb; after_row jsonb; got jsonb;
-  res text[] := '{}';
+  res text[] := '{}'; refused text[] := '{}';
   pass integer; fail integer;
   wait jsonb := '{"phone":   {"value": "618-555-0199", "seen_at": "2026-12-01T00:00:00Z"},
                   "address": {"value": "2 New Street", "seen_at": "2026-12-01T00:00:00Z"},
@@ -148,6 +152,12 @@ begin
   returning staff_id into stid;
   insert into public.contacts (school_id, staff_id) values (sid, stid);
 
+  res := res || format('%s 0 the lock trigger is the one this was tested against', (select case when
+    md5(regexp_replace(regexp_replace(prosrc, '--[^\n]*', '', 'g'), '\s+', '', 'g')) = '56ba06597b96e0b0ea46b76ff2d12312' then 'PASS' else 'FAIL' end
+    from pg_catalog.pg_proc where oid = 'public.protect_manual_edits()'::regprocedure));
+  res := res || format('%s 0b and it is on, on both tables', (select case when count(*) = 2 and bool_and(tgenabled in ('O', 'A')) then 'PASS' else 'FAIL' end
+    from pg_catalog.pg_trigger where tgname = 'protect_manual_edits' and tgrelid in ('public.schools'::regclass, 'public.staff'::regclass)));
+
   set local role authenticated;
 
   -- 1. A viewer is refused and changes nothing.
@@ -165,8 +175,11 @@ begin
 
   -- 2. Keep yours: only that entry is marked; value, locks and the other entries stay.
   perform set_config('request.jwt.claims', editor_claims, true);
+  select to_jsonb(t) into before_row from public.schools t where facility_key = sid;
   got := public.resolve_website_update('schools', sid, 'phone', 'keep', '"618-555-0199"');
   select * into s from public.schools where facility_key = sid;
+  res := res || format('%s 2e keep: no field and no lock changed, only the list of questions',
+    case when to_jsonb(s) - 'pending_scraped' = before_row - 'pending_scraped' then 'PASS' else 'FAIL' end);
   res := res || format('%s 2 keep: the phone stays and stays locked', case when s.phone = '618-555-0100' and 'phone' = any (s.manual_fields) then 'PASS' else 'FAIL' end);
   res := res || format('%s 2b keep: marked dismissed, by the signed-in person',
     case when s.pending_scraped #>> '{phone,dismissed}' = 'true' and s.pending_scraped #>> '{phone,dismissed_by}' = 'test043-editor@example.invalid'
@@ -177,8 +190,12 @@ begin
 
   -- 3. A colleague locks another field after this page was opened; then "use this".
   update public.schools set grade_range = '9-12' where facility_key = sid;
+  select to_jsonb(t) into before_row from public.schools t where facility_key = sid;
   perform public.resolve_website_update('schools', sid, 'address', 'use', '"2 New Street"');
   select * into s from public.schools where facility_key = sid;
+  res := res || format('%s 3e use: the only differences are the address, its lock, its question and the edit stamp',
+    case when to_jsonb(s) - array['address', 'manual_fields', 'pending_scraped', 'updated_at', 'updated_by'] = before_row - array['address', 'manual_fields', 'pending_scraped', 'updated_at', 'updated_by']
+      and to_jsonb(s.manual_fields) = (before_row -> 'manual_fields') - 'address' and s.pending_scraped = (before_row -> 'pending_scraped') - 'address' then 'PASS' else 'FAIL' end);
   res := res || format('%s 3 use: the address is the website''s, unlocked, and its entry is gone',
     case when s.address = '2 New Street' and not ('address' = any (s.manual_fields)) and not (s.pending_scraped ? 'address') then 'PASS' else 'FAIL' end);
   res := res || format('%s 3b use: every other lock stays, the colleague''s too',
@@ -228,6 +245,29 @@ begin
     case when (select count(*) from public.contacts where staff_id = stid and school_id = sid2 and not archived) = 1
       and (select count(*) from public.contacts where staff_id = stid and school_id = sid and archived) = 1 then 'PASS' else 'FAIL' end);
 
+  -- 6c. After "use", the trigger really treats the field as unlocked: the scraper may change it,
+  --     and a field still locked stays as the person left it.
+  reset role;
+  perform set_config('request.jwt.claims', '', true);
+  update public.schools set address = '3 Scraped Street', city = 'Scrapedville' where facility_key = sid;
+  select * into s from public.schools where facility_key = sid;
+  res := res || format('%s 6c the scraper can now change the unlocked field, and not a locked one',
+    case when s.address = '3 Scraped Street' and s.city = 'Testville' and s.pending_scraped ? 'city' then 'PASS' else 'FAIL' end);
+  perform set_config('request.jwt.claims', editor_claims, true);
+  set local role authenticated;
+
+  -- 6d. Every field the two triggers protect can be answered, and no other one.
+  for s in select t.tgrelid::regclass::text as tab, f.col from pg_catalog.pg_trigger t, unnest(string_to_array(encode(t.tgargs, 'escape'), '\000')) as f(col)
+            where t.tgname = 'protect_manual_edits' and f.col <> '' loop
+    begin
+      perform public.resolve_website_update(replace(s.tab, 'public.', ''), case when s.tab like '%staff' then stid::text else sid2 end, s.col, 'keep', '"nothing is waiting"');
+      refused := refused || (s.tab || '.' || s.col);
+    exception when raise_exception then
+      if sqlerrm like 'Unknown field%' then refused := refused || (s.tab || '.' || s.col); end if;
+    end;
+  end loop;
+  res := res || format('%s 6d every field the triggers protect can be answered%s', case when refused = '{}' then 'PASS' else 'FAIL' end, case when refused <> '{}' then ': not ' || refused::text end);
+
   -- 7. An archived record.
   update public.schools set archived = true where facility_key = sid;
   begin
@@ -267,4 +307,7 @@ notify pgrst, 'reload schema';
 -- ============================================================================
 /*
 Not applied yet.
+
+Tested locally on Dec 14, 2026, on a Postgres with production's columns, NOT NULLs, foreign
+keys and trigger bodies: TEST 25 PASS, 0 FAIL; 4 rules broken on purpose, each caught.
 */

@@ -10,10 +10,9 @@
 -- edit.
 --
 -- What it does:
---   * directory_fingerprint compares content only. Content means the same thing it means for
---     the "Last updated" stamp (db/027, stamp_record_changes): every column except stamps,
---     scraper bookkeeping, edit locks, archive and verified fields. A contact's live school
---     links still count, as in 042.
+--   * directory_fingerprint compares content only: updated_at, updated_by and created_at are
+--     left out, as well as what 042 already left out (archive stamps and scraper bookkeeping).
+--     Everything else still counts, as in 042, including a contact's live school links.
 --   * A person's edit and a value the scraper changes still count as edits. A scraper run that
 --     only touches its own bookkeeping still doesn't.
 --   * The fingerprints stored for the TEST uploads on production are recomputed with the new
@@ -48,7 +47,8 @@ begin
 end
 $only_test_uploads$;
 
--- A record's content: what isn't bookkeeping (the list in stamp_record_changes, db/027).
+-- A record without what isn't an edit: archive stamps, what every scraper run touches, and
+-- (new in 046) the created and updated stamps.
 create or replace function public.directory_fingerprint(p_school_id text, p_staff_id integer)
 returns text language sql stable security definer set search_path = '' as $fn$
   select case when p_staff_id is null
@@ -56,12 +56,9 @@ returns text language sql stable security definer set search_path = '' as $fn$
     else (select md5((to_jsonb(t) - not_content)::text
                  || (select coalesce(string_agg(c.school_id, ',' order by c.school_id), '') from public.contacts c where c.staff_id = t.staff_id and (not c.archived or t.archived)))
             from public.staff t where t.staff_id = p_staff_id) end
-  from (select array['updated_at', 'updated_by', 'created_at',
-                     'last_scraped_at', 'source_status', 'source_checked_at', 'missed_runs', 'missing_since',
-                     'scraper_score', 'scraper_score_at', 'is_scraped', 'data_source', 'pending_scraped',
-                     'manual_fields',
-                     'archived', 'archived_at', 'archived_by',
-                     'is_verified', 'last_verified_at', 'verified_by'] as not_content) x;
+  from (select array['archived', 'archived_at', 'archived_by', 'pending_scraped', 'last_scraped_at', 'source_status', 'source_checked_at',
+                     'missed_runs', 'missing_since', 'scraper_score', 'scraper_score_at',
+                     'updated_at', 'updated_by', 'created_at'] as not_content) x;
 $fn$;
 
 update public.directory_import_items set fingerprint = public.directory_fingerprint(school_id, staff_id)
@@ -82,7 +79,7 @@ commit;
 -- TEST (after applying). One block; run it whole. It makes a test editor, test schools and
 -- contacts, works as the editor and as the scraper, and ends with an exception so EVERYTHING it
 -- did is rolled back (the exception is expected). Its message gives the counts and prints any
--- line that isn't a PASS. Expect 15 PASS, 0 FAIL.
+-- line that isn't a PASS. Expect 16 PASS, 0 FAIL.
 -- ============================================================================
 /*
 do $test$
@@ -151,18 +148,19 @@ begin
   got := pg_temp.try(format('select public.restore_directory_import(%L)', a ->> 'import_id'));
   res := res || pg_temp.ok('1f and restores', (got ->> 'contacts')::integer = 1 and (select not archived from public.staff where staff_id = c_a));
 
-  -- 2. The deliberate break: a fingerprint that counts the stamps, as 042's did. Under it, the
+  -- 2. The deliberate break: a fingerprint that counts the updated stamps, as 042's did. Under it, the
   -- production case is blocked again, so check 1d can fail. Then the migration's recompute.
   reset role;
   perform set_config('request.jwt.claims', '', true);
   fp_046 := pg_get_functiondef('public.directory_fingerprint(text,integer)'::regprocedure);
   execute replace(fp_046, '''updated_at'', ''updated_by'', ', '');
+  res := res || pg_temp.ok('2 the break is in place', pg_get_functiondef('public.directory_fingerprint(text,integer)'::regprocedure) <> fp_046);
   perform set_config('request.jwt.claims', editor_claims, true);
   set local role authenticated;
   a2 := pg_temp.up('TEST 046 A2.xlsx', 'TEST 046 School Bo', 'Test Bo', 'test046-bo@example.invalid', '618-555-0104', st);
   b := pg_temp.up('TEST 046 B2.xlsx', 'TEST 046 School Bo', 'Test Bo', 'test046-bo@example.invalid', '618-555-0188', st);
   perform public.roll_back_directory_import((b ->> 'import_id')::uuid);
-  res := res || pg_temp.ok('2 the break is caught: counting stamps blocks the same case', pg_temp.blocks(a2) = 'Test Bo was edited by test046-editor@example.invalid');
+  res := res || pg_temp.ok('2b the break is caught: counting stamps blocks the same case', pg_temp.blocks(a2) = 'Test Bo was edited by test046-editor@example.invalid');
   reset role;
   perform set_config('request.jwt.claims', '', true);
   execute fp_046;
@@ -170,7 +168,7 @@ begin
   update public.directory_import_items set fingerprint = public.directory_fingerprint(school_id, staff_id) where import_id = (a2 ->> 'import_id')::uuid;
   perform set_config('request.jwt.claims', editor_claims, true);
   set local role authenticated;
-  res := res || pg_temp.ok('2b with 046''s fingerprint back and the stored ones recomputed, nothing blocks it', pg_temp.blocks(a2) is null);
+  res := res || pg_temp.ok('2c with 046''s fingerprint back and the stored ones recomputed, nothing blocks it', pg_temp.blocks(a2) is null);
 
   -- 3. A person's edit still counts.
   p := pg_temp.up('TEST 046 P.xlsx', 'TEST 046 School P', 'Test Pat', 'test046-pat@example.invalid', '618-555-0101', st);

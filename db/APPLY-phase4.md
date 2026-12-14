@@ -249,17 +249,18 @@ Not applied. Follows the same rules as 038 to 045.
 
 | Check | Lines | Expected |
 |---|---|---|
-| BEFORE 1 | 30 | exactly three rows: `5aff3e75-…` `TEST-p4-directory.xlsx` `false`; `85e78e3d-…` `TEST-p4-contacts-edit.xlsx` `true`; `671fa543-…` `TEST-p5-school.xlsx` `true` |
-| BEFORE 2 | 33–34 | md5 and md5_no_cr both `3b9c59e5a105e3942eb483c3c9f73196`; `true`; `{search_path=""}` |
-| BEFORE 3 | 37 | `5aff3e75-…` 4; `671fa543-…` 1; `85e78e3d-…` 1 |
+| BEFORE 1 | 29 | exactly three rows: `5aff3e75-…` `TEST-p4-directory.xlsx` `false`; `85e78e3d-…` `TEST-p4-contacts-edit.xlsx` `true`; `671fa543-…` `TEST-p5-school.xlsx` `true` |
+| BEFORE 2 | 32–33 | md5 and md5_no_cr both `3b9c59e5a105e3942eb483c3c9f73196`; `true`; `{search_path=""}` |
+| BEFORE 3 | 36 | `5aff3e75-…` 4; `671fa543-…` 1; `85e78e3d-…` 1 |
 
-- **Migration:** lines 39–70 (32 lines). Starts `begin;` / `do $only_test_uploads$`; ends
+- **Migration:** lines 38–67 (30 lines). Starts `begin;` / `do $only_test_uploads$`; ends
   ` where import_id in (…);` / `commit;`. If any other upload exists it stops with
   `046 stopped, nothing changed: …`: that is a stop.
-- **TEST:** lines 88–211 (124 lines). Expect
-  `TEST 046 finished: 15 PASS, 0 FAIL. Everything above was rolled back.`
-- **After:** lines 74–75: total `6`, stale `0`. Lines 77–78: `true`, `{search_path=""}`, md5 recorded
-  (locally `b9e1bfdea487d03675d7bce8e79759df`).
+- **TEST:** lines 85–209 (125 lines). Expect
+  `TEST 046 finished: 16 PASS, 0 FAIL. Everything above was rolled back.`
+- **After:** lines 71–72: total `6`, stale `0`. Lines 74–75: `true`, `{search_path=""}`, md5 recorded
+  (locally `78dd80a2faab3120e7c7f70b52ab84d5`).
+- **Then, in the app:** roll back D1 (`5aff3e75-…`, TEST-p4-directory.xlsx) so it shows as rolled back.
 
 ## Rehearsed
 

@@ -57,9 +57,8 @@ Known, decided not to build yet. Each needs an owner or a client decision.
    titles, emails and phones. Visitor names, SIUE student counts, other people's problem
    reports and the role tables stay editor or admin only. A viewer reading contacts row
    by row is intended, not a leak. See "Client decisions" below.
-3. **Run `verify:reports-sql` in CI.** It needs a Postgres; it only runs locally today
-   (`REPORTS_TEST_DATABASE_URL`). A Postgres service in `.github/workflows/ci.yml` would
-   cover it. CI also only runs on PRs into `main`.
+3. **Closed 2026-12-13: `verify:reports-sql` runs in CI**, on a throwaway Postgres service
+   in `.github/workflows/ci.yml`. CI still only runs on PRs into `main`.
 4. **Event Type "Not set" on existing events.** Event Type is saved since 028; every earlier
    event (254 on 2026-11-12) shows "Not set" until edited. The client could set the IACAC
    college fairs to "Outreach Fair" in one update, if they want.

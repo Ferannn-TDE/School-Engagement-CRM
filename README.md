@@ -209,7 +209,7 @@ them needs a database or any secret.
 | `npm run verify:no-names` | Visitors' names can't reach lists, exports or Reports |
 | `npm run verify:no-student-fields` | No student name, ID, birth date or email appears in the SIUE students code or migrations |
 | `npm run verify:no-mfa` | No code under `src/` checks the sign-in level (aal) or calls the MFA API: access is by role only (db/037) |
-| `npm run verify:reports-sql` | The SQL in `db/checks/reports_checks.sql` gives the same figures as the app. Not in CI: it needs a throwaway Postgres, set in `REPORTS_TEST_DATABASE_URL` |
+| `npm run verify:reports-sql` | The SQL in `db/checks/reports_checks.sql` gives the same figures as the app, and the checks that must always hold do. CI runs it on a throwaway Postgres; elsewhere it needs one set in `REPORTS_TEST_DATABASE_URL`, and skips without it |
 
 Run all the CI checks locally before opening a pull request:
 

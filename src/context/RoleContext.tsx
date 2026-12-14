@@ -31,14 +31,12 @@ export function RoleProvider({ children }: { children: ReactNode }) {
     []
   );
 
-  // Read again whenever the sign-in level changes: an editor whose session drops to a
-  // password-only sign-in (aal1) is a viewer to the database (db/025), and the controls
-  // follow straight away, without a reload.
-  const { mfaLevel } = useAuth();
-  const level = mfaLevel?.currentLevel ?? null;
+  // Read again on every sign-in event for this account (token refresh, the tab coming
+  // back): a role an admin changed reaches an open tab without a reload.
+  const { sessionVersion } = useAuth();
   useEffect(() => {
     void load().then(apply);
-  }, [load, apply, level]);
+  }, [load, apply, sessionVersion]);
 
   const refresh = useCallback(async () => {
     apply(await load());

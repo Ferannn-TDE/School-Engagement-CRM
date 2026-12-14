@@ -8,7 +8,7 @@ import { useAppContext } from '../../context/useAppContext';
 import { ContactMethodLabels, IN_PERSON_ACTIVITY_TYPES } from '../../types';
 import { parseVisitors } from '../../utils/visitors';
 import { specifyError } from '../../utils/labels';
-import { activityDateError, futureDateNote, latestActivityDay } from '../../utils/activityDates';
+import { activityDateError, EARLIEST_DAY, futureDateNote, latestActivityDay } from '../../utils/activityDates';
 import toast from 'react-hot-toast';
 import { focusFirstProblem, MAX, textProblem } from '../../utils/formRules';
 import { writeErrorMessage } from '../../utils/writeErrors';
@@ -34,7 +34,7 @@ export function LogContactForm({ schoolId, onClose }: LogContactFormProps) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  // Past dates and up to a year ahead; a future one is saved as upcoming (utils/activityDates).
+  // From 2000 to 2 years ahead; a future one is saved as upcoming (utils/activityDates).
   const dateError = activityDateError(date);
   const isFuture = !dateError && date > today;
   // Only in-person types have visitors; a count typed before switching to a call is dropped.
@@ -97,6 +97,7 @@ export function LogContactForm({ schoolId, onClose }: LogContactFormProps) {
           label="Date"
           type="date"
           required
+          min={EARLIEST_DAY}
           max={latestActivityDay()}
           value={date}
           error={dateError || undefined}

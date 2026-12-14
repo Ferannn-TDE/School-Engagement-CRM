@@ -8,6 +8,21 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 export { PAGE_SIZE };
 
+/**
+ * Every row of a read, a page at a time (audit A11): one request returns at most 1,000
+ * rows. `page` must end in .range(from, to) and order by a unique key, so pages neither
+ * skip nor repeat rows. scripts/verify-paged-reads.mjs fails on a new unpaged read.
+ */
+export function readAllPages<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>
+): Promise<T[]> {
+  return collectPages<T>(async (from, to) => {
+    const { data, error } = await page(from, to);
+    if (error) throw error;
+    return (data ?? []) as T[];
+  });
+}
+
 export async function fetchAllRows<T>(
   table: string,
   orderBy: string | string[],

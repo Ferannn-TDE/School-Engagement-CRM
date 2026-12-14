@@ -179,13 +179,11 @@ export interface Event {
   source?: 'school_calendar' | 'iacac' | 'manual' | 'import';
   /** events.category (db/007). 'school_testing_date' = a busy date, not outreach. */
   category?: string;
-  endDate?: string;
   location: string;
   participatingSchools: string[];
   /** The school whose calendar listed the event (events.schools_involved); not removable in the app. */
   hostSchoolId?: string;
   attendeeCount?: number;
-  notes?: string;
   createdAt: string;
   updatedAt: string;
 }

@@ -252,6 +252,10 @@ export function SiueStudentImport() {
           setParseError(
             read.reason === 'student-level'
               ? `"${file.name}" has a column headed “${read.header.text}” (cell ${read.header.cell}). This upload takes counts only, never anything about a single student. Remove that column and upload again. Nothing was read or saved.`
+              : read.reason === 'extra-column'
+                ? `"${file.name}" has “${read.header.text}” in column ${read.column} (cell ${read.header.cell}). This upload takes columns A to F only: School name, City, State, Student count, Student type, CEEB code. Remove column ${read.column} and anything after it, then upload again. Nothing was read or saved.`
+              : read.reason === 'unknown-header'
+                ? `"${file.name}" has the heading “${read.header.text}” in column ${read.column} (cell ${read.header.cell}), which isn't that column's. The columns are A School name, B City, C State, D Student count, E Student type, F CEEB code. Fix the heading or move the column, then upload again. Nothing was read or saved.`
               : read.reason === 'no-sheets' ? `"${file.name}" has no sheets in it.` : `"${file.name}" has no schools in it.`
           );
           return;

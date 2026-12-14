@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { supabase, fetchAllRows } from './supabase';
 import type { Program, ProgramCategory } from '../types';
 import { nowISO } from '../utils/helpers';
 
@@ -31,9 +31,8 @@ function rowToProgram(row: ProgramRow): Program {
 
 export async function fetchPrograms(): Promise<Program[]> {
   // Archived programs (db/009) are left out.
-  const { data, error } = await supabase.from('programs').select('*').eq('archived', false);
-  if (error) throw error;
-  return (data as ProgramRow[]).map(rowToProgram);
+  const rows = await fetchAllRows<ProgramRow>('programs', 'program_id', '*', { archived: false });
+  return rows.map(rowToProgram);
 }
 
 export async function createProgram(

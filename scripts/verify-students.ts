@@ -99,6 +99,34 @@ check('other student-level headers are refused; the upload\'s own are not', () =
     assert.ok(!isStudentLevelHeader(h), h);
 });
 
+console.log('Columns A to F only (B13)');
+check('a filled cell in column G or later is refused, naming the column and cell', () => {
+  const result = readSiueStudentWorkbook(book([HEADER, ['Alton High School', 'Alton', 'IL', '5', '', '', 'note']]));
+  assert.deepEqual(result, { ok: false, reason: 'extra-column', header: { text: 'note', cell: 'G2' }, column: 'G' });
+  const far = readSiueStudentWorkbook(book([[...HEADER, '', '', '', 'Zip'], ['Alton High School', 'Alton', 'IL', '5']]));
+  assert.ok(!far.ok && far.reason === 'extra-column' && far.column === 'H', JSON.stringify(far));
+});
+check('a blank or spaces-only cell past column F is fine', () => {
+  const result = readSiueStudentWorkbook(book([[...HEADER, '', '', '', '  '], ['Alton High School', 'Alton', 'IL', '5', '', '', '']]));
+  assert.ok(result.ok, JSON.stringify(result));
+});
+check('an unknown header in A to F is refused, naming the column', () => {
+  const result = readSiueStudentWorkbook(book([['School name', 'City', 'State', 'Student count', 'Kind'], ['Alton High School', 'Alton', 'IL', '5', 'Freshman']]));
+  assert.deepEqual(result, { ok: false, reason: 'unknown-header', header: { text: 'Kind', cell: 'E1' }, column: 'E' });
+  const swapped = readSiueStudentWorkbook(book([['School name', 'State', 'City', 'Student count'], ['Alton High School', 'IL', 'Alton', '5']]));
+  assert.ok(!swapped.ok && swapped.reason === 'unknown-header' && swapped.column === 'B', JSON.stringify(swapped));
+});
+check('the template\'s headers and their usual variants are known', () => {
+  assert.ok(readSiueStudentWorkbook(book([SIUE_TEMPLATE_HEADER, ['Alton High School', 'Alton', 'IL', '5', 'Freshman', '140080']])).ok);
+  assert.ok(readSiueStudentWorkbook(book([['High School', 'city', 'ST', 'Students', 'Type', 'CEEB'], ['Alton High School', 'Alton', 'IL', '5', 'Freshman', '140080']])).ok);
+  assert.ok(readSiueStudentWorkbook(book([['Institution', 'City', 'State', 'Number of students'], ['Alton High School', 'Alton', 'IL', '5']])).ok);
+});
+check('the upload screen explains both refusals', () => {
+  const screen = readFileSync('src/components/imports/SiueStudentImport.tsx', 'utf8');
+  assert.match(screen, /'extra-column'/);
+  assert.match(screen, /'unknown-header'/);
+});
+
 console.log('Counts and types');
 check('whole numbers of at least 1; 0 is "nothing to store"; anything else is an error', () => {
   assert.deepEqual(parseStudentCount('12'), { ok: true, value: 12 });

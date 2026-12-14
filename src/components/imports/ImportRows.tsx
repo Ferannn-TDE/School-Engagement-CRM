@@ -13,7 +13,7 @@ import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../
 import { useAppContext } from '../../context/useAppContext';
 import { fileHash, readActivityWorkbook } from '../../utils/activityImportFile';
 import { matchRows, type MatchSchool } from '../../utils/activityImportMatch';
-import { parseVisitors } from '../../utils/visitors';
+import { parseVisitors, visitorRowMessage } from '../../utils/visitors';
 import { writeErrorMessage } from '../../utils/writeErrors';
 import {
   attachImportRows,
@@ -161,8 +161,11 @@ export function AttachRowsButton({ batch, onDone }: { batch: ImportBatch; onDone
       // Each row's school: the first match that's one of this batch's schools.
       const batchSchools = new Set(state.activities.filter((a) => a.importBatchId === batch.id).map((a) => a.schoolId));
       const schools: MatchSchool[] = state.schools.map((s) => ({ id: s.id, name: s.name, city: s.city, state: s.state }));
-      const rows: NewImportRow[] = matchRows(read.rows, schools)
-        .filter((r) => r.outcome !== 'header' && r.outcome !== 'blank')
+      const fileRows = matchRows(read.rows, schools).filter((r) => r.outcome !== 'header' && r.outcome !== 'blank');
+      // A Visitors value that can't be read is kept blank, and the rows are named (audit A15).
+      // Not refused: the original import could only save after those rows were unticked.
+      const problems = fileRows.map((r) => visitorRowMessage(r.row, r.visitors ?? '')).filter(Boolean);
+      const rows: NewImportRow[] = fileRows
         .map((r) => {
           const school = r.candidates.map((c) => c.school.id).find((id) => batchSchools.has(id)) ?? null;
           return {
@@ -178,6 +181,9 @@ export function AttachRowsButton({ batch, onDone }: { batch: ImportBatch; onDone
         .filter((r) => r.schoolId !== null);
       const n = await attachImportRows(batch.id, batch.fileHash, rows);
       toast.success(`Added ${n} rows to ${batch.fileName}`);
+      if (problems.length) {
+        toast.error(`${problems.slice(0, 3).join(' ')}${problems.length > 3 ? ` And ${problems.length - 3} more.` : ''} Saved without a visitor count.`, { duration: 10000 });
+      }
       onDone();
     } catch (err) {
       toast.error(writeErrorMessage(err, 'The rows couldn’t be added.'));

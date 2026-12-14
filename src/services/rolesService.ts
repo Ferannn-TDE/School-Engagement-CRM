@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { supabase, readAllPages } from './supabase';
 
 // Roles (db/023): admin, editor, viewer. The database enforces them; these calls read
 // them and let an admin change them. Every change is logged by the database itself.
@@ -29,6 +29,30 @@ export interface RoleChange {
   newArchived: boolean;
 }
 
+interface UserRoleRow {
+  user_id: string;
+  email: string | null;
+  role: Role;
+  created_at: string;
+  updated_at: string | null;
+  updated_by: string | null;
+  archived: boolean;
+  archived_at: string | null;
+  archived_by: string | null;
+}
+
+interface RoleChangeRow {
+  change_id: number;
+  changed_at: string;
+  changed_by_email: string | null;
+  user_id: string;
+  email: string | null;
+  old_role: Role | null;
+  new_role: Role;
+  old_archived: boolean | null;
+  new_archived: boolean;
+}
+
 /** The signed-in account's role, from the database. */
 export async function fetchMyRole(): Promise<Role> {
   const { data, error } = await supabase.rpc('app_role');
@@ -43,9 +67,9 @@ export function isRolesMissing(err: unknown): boolean {
 }
 
 export async function fetchTeam(): Promise<TeamMember[]> {
-  const { data, error } = await supabase.from('user_roles').select('*').order('email');
-  if (error) throw error;
-  return (data ?? []).map((r) => ({
+  const data = await readAllPages<UserRoleRow>((from, to) => supabase
+    .from('user_roles').select('*').order('email').order('user_id').range(from, to));
+  return data.map((r) => ({
     userId: r.user_id,
     email: r.email ?? undefined,
     role: r.role,
@@ -58,14 +82,15 @@ export async function fetchTeam(): Promise<TeamMember[]> {
   }));
 }
 
-export async function fetchRoleChanges(limit = 100): Promise<RoleChange[]> {
-  const { data, error } = await supabase
+/** The whole role change log, newest first. */
+export async function fetchRoleChanges(): Promise<RoleChange[]> {
+  const data = await readAllPages<RoleChangeRow>((from, to) => supabase
     .from('role_changes')
     .select('*')
     .order('changed_at', { ascending: false })
-    .limit(limit);
-  if (error) throw error;
-  return (data ?? []).map((r) => ({
+    .order('change_id', { ascending: true })
+    .range(from, to));
+  return data.map((r) => ({
     id: r.change_id,
     changedAt: r.changed_at,
     changedByEmail: r.changed_by_email ?? undefined,

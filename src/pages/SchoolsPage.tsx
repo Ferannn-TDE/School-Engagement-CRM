@@ -12,6 +12,8 @@ import { FilterBar } from '../components/common/FilterBar';
 import type { FilterConfig } from '../components/common/FilterBar';
 import { Badge } from '../components/common/Badge';
 import { DataTable } from '../components/common/DataTable';
+import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import { bulkVerifyPlan, type BulkVerifyPlan } from '../utils/bulkVerify';
 import { Modal } from '../components/common/Modal';
 import { EmptyState } from '../components/common/EmptyState';
 import { SchoolForm } from '../components/schools/SchoolForm';
@@ -64,6 +66,11 @@ export function SchoolsPage() {
   const [tabRaw, setVerifiedTab] = useUrlState('tab', 'all');
   const verifiedTab = (['all', 'verified', 'unverified'].includes(tabRaw) ? tabRaw : 'all') as VerifiedTab;
   const [showAddModal, setShowAddModal] = useState(false);
+  // The rows the table shows (search and filters applied, every page): what bulk Verify changes.
+  const [shownSchools, setShownSchools] = useState<SchoolType[]>([]);
+  const shownPlan = useMemo(() => bulkVerifyPlan(shownSchools), [shownSchools]);
+  // Fixed when the confirmation opens, so the count asked about is the count changed.
+  const [verifyPlan, setVerifyPlan] = useState<BulkVerifyPlan | null>(null);
 
   const unverifiedCount = useMemo(
     () => state.schools.filter((s) => !s.isVerified).length,
@@ -296,15 +303,27 @@ export function SchoolsPage() {
               </button>
             ))}
           </div>
-          {canEdit && verifiedTab === 'unverified' && filteredSchools.length > 0 && (
+          {canEdit && verifiedTab === 'unverified' && filteredSchools.length > 0 && shownPlan.ids.length > 0 && (
             <Button
               size="sm"
               variant="secondary"
-              onClick={() => verifySchoolsBulk(filteredSchools.map((s) => s.id))}
+              onClick={() => setVerifyPlan(shownPlan)}
+              title="Marks the schools shown below, with the search and filters applied"
             >
               <CheckCircle size={14} />
-              Mark All Verified ({filteredSchools.length})
+              Mark All Verified ({shownPlan.ids.length})
             </Button>
+          )}
+          {verifyPlan && (
+            <ConfirmDialog
+              open
+              onClose={() => setVerifyPlan(null)}
+              onConfirm={() => verifySchoolsBulk(verifyPlan.ids)}
+              title={verifyPlan.title}
+              message={verifyPlan.message}
+              confirmLabel="Mark verified"
+              variant="primary"
+            />
           )}
         </div>
 
@@ -377,6 +396,7 @@ export function SchoolsPage() {
               }}
               columns={columns}
               searchValue={search}
+              onRowsShownChange={setShownSchools}
               urlState
               resetKey={[verifiedTab, countyFilter, typeFilter, contactsFilter].join('|')}
               onRowClick={(school) => navigate(`/schools/${encodeURIComponent(school.id)}`)}

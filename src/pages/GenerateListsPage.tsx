@@ -1,4 +1,4 @@
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useMemo } from 'react';
 import { Copy, Download, MapPin, X } from 'lucide-react';
 import { Header } from '../components/layout/Header';
@@ -10,7 +10,7 @@ import { OneLine } from '../components/common/OneLine';
 import { useAppContext } from '../context/useAppContext';
 import { EventPicker } from '../components/events/EventPicker';
 import { useUrlState } from '../hooks/useUrlState';
-import { countyChoiceLabel, countyOptions, inCounty } from '../utils/counties';
+import { countyChoiceLabel, countyOptions } from '../utils/counties';
 import { ContactRole, ContactRoleLabels } from '../types';
 import { contactRoleLabel } from '../utils/contactRoles';
 import { contactsToCsv, downloadFile } from '../utils/helpers';
@@ -20,7 +20,8 @@ import { type ColumnDef } from '@tanstack/react-table';
 import { DataTable } from '../components/common/DataTable';
 import { Missing } from '../components/common/Missing';
 import type { Contact, School } from '../types';
-import { attendanceByEvent, schoolsAtEvent } from '../utils/events';
+import { buildContactList } from '../utils/generateList';
+import { buildEmailList } from '../utils/emailList';
 import { todayDay } from '../utils/activityDates';
 
 function previewColumnsFor(getSchoolById: (id: string) => School | undefined): ColumnDef<Contact, unknown>[] {
@@ -69,7 +70,7 @@ function previewColumnsFor(getSchoolById: (id: string) => School | undefined): C
 }
 
 export function GenerateListsPage() {
-  const { state, getSchoolById } = useAppContext();
+  const { state, loadErrors, getSchoolById } = useAppContext();
   const previewColumns = useMemo(() => previewColumnsFor(getSchoolById), [getSchoolById]);
   // Kept in the address so a list's settings survive leaving the tab, a refresh and
   // Back, and a link to a list can be shared.
@@ -101,55 +102,37 @@ export function GenerateListsPage() {
   // Each county tied to its state: 40 names exist in both Illinois and Missouri.
   const uniqueCounties = useMemo(() => countyOptions(state.schools), [state.schools]);
 
-  const filteredContacts = useMemo(() => {
-    let contacts = state.contacts;
-
-    if (limitIds) contacts = contacts.filter((c) => limitIds.has(c.schoolId));
-    if (activeOnly) contacts = contacts.filter((c) => c.isActive);
-    if (!includeUnverified) contacts = contacts.filter((c) => c.isVerified === true);
-    if (roleFilter) contacts = contacts.filter((c) => c.role === roleFilter);
-
-    // Filter by school attributes
-    if (countyFilter || schoolTypeFilter) {
-      const validSchoolIds = new Set(
-        state.schools
-          .filter((s) => {
-            if (countyFilter && !inCounty(s, countyFilter)) return false;
-            if (schoolTypeFilter && s.schoolType !== schoolTypeFilter) return false;
-            return true;
-          })
-          .map((s) => s.id)
-      );
-      contacts = contacts.filter((c) => validSchoolIds.has(c.schoolId));
-    }
-
-    // Filter by event participation
-    if (eventFilter) {
-      const event = state.events.find((e) => e.id === eventFilter);
-      if (event) {
-        // Listed on the event, or imported attendance for it.
-        const schoolIds = new Set(schoolsAtEvent(event, attendanceByEvent(state.activities, todayDay())));
-        contacts = contacts.filter((c) => schoolIds.has(c.schoolId));
-      }
-    }
-
-    return contacts;
-  }, [state, countyFilter, roleFilter, schoolTypeFilter, eventFilter, activeOnly, includeUnverified, limitIds]);
+  const list = useMemo(
+    () => buildContactList(
+      { ...state, activitiesFailed: loadErrors.activities !== undefined },
+      {
+        county: countyFilter, role: roleFilter, schoolType: schoolTypeFilter, eventId: eventFilter,
+        activeOnly, includeUnverified, limitIds,
+      },
+      todayDay(),
+    ),
+    [state, loadErrors.activities, countyFilter, roleFilter, schoolTypeFilter, eventFilter, activeOnly, includeUnverified, limitIds]
+  );
+  const filteredContacts = list.contacts;
+  // The copy and the CSV count addresses, not people (audit B11): no blank, repeated or
+  // malformed address. Mailing labels are postal and keep every contact.
+  const emailList = useMemo(() => buildEmailList(filteredContacts), [filteredContacts]);
+  const byEmail = exportFormat !== 'mailing';
 
   const handleCopyEmails = () => {
-    const emails = emailsForClipboard(filteredContacts.map((c) => c.email));
-    navigator.clipboard.writeText(emails).then(() => {
-      toast.success(`Copied ${filteredContacts.length} emails to clipboard`);
-    });
+    const emails = emailsForClipboard(emailList.addresses);
+    navigator.clipboard.writeText(emails).then(
+      () => toast.success(`Copied ${emailList.summary}`),
+    ).catch(() => toast.error('Couldn’t copy to the clipboard. Allow clipboard access for this site and try again.'));
   };
 
   const handleExportCsv = () => {
-    const rows = filteredContacts.map((c) => {
+    const rows = emailList.contacts.map((c) => {
       const school = getSchoolById(c.schoolId);
       return {
         firstName: c.firstName,
         lastName: c.lastName,
-        email: c.email,
+        email: c.email.trim(),
         phone: c.phone || '',
         role: contactRoleLabel(c),
         school: school?.name || '',
@@ -166,7 +149,7 @@ export function GenerateListsPage() {
       ['firstName', 'lastName', 'email', 'phone', 'role', 'school', 'county', 'address', 'city', 'state', 'zipCode', 'verified']
     );
     downloadFile(csv, 'contacts-export.csv');
-    toast.success(`Exported ${rows.length} contacts`);
+    toast.success(`Exported ${emailList.summary}`);
   };
 
   const handleExportMailing = () => {
@@ -270,7 +253,10 @@ export function GenerateListsPage() {
                 />
               </div>
 
-              <Button className="w-full" onClick={handleExport} disabled={filteredContacts.length === 0}>
+              {list.blocked && (
+                <p role="alert" className="text-sm text-error">{list.blocked}</p>
+              )}
+              <Button className="w-full" onClick={handleExport} disabled={!!list.blocked || filteredContacts.length === 0 || (byEmail && emailList.addresses.length === 0)}>
                 {exportFormat === 'email' ? <Copy size={16} /> : <Download size={16} />}
                 {exportFormat === 'email'
                   ? 'Copy Emails'
@@ -317,6 +303,26 @@ export function GenerateListsPage() {
                   {roleFilter && <Badge variant="info">{ContactRoleLabels[roleFilter as ContactRole]}</Badge>}
                 </div>
               </div>
+              {byEmail && filteredContacts.length > 0 && !list.blocked && (
+                <p className="mt-1 text-sm text-neutral-600" aria-live="polite">
+                  {exportFormat === 'email' ? 'Copies' : 'Exports'} {emailList.summary}
+                </p>
+              )}
+              {byEmail && emailList.invalid.length > 0 && !list.blocked && (
+                <div role="status" className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                  <p>{emailList.invalidSummary} They’re left out.</p>
+                  <ul className="mt-1 space-y-0.5">
+                    {emailList.invalid.map((c) => (
+                      <li key={c.id}>
+                        <Link to={`/contacts?q=${encodeURIComponent(c.email.trim())}`} className="underline hover:text-amber-700">
+                          {`${c.firstName} ${c.lastName}`.trim() || 'Unnamed contact'}
+                        </Link>
+                        {' '}<span className="text-amber-800">{c.email.trim()}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
             <DataTable
               data={filteredContacts}

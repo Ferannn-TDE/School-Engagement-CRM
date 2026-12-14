@@ -37,7 +37,8 @@ export interface RefusedHeader {
   cell: string;
 }
 
-const columnLetter = (c: number): string => {
+/** A zero-based column index as a spreadsheet letter: 0 → "A", 26 → "AA". */
+export const columnLetter = (c: number): string => {
   let s = '';
   for (let n = c + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s;
   return s;

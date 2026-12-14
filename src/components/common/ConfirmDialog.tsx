@@ -16,9 +16,10 @@ interface ConfirmDialogProps {
   /**
    * May return a promise. While it is pending the dialog stays open with both
    * buttons disabled, so a slow delete cannot be fired twice. The dialog closes
-   * only on success — if the handler throws, it stays open and re-enables.
+   * only on success — if the handler throws or resolves to false (not saved), it stays
+   * open and re-enables.
    */
-  onConfirm: () => void | Promise<void>;
+  onConfirm: () => void | boolean | Promise<void | boolean>;
   title: string;
   message: string;
   confirmLabel?: string;
@@ -40,7 +41,8 @@ export function ConfirmDialog({
     if (pending) return;
     setPending(true);
     try {
-      await onConfirm();
+      const result = await onConfirm();
+      if (result === false) return;
       onClose();
     } finally {
       setPending(false);

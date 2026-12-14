@@ -195,6 +195,15 @@ them needs a database or any secret.
 | `npm run verify:auth-messages` | Sign-in and sign-up never say whether an email has an account: one message for every sign-in failure, and the same "check your email" screen for a new or existing email |
 | `npm run verify:headers` | `vercel.json` sends the security headers on every page (no Content-Security-Policy yet), and every link that opens a new tab has `rel="noopener noreferrer"` |
 | `npm run verify:workflows` | Every GitHub Action in `.github/workflows` is pinned to a full commit SHA, with its version in a comment |
+| `npm run verify:bulk-verify` | Mark All Verified acts on the schools the table shows (search and filters applied, every page), after a confirmation with the exact count |
+| `npm run verify:combined-import` | The combined import adds new schools only; a school already stored is not changed, and the preview says so |
+| `npm run verify:generate-lists` | Generate Lists blocks Copy and Download when the chosen event can't be found or activities didn't load, and the page needs activities to open |
+| `npm run verify:saves` | The school, contact, event and program forms and every archive wait for the database before saying saved; a failed save keeps the form open, and a second click while saving does nothing |
+| `npm run verify:event-edit` | The event form keeps times in Chicago time (no shift on a second edit, any browser zone, across daylight saving), has no End Date or Notes fields, and puts an event back if saving its schools fails |
+| `npm run verify:clear-fields` | Clearing an optional field on a school, contact or event saves null; fields not changed are left out, and zero is kept as zero |
+| `npm run verify:paged-reads` | Every database read that can return many rows is paged (1,000 rows per request), ordered by a unique key; fails on a new unpaged read |
+| `npm run verify:dates` | Activity and event dates, in the forms and the importer, must be from 2000-01-01 to 2 years ahead; the message shows the date typed |
+| `npm run verify:email-list` | Generate Lists copy and CSV leave out contacts with no email, keep each address once (any case or spacing), and list malformed addresses to fix on the contact |
 | `npm run verify:no-deletes` | No code under `src/` deletes from the database |
 | `npm run verify:no-names` | Visitors' names can't reach lists, exports or Reports |
 | `npm run verify:no-student-fields` | No student name, ID, birth date or email appears in the SIUE students code or migrations |
@@ -209,7 +218,16 @@ npm run lint && npm run build && npm run verify:import && npm run verify:activit
   && npm run verify:event-schools && npm run verify:no-deletes && npm run verify:no-names \
   && npm run verify:no-student-fields && npm run verify:no-mfa && npm run verify:exports \
   && npm run verify:admin-export && npm run verify:auth-messages \
-  && npm run verify:headers && npm run verify:workflows
+  && npm run verify:headers && npm run verify:workflows \
+  && npm run verify:bulk-verify \
+  && npm run verify:combined-import \
+  && npm run verify:generate-lists \
+  && npm run verify:saves \
+  && npm run verify:event-edit \
+  && npm run verify:clear-fields \
+  && npm run verify:paged-reads \
+  && npm run verify:dates \
+  && npm run verify:email-list
 ```
 
 ## Open items and proposals

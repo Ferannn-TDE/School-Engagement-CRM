@@ -1,8 +1,10 @@
-import { format } from 'date-fns';
 import { supabase, fetchAllRows } from './supabase';
 import type { Event } from '../types';
 import { EventType } from '../types';
 import { nowISO } from '../utils/helpers';
+import { chicagoParts } from '../utils/eventTime';
+import { saveEventEdit } from '../utils/eventEdit';
+import { eventPatch } from '../utils/rowPatches';
 
 // All events live in the `events` table.
 // Scraped events are identified by is_scraped = true and have fair_name populated.
@@ -63,12 +65,10 @@ function rowToEvent(row: EventRow, listed: string[] = []): Event {
           ? 'import'
           : 'manual',
     category: row.category ?? undefined,
-    endDate: undefined,
     location: row.location ?? '',
     participatingSchools: schools,
     hostSchoolId: host,
     attendeeCount: row.attendance ?? undefined,
-    notes: undefined,
     createdAt: row.created_at ?? nowISO(),
     updatedAt: row.updated_at ?? nowISO(),
   };
@@ -99,12 +99,11 @@ async function fetchListedSchools(): Promise<Map<number, string[]>> {
 
 export async function fetchEvents(): Promise<Event[]> {
   // Archived events (db/009) are left out; Settings → Archived lists them.
-  const [{ data, error }, listed] = await Promise.all([
-    supabase.from('events').select('*').eq('archived', false),
+  const [rows, listed] = await Promise.all([
+    fetchAllRows<EventRow>('events', 'event_id', '*', { archived: false }),
     fetchListedSchools(),
   ]);
-  if (error) throw error;
-  return (data as EventRow[]).map((row) => rowToEvent(row, listed.get(row.event_id)));
+  return rows.map((row) => rowToEvent(row, listed.get(row.event_id)));
 }
 
 /**
@@ -122,16 +121,10 @@ async function saveListedSchools(eventId: number, schoolIds: string[], hostSchoo
   throw error;
 }
 
-/** The event's local calendar day and time, from the form's local date-time. */
-function localParts(iso: string): { date: string; time: string } {
-  const d = new Date(iso);
-  return { date: format(d, 'yyyy-MM-dd'), time: format(d, 'HH:mm:ss') };
-}
-
 export async function createEvent(
   event: Omit<Event, 'id' | 'createdAt' | 'updatedAt'>
 ): Promise<Event> {
-  const parts = event.date ? localParts(event.date) : null;
+  const parts = event.date ? chicagoParts(event.date) : null;
 
   const { data, error } = await supabase
     .from('events')
@@ -186,29 +179,22 @@ export async function createImportedEvent(name: string, day: string): Promise<Ev
 
 export async function updateEvent(id: string, updates: Partial<Event>, hostSchoolId?: string): Promise<void> {
   const eventId = parseEventId(id);
-  const patch: Partial<EventRow> = {};
-  if (updates.name !== undefined) patch.fair_name = updates.name;
-  if (updates.location !== undefined) patch.location = updates.location || null;
-  if (updates.attendeeCount !== undefined) patch.attendance = updates.attendeeCount;
-  if (updates.type !== undefined) {
-    patch.event_type = updates.type;
-    patch.event_type_other = updates.type === 'other' ? updates.typeOther ?? null : null;
-  }
-  if (updates.date !== undefined) {
-    const parts = localParts(updates.date);
-    patch.date = parts.date;
-    patch.time = parts.time;
-  }
-  if (Object.keys(patch).length) {
-    const { error } = await supabase
-      .from('events')
-      .update(patch)
-      .eq('event_id', eventId);
-    if (error) throw error;
-  }
-  if (updates.participatingSchools !== undefined) {
-    await saveListedSchools(eventId, updates.participatingSchools, hostSchoolId);
-  }
+  // Sent and blank means cleared: saved as null (utils/rowPatches, audit A10).
+  const patch = eventPatch(updates);
+  const schools = updates.participatingSchools;
+  await saveEventEdit({
+    patch,
+    readBefore: async (columns) => {
+      const { data, error } = await supabase.from('events').select(columns.join(', ')).eq('event_id', eventId).single();
+      if (error) throw error;
+      return data as unknown as Record<string, unknown>;
+    },
+    write: async (values) => {
+      const { error } = await supabase.from('events').update(values).eq('event_id', eventId);
+      if (error) throw error;
+    },
+    saveSchools: schools === undefined ? undefined : () => saveListedSchools(eventId, schools, hostSchoolId),
+  });
 }
 
 /** Archives an event: it stays in the database and can be restored (db/009). */

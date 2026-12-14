@@ -141,11 +141,12 @@ check('logging start is the first non-archived activity, from every state', () =
 });
 check('activity dates: past and up to one year ahead are allowed', () => {
   const now = new Date('2026-11-11T09:00:00');
-  assert.equal(latestActivityDay(now), '2027-11-11');
+  // Two years ahead since A17 (verify:dates has the rest of the rule).
+  assert.equal(latestActivityDay(now), '2028-11-11');
   assert.equal(activityDateError('2020-01-01', now), '');
   assert.equal(activityDateError('2026-11-12', now), '');
-  assert.equal(activityDateError('2027-11-11', now), '');
-  assert.equal(activityDateError('2027-11-12', now), 'The date can’t be more than a year ahead');
+  assert.equal(activityDateError('2028-11-11', now), '');
+  assert.match(activityDateError('2028-11-12', now), /more than 2 years ahead/);
   assert.equal(activityDateError('', now), 'Choose the date');
   assert.equal(hasHappened({ date: '2026-11-11T12:00:00' }, '2026-11-11'), true, 'today counts');
   assert.equal(hasHappened({ date: '2026-11-12T12:00:00' }, '2026-11-11'), false);

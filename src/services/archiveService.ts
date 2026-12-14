@@ -1,4 +1,4 @@
-import { supabase, fetchAllRows } from './supabase';
+import { supabase, fetchAllRows, readAllPages } from './supabase';
 import type { ArchivedLookup } from '../utils/archivedMatches';
 
 // Settings → Archived: everything archived instead of deleted (db/009), and restore.
@@ -22,28 +22,29 @@ interface Stamp {
 
 const STAMP = 'archived_at, archived_by';
 
-async function archivedRows<T>(table: string, columns: string): Promise<(T & Stamp)[]> {
-  const { data, error } = await supabase
+/** Every archived row of a table, newest first; `key` (unique) keeps the pages stable. */
+function archivedRows<T>(table: string, key: string, columns: string): Promise<(T & Stamp)[]> {
+  return readAllPages<T & Stamp>((from, to) => supabase
     .from(table)
     .select(`${columns}, ${STAMP}`)
     .eq('archived', true)
-    .order('archived_at', { ascending: false });
-  if (error) throw error;
-  return (data ?? []) as unknown as (T & Stamp)[];
+    .order('archived_at', { ascending: false })
+    .order(key, { ascending: true })
+    .range(from, to));
 }
 
 export async function fetchArchivedItems(): Promise<ArchivedItem[]> {
   const [schools, staff, events, programs, activities] = await Promise.all([
     archivedRows<{ facility_key: string; name: string; city: string | null; state_code: string | null }>(
-      'schools', 'facility_key, name, city, state_code'),
+      'schools', 'facility_key', 'facility_key, name, city, state_code'),
     archivedRows<{ staff_id: number; name: string; job_name: string | null; school_worked_at: string | null }>(
-      'staff', 'staff_id, name, job_name, school_worked_at'),
+      'staff', 'staff_id', 'staff_id, name, job_name, school_worked_at'),
     archivedRows<{ event_id: number; fair_name: string | null; location: string | null; date: string | null }>(
-      'events', 'event_id, fair_name, location, date'),
+      'events', 'event_id', 'event_id, fair_name, location, date'),
     archivedRows<{ program_id: string; name: string; school_id: string }>(
-      'programs', 'program_id, name, school_id'),
+      'programs', 'program_id', 'program_id, name, school_id'),
     archivedRows<{ activity_id: string; activity_type: string; date: string; school_id: string | null }>(
-      'activities', 'activity_id, activity_type, date, school_id'),
+      'activities', 'activity_id', 'activity_id, activity_type, date, school_id'),
   ]);
   const stamp = (r: Stamp) => ({ archivedAt: r.archived_at, archivedBy: r.archived_by });
   return [

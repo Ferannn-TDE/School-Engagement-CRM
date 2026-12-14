@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { createSaveGuard } from '../../utils/saveGuard';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -56,7 +58,10 @@ export function ContactForm({ contact, onClose }: ContactFormProps) {
 
   const category = roleFromTitle(watch('title'));
 
-  const onSubmit = (raw: ContactFormData) => {
+  // One save at a time; the form closes only once the database confirmed it (audit A08).
+  const [guard] = useState(createSaveGuard);
+
+  const onSubmit = async (raw: ContactFormData) => {
     const data = trimStrings(raw);
     const edited: Partial<Contact> = {
       ...data,
@@ -80,16 +85,19 @@ export function ContactForm({ contact, onClose }: ContactFormProps) {
         return;
       }
       if ('title' in changes) changes.role = edited.role;
-      updateContact({ ...contact, ...changes }, changes);
-      toast.success('Contact updated successfully');
+      await guard(() => updateContact({ ...contact, ...changes }, changes), () => {
+        toast.success('Contact updated successfully');
+        onClose();
+      });
     } else {
-      addContact({
+      await guard(() => addContact({
         ...(edited as Omit<Contact, 'id' | 'createdAt' | 'updatedAt'>),
         isActive: true,
+      }), () => {
+        toast.success('Contact added successfully');
+        onClose();
       });
-      toast.success('Contact added successfully');
     }
-    onClose();
   };
 
   // Active schools, plus the contact's own school even if it has been deactivated,

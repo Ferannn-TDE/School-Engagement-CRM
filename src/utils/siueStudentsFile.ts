@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx';
 import type { RowOutcome } from './activityImportMatch';
-import { COUNTS_ONLY_NOTE, findStudentLevelHeader, tidyHeader, type RefusedHeader } from './siueStudentHeaders';
+import { columnLetter, COUNTS_ONLY_NOTE, findStudentLevelHeader, tidyHeader, type RefusedHeader } from './siueStudentHeaders';
 
 // Reading a SIUE students file (db/033): counts of current SIUE students by the high
 // school they came from. Columns by position, like the activity template:
@@ -37,7 +37,9 @@ export interface SiueFileRow {
 export type SiueFileResult =
   | { ok: true; rows: SiueFileRow[]; headerRows: number[]; sheetName: string; hasTypeColumn: boolean }
   | { ok: false; reason: 'no-sheets' | 'no-rows' }
-  | { ok: false; reason: 'student-level'; header: RefusedHeader };
+  | { ok: false; reason: 'student-level'; header: RefusedHeader }
+  /** Something in column G or later, or a header in A–F that isn't the column's (audit B13). */
+  | { ok: false; reason: 'extra-column' | 'unknown-header'; header: RefusedHeader; column: string };
 
 const clean = (v: unknown) => String(v ?? '').replace(/\s+/g, ' ').trim();
 const HEADER_NAME = /\b(school|name|institution|high school)\b/i;
@@ -72,6 +74,19 @@ export function parseStudentType(text: string): Exclude<SiueStudentType, 'unspec
   return null;
 }
 
+/** The columns an upload has: A–F, as in the template. */
+const COLUMN_COUNT = 6;
+
+/** The headings each column A–F accepts, tidied (tidyHeader). */
+const KNOWN_HEADERS: string[][] = [
+  ['school name', 'school', 'high school', 'high school name', 'name', 'institution', 'institution name', 'school institution'],
+  ['city', 'town'],
+  ['state', 'st'],
+  ['student count', 'count', 'students', 'number of students', 'student total', 'total', 'total students', 'enrolled', 'enrollment', 'headcount'],
+  ['student type', 'type'],
+  ['ceeb code', 'ceeb', 'ceeb number', 'ceeb no'],
+];
+
 export function readSiueStudentWorkbook(workbook: XLSX.WorkBook): SiueFileResult {
   if (!workbook.SheetNames.length) return { ok: false, reason: 'no-sheets' };
   const sheetName = workbook.SheetNames.find((n) => n.trim().toLowerCase() === 'students') ?? workbook.SheetNames[0];
@@ -84,6 +99,15 @@ export function readSiueStudentWorkbook(workbook: XLSX.WorkBook): SiueFileResult
 
   const refused = findStudentLevelHeader(grid);
   if (refused) return { ok: false, reason: 'student-level', header: refused };
+
+  // Columns A–F only (audit B13): anything further right is refused, not ignored.
+  for (let r = 0; r < grid.length; r++) {
+    const cells = grid[r] ?? [];
+    for (let c = COLUMN_COUNT; c < cells.length; c++) {
+      const text = clean(cells[c]);
+      if (text) return { ok: false, reason: 'extra-column', header: { text, cell: `${columnLetter(c)}${r + 1}` }, column: columnLetter(c) };
+    }
+  }
 
   const all: SiueFileRow[] = grid.map((cells, i) => {
     const [name, city, state, count, type, ceeb] = [0, 1, 2, 3, 4, 5].map((c) => clean(cells[c]));
@@ -100,6 +124,18 @@ export function readSiueStudentWorkbook(workbook: XLSX.WorkBook): SiueFileResult
     if (isHeader) headerRows.push(r.row);
     return !isHeader;
   });
+
+  // Each heading must be its column's (audit B13): a type in the CEEB column, or City and
+  // State swapped, would otherwise be read as the wrong thing.
+  for (const row of headerRows) {
+    const cells = grid[row - 1] ?? [];
+    for (let c = 0; c < COLUMN_COUNT; c++) {
+      const text = clean(cells[c]);
+      if (text && !KNOWN_HEADERS[c].includes(tidyHeader(text))) {
+        return { ok: false, reason: 'unknown-header', header: { text, cell: `${columnLetter(c)}${row}` }, column: columnLetter(c) };
+      }
+    }
+  }
 
   if (!rows.some((r) => r.name || r.count)) return { ok: false, reason: 'no-rows' };
   const hasTypeColumn = rows.some((r) => r.type !== '');

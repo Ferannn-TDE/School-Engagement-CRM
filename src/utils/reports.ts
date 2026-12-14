@@ -13,6 +13,7 @@
  */
 import type { ActivityRecord, Contact, Event, School } from '../types';
 import { eventSchoolIds, eventTiming, isTestingDate } from './events';
+import { chicagoParts } from './eventTime';
 import {
   EVENT_ATTENDANCE_TYPE,
   FOLLOW_UP_DAYS,
@@ -57,6 +58,11 @@ export function addMonths(day: Day, n: number): Day {
   const [y, m, d] = parts(day);
   const lastDay = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate();
   return fromUTC(Date.UTC(y, m - 1 + n, Math.min(d, lastDay)));
+}
+
+/** The first day of "the last n months" up to a day, itself included (docs/numbers.md R13). */
+export function monthsBack(asOf: Day, n: number): Day {
+  return addMonths(asOf, -n);
 }
 
 export function daysBetween(from: Day, to: Day): number {
@@ -505,7 +511,7 @@ export function gaps(schools: School[], activities: ActivityRecord[], asOf: Day)
     const seen = last.get(a.schoolId);
     if (!seen || d > seen) last.set(a.schoolId, d);
   }
-  const quietBefore = addMonths(asOf, -QUIET_MONTHS);
+  const quietBefore = monthsBack(asOf, QUIET_MONTHS);
   const counties = new Map<string, Gaps['byCounty'][number]>();
   for (const s of schools) {
     const county = s.county.trim() || NO_COUNTY;
@@ -546,8 +552,8 @@ export interface DataHealth {
 export function dataHealth(schools: School[], contacts: Contact[], asOf: Day): DataHealth {
   const ids = new Set(schools.map((s) => s.id));
   const listed = contacts.filter((c) => ids.has(c.schoolId));
-  const recentFrom = addMonths(asOf, -UPDATED_RECENT_MONTHS);
-  const updated = (c: Contact) => (c.lastUpdatedAt ? dayOf(c.lastUpdatedAt) : null);
+  const recentFrom = monthsBack(asOf, UPDATED_RECENT_MONTHS);
+  const updated = (c: Contact) => (c.lastUpdatedAt ? chicagoParts(c.lastUpdatedAt).date : null);
   const siteStatus: Record<string, string[]> = { working: [], broken: [], not_found: [], unchecked: [] };
   for (const s of schools) siteStatus[s.sourceStatus ?? 'unchecked'].push(s.id);
   return {

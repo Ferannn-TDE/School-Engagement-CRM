@@ -11,11 +11,13 @@ import { readFileSync } from 'node:fs';
 import { activityDateError, latestActivityDay, todayDay } from '../src/utils/activityDates';
 import { dashboardFigures } from '../src/utils/dashboard';
 import { buildEmailList } from '../src/utils/emailList';
+import { computeEngagementScore } from '../src/utils/engagementScore';
 import { attendanceByEvent, eventSchoolIds, eventTiming, outreachEvents, schoolsAtEvent } from '../src/utils/events';
 import { storedEventTime } from '../src/utils/eventTime';
+import { contactFreshness } from '../src/utils/freshness';
 import { buildContactList } from '../src/utils/generateList';
 import { scopeToRegion, type Region } from '../src/utils/region';
-import { reportSnapshot } from '../src/utils/reports';
+import { addMonths, reportSnapshot } from '../src/utils/reports';
 import { setupStatus } from '../src/utils/setupStatus';
 import { studentCountText } from '../src/utils/siueStudents';
 import { loadFixtureRows, toAppData } from './reportsFixture';
@@ -140,6 +142,26 @@ check('R9 A16: an archived school is on no event', () => {
 check('R11: the schools at an event are those listed plus those that attended', () => {
   const att = attendanceByEvent(all.activities, TODAY);
   assert.deepEqual(schoolsAtEvent(all.events.find((e) => e.id === 'e_11')!, att).sort(), ['c1', 'c4', 'c5']);
+});
+
+check('R13 B04: the last 6 and 12 months include the first day, at any hour', () => {
+  for (const hour of ['09:00', '16:00', '23:30']) {
+    const d = at(`2026-12-13T${hour}:00-06:00`, 'America/Chicago', () => by((r) => dashboardFigures(data[r], TODAY)));
+    assert.deepEqual([d.All.activities12, d.IL.activities12, d.MO.activities12], [11, 6, 5], `12 months at ${hour}`);
+    assert.deepEqual([d.All.withRecentActivity, d.IL.withRecentActivity, d.MO.withRecentActivity], [6, 4, 2], `6 months at ${hour}`);
+  }
+  assert.equal(addMonths('2026-08-31', -6), '2026-02-28');
+});
+
+check('R13 B04: the engagement score uses the same 6 months', () => {
+  const acts = all.activities.filter((a) => a.schoolId === 'c3');
+  assert.equal(computeEngagementScore([], acts, [], []).score, 10);
+});
+
+check('R13 B04: "updated in the last 12 months" is one line, by Chicago day, in Reports and the amber flag', () => {
+  assert.deepEqual([snap['']['health.updated_recent'], snap['']['health.updated_older'], snap['']['health.not_dated']], [7, 1, 1]);
+  const flagged = all.contacts.filter((c) => contactFreshness(c).length).map((c) => c.id);
+  assert.deepEqual(flagged, ['1'], 'only the person Reports calls older');
 });
 
 check('R16: a student count under 5, zero included, reads "fewer than 5"', () => {

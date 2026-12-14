@@ -98,8 +98,8 @@ export function SchoolDetailPage() {
   }, [programs]);
 
   const engagementResult = useMemo(
-    () => computeEngagementScore(contacts, activities, events, programs),
-    [contacts, activities, events, programs]
+    () => computeEngagementScore(contacts, activities, events, programs, today),
+    [contacts, activities, events, programs, today]
   );
 
   if (loading) {

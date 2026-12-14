@@ -6,7 +6,7 @@
  */
 import type { ActivityRecord, Contact, Event, School } from '../types';
 import { eventSchoolIds } from './events';
-import { eventDateText } from './eventTime';
+import { chicagoParts, eventDateText } from './eventTime';
 import { csvField } from './spreadsheetSafe';
 import { ContactMethodLabels } from '../types';
 import { EVENT_ATTENDANCE_TYPE } from '../constants/reportSettings';
@@ -139,7 +139,7 @@ export function listBuilders(data: ReportInput, asOf: Day) {
             link: schoolLink(c.schoolId),
             cells: {
               name: `${c.firstName} ${c.lastName}`.trim(), title: c.title ?? '', school: schoolName(c.schoolId),
-              updated: c.lastUpdatedAt ? formatDay(dayOf(c.lastUpdatedAt)) : 'Not recorded',
+              updated: c.lastUpdatedAt ? formatDay(chicagoParts(c.lastUpdatedAt).date) : 'Not recorded',
             },
           })),
       };

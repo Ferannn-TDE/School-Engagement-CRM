@@ -1,6 +1,6 @@
-import { isAfter, subMonths, differenceInDays } from 'date-fns';
 import { happenedActivities, todayDay } from './activityDates';
-import { EVENT_ATTENDANCE_TYPE } from '../constants/reportSettings';
+import { dayOf, daysBetween, monthsBack } from './reports';
+import { EVENT_ATTENDANCE_TYPE, QUIET_MONTHS } from '../constants/reportSettings';
 import type { Contact, ActivityRecord, Event, Program } from '../types';
 
 export interface EngagementResult {
@@ -13,19 +13,19 @@ export function computeEngagementScore(
   contacts: Contact[],
   activities: ActivityRecord[],
   events: Event[],
-  programs: Program[]
+  programs: Program[],
+  today: string = todayDay()
 ): EngagementResult {
-  const now = new Date();
-  const sixMonthsAgo = subMonths(now, 6);
+  const recentFrom = monthsBack(today, QUIET_MONTHS);
   // Upcoming (future-dated) activities don't count until their day.
-  activities = happenedActivities(activities, todayDay(now));
+  activities = happenedActivities(activities, today);
   // Events: the ones passed in (listed, or attended and linked), plus imported
   // attendance with no event linked, one each.
   const eventCount = events.length
     + activities.filter((a) => a.activityType === EVENT_ATTENDANCE_TYPE && !a.eventId).length;
 
   const activeContacts = contacts.filter((c) => c.isActive);
-  const recentActivities = activities.filter((a) => isAfter(new Date(a.date), sixMonthsAgo));
+  const recentActivities = activities.filter((a) => dayOf(a.date) >= recentFrom);
   const activePrograms = programs.filter((p) => p.isActive);
 
   // Scoring: each category capped so total is 0–100
@@ -51,7 +51,7 @@ export function computeEngagementScore(
       const latest = activities.reduce((a, b) =>
         new Date(a.date) > new Date(b.date) ? a : b
       );
-      const daysSince = differenceInDays(now, new Date(latest.date));
+      const daysSince = daysBetween(dayOf(latest.date), today);
       recommendations.push(
         `No activity in the last 6 months — last contact was ${daysSince} day${daysSince !== 1 ? 's' : ''} ago.`
       );

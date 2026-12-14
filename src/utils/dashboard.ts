@@ -2,9 +2,8 @@
 // scripts/verify-numbers.ts can check them against Reports on the same rows. Each figure
 // Reports also shows comes from the same function there.
 import type { ActivityRecord, Contact, Event, School } from '../types';
-import { isAfter, subMonths } from 'date-fns';
 import { outreachEvents } from './events';
-import { contactCoverage, countedActivities, eventSummary, type Day } from './reports';
+import { activitySummary, contactCoverage, countedActivities, eventSummary, gaps, monthsBack, type Day } from './reports';
 
 export interface DashboardFigures {
   activeSchools: number;
@@ -30,8 +29,7 @@ export function dashboardFigures(
   const done = countedActivities(data.activities, schools, today);
   const { upcomingIds } = eventSummary(events, { start: today, end: today }, today);
   const byId = new Map(events.map((e) => [e.id, e]));
-  const now = new Date();
-  const recent = new Set(done.filter((a) => isAfter(new Date(a.date), subMonths(now, 6))).map((a) => a.schoolId));
+  const g = gaps(schools, done, today);
   return {
     activeSchools: schools.filter((s) => s.isActive).length,
     totalSchools: schools.length,
@@ -40,9 +38,9 @@ export function dashboardFigures(
     upcomingEvents: upcomingIds.length,
     totalEvents: outreachEvents(events).length,
     nextEvents: upcomingIds.slice(0, NEXT_EVENTS).map((id) => byId.get(id)!),
-    activities12: done.filter((a) => isAfter(new Date(a.date), subMonths(now, 12))).length,
+    activities12: activitySummary(done, schools, { start: monthsBack(today, 12), end: today }).ids.length,
     activitiesAllTime: done.length,
     withContacts: contactCoverage(schools, contacts).withIds.length,
-    withRecentActivity: schools.filter((s) => recent.has(s.id)).length,
+    withRecentActivity: schools.length - g.neverIds.length - g.quietIds.length,
   };
 }

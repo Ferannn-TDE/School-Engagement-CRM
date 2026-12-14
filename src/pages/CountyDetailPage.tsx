@@ -136,7 +136,7 @@ export function CountyDetailPage() {
       const activities = activitiesBySchool.get(school.id) ?? [];
       const events = eventsBySchool.get(school.id) ?? [];
       const programs = programsBySchool.get(school.id) ?? [];
-      const result = computeEngagementScore(contacts, activities, events, programs);
+      const result = computeEngagementScore(contacts, activities, events, programs, today);
       return {
         school,
         contacts: contacts.filter((c) => c.isActive).length,
@@ -144,7 +144,7 @@ export function CountyDetailPage() {
         tier: result.tier,
       };
     });
-  }, [countySchools, contactsBySchool, activitiesBySchool, eventsBySchool, programsBySchool]);
+  }, [countySchools, contactsBySchool, activitiesBySchool, eventsBySchool, programsBySchool, today]);
 
   const sortedSchools = useMemo(() => {
     return [...scoredSchools].sort((a, b) => {

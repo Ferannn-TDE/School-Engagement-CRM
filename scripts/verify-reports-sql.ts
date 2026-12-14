@@ -111,7 +111,7 @@ let failed = 0;
 try {
   psql(setup(rows));
   for (const c of CASES) {
-    const scoped = scopeToRegion(toAppData(rows, c.today), c.region);
+    const scoped = scopeToRegion(toAppData(rows), c.region);
     const ts = {
       ...reportSnapshot(scoped, c.range, c.today),
       ...siueStudentSnapshot({ schools: scoped.schools, activities: scoped.activities, students }, latestStudentTerm(students), c.today, c.region === ''),

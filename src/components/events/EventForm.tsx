@@ -65,7 +65,7 @@ export function EventForm({ event, onClose, onCreated, initialDate }: EventFormP
           // Events saved before db/028 have no type: the form asks for one.
           type: event.type ?? '',
           typeOther: event.typeOther ?? '',
-          date: formDateTime(event.date),
+          date: event.date ? formDateTime(event.date) : '',
           location: event.location,
           attendeeCountStr: event.attendeeCount != null ? String(event.attendeeCount) : '',
           participatingSchools: event.participatingSchools,

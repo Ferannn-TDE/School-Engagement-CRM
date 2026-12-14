@@ -14,7 +14,7 @@
 import type { ActivityRecord, Contact, Event, School } from '../types';
 import { RECENT_CONTACT_DAYS } from '../constants/reportSettings';
 import { addDays, dayOf, daysBetween, type Day } from './reports';
-import { eventSchoolIds, isTestingDate } from './events';
+import { eventSchoolIds, eventTiming, isTestingDate } from './events';
 
 export interface RecentItem {
   schoolId: string;
@@ -71,9 +71,8 @@ export function priorityLists(
 
   const upcoming = new Map<string, { eventId: string; day: Day }>();
   for (const e of events) {
-    if (isTestingDate(e)) continue;
+    if (isTestingDate(e) || !e.date || eventTiming(e, today) !== 'upcoming') continue;
     const d = dayOf(e.date);
-    if (d < today) continue;
     for (const id of eventSchoolIds(e)) {
       const seen = upcoming.get(id);
       if (!seen || d < seen.day) upcoming.set(id, { eventId: e.id, day: d });

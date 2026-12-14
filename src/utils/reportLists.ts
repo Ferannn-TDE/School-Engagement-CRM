@@ -6,6 +6,7 @@
  */
 import type { ActivityRecord, Contact, Event, School } from '../types';
 import { eventSchoolIds } from './events';
+import { eventDateText } from './eventTime';
 import { csvField } from './spreadsheetSafe';
 import { ContactMethodLabels } from '../types';
 import { EVENT_ATTENDANCE_TYPE } from '../constants/reportSettings';
@@ -118,7 +119,7 @@ export function listBuilders(data: ReportInput, asOf: Day) {
         ],
         rows: ids.map((id) => events.get(id)).filter((e): e is Event => !!e).map((e) => ({
           cells: {
-            date: formatDay(dayOf(e.date)), event: e.name, location: e.location,
+            date: eventDateText(e), event: e.name, location: e.location,
             schools: eventSchoolIds(e).map(schoolName).join('; '),
           },
         })),

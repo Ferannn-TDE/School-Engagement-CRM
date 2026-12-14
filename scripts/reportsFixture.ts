@@ -12,28 +12,31 @@ import { join } from 'node:path';
 import type { ActivityRecord, Contact, Event, School } from '../src/types';
 import { ContactRole, EventType } from '../src/types';
 import type { ReportInput } from '../src/utils/reports';
+import { storedEventTime } from '../src/utils/eventTime';
 import type { SiueStudentData, SiueStudentType, OtherKind } from '../src/types/siueStudents';
 
 export interface FixtureRows {
   schools: { facility_key: string; name: string; state_code: string | null; county_name: string | null; archived: boolean; source_status: School['sourceStatus'] | null }[];
   activities: { activity_id: string; event_id: number | null; school_id: string; activity_type: string; date: string; archived: boolean; import_batch_id: string | null; attendee_count: number | null }[];
   events: { event_id: number; fair_name: string | null; date: string | null; time: string | null; schools_involved: string | null; location: string | null; category: string | null; archived: boolean }[];
-  staff: { staff_id: number; school_worked_at: string | null; is_active: boolean | null; archived: boolean; last_verified_at: string | null; updated_at?: string | null; last_scraped_at: string | null }[];
+  staff: { staff_id: number; school_worked_at: string | null; is_active: boolean | null; archived: boolean; last_verified_at: string | null; updated_at?: string | null; last_scraped_at: string | null; email?: string | null }[];
   contacts: { school_id: string; staff_id: number; archived: boolean }[];
+  /** db/031 */
+  event_schools?: { event_id: number; school_id: string; archived: boolean }[];
   /** db/033 */
   siue_student_batches: { batch_id: string; term: string; created_at: string; archived: boolean }[];
   siue_student_counts: { batch_id: string; school_id: string; student_type: SiueStudentType; student_count: number; archived: boolean }[];
   siue_student_other_sources: { batch_id: string; name_as_typed: string; city_as_typed: string; state_as_typed: string; kind: OtherKind; student_type: SiueStudentType; student_count: number; archived: boolean }[];
 }
 
-export function loadFixtureRows(): FixtureRows {
-  return JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'reports', 'data.json'), 'utf8'));
+export function loadFixtureRows(file = 'data.json'): FixtureRows {
+  return JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'reports', file), 'utf8'));
 }
 
 const STAMP = '2026-01-01T00:00:00Z';
 
 /** The rows as the app holds them after loading (every state). */
-export function toAppData(rows: FixtureRows, today: string): ReportInput & { programs: [] } {
+export function toAppData(rows: FixtureRows): ReportInput & { programs: [] } {
   const schools: School[] = rows.schools.filter((s) => !s.archived).map((s) => ({
     id: s.facility_key, name: s.name, county: s.county_name ?? '', address: '', city: '',
     state: s.state_code ?? '', zipCode: '', schoolType: 'high_school', isActive: true,
@@ -49,10 +52,13 @@ export function toAppData(rows: FixtureRows, today: string): ReportInput & { pro
 
   const events: Event[] = rows.events.filter((e) => !e.archived).map((e) => ({
     id: `e_${e.event_id}`, name: e.fair_name ?? e.location ?? 'Untitled Event', type: EventType.OTHER,
-    // A missing date loads as "now" in eventsService.
-    date: e.date ? `${e.date}T${(e.time ?? '00:00:00').slice(0, 8)}` : `${today}T00:00:00`,
+    ...storedEventTime(e),
     category: e.category ?? undefined, location: e.location ?? '',
-    participatingSchools: (e.schools_involved ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+    // data.json still writes several schools in schools_involved; the live column holds one host.
+    participatingSchools: [
+      ...(e.schools_involved ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+      ...(rows.event_schools ?? []).filter((x) => !x.archived && x.event_id === e.event_id).map((x) => x.school_id),
+    ],
     createdAt: STAMP, updatedAt: STAMP,
   }));
 
@@ -63,7 +69,7 @@ export function toAppData(rows: FixtureRows, today: string): ReportInput & { pro
   }
   const archivedSchools = new Set(rows.schools.filter((s) => s.archived).map((s) => s.facility_key));
   const contacts: Contact[] = rows.staff.filter((s) => !s.archived).map((s) => ({
-    id: String(s.staff_id), firstName: '', lastName: '', email: '', role: ContactRole.OTHER,
+    id: String(s.staff_id), firstName: '', lastName: '', email: s.email ?? '', role: ContactRole.OTHER,
     schoolId: junction.get(s.staff_id) ?? s.school_worked_at ?? '', isActive: s.is_active ?? true,
     lastVerifiedAt: s.last_verified_at ?? undefined, lastUpdatedAt: s.updated_at ?? undefined, lastScrapedAt: s.last_scraped_at ?? undefined,
     createdAt: STAMP, updatedAt: STAMP,

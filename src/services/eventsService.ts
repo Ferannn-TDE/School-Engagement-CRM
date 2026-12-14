@@ -2,7 +2,7 @@ import { supabase, fetchAllRows } from './supabase';
 import type { Event } from '../types';
 import { EventType } from '../types';
 import { nowISO } from '../utils/helpers';
-import { chicagoParts } from '../utils/eventTime';
+import { chicagoParts, storedEventTime } from '../utils/eventTime';
 import { saveEventEdit } from '../utils/eventEdit';
 import { eventPatch } from '../utils/rowPatches';
 
@@ -28,21 +28,8 @@ interface EventRow {
   updated_at: string | null;
 }
 
-/**
- * The event's local date and time. Every event is stored in local (Central) time:
- * school-calendar events since db/017 and scraper-fixes a70d4af, IACAC and manually
- * entered events always. A date on its own is that local day. Midnight exactly means
- * an all-day event.
- */
-function localDateTime(row: EventRow): { date: string; hasTime: boolean } {
-  if (!row.date) return { date: nowISO(), hasTime: false };
-  if (!row.time) return { date: `${row.date}T00:00:00`, hasTime: false };
-  const local = `${row.date}T${row.time.slice(0, 8)}`;
-  return { date: local, hasTime: !local.endsWith('T00:00:00') };
-}
-
 function rowToEvent(row: EventRow, listed: string[] = []): Event {
-  const { date, hasTime } = localDateTime(row);
+  const { date, hasTime } = storedEventTime(row);
   // schools_involved holds at most one school (its foreign key): the host school the
   // school-calendar scraper found, kept apart as hostSchoolId. participatingSchools is
   // only the live event_schools rows (db/031). utils/events eventSchoolIds joins them.

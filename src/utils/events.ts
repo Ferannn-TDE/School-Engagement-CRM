@@ -63,6 +63,11 @@ export function nameWords(name: string): string[] {
     .filter((w) => w && !FILLER.has(w) && !/^(19|20)\d\d$/.test(w));
 }
 
+/** How far an event's day is from a moment, for "nearest first"; no date comes last. */
+export function dayDistance(event: Pick<Event, 'date'>, anchor: number): number {
+  return event.date ? Math.abs(new Date(`${event.date.slice(0, 10)}T12:00:00`).getTime() - anchor) : Number.MAX_SAFE_INTEGER;
+}
+
 /**
  * Events whose names are close to `name`, nearest to `nearDay` first: the same telling
  * words, one name's words all inside the other's, or more than half of them shared.
@@ -84,8 +89,7 @@ export function similarEvents(name: string, events: Event[], nearDay: string, li
     })
     .filter((x): x is { e: Event; overlap: number; inside: boolean } => x !== null)
     .sort((a, b) =>
-      Math.abs(new Date(`${a.e.date.slice(0, 10)}T12:00:00`).getTime() - anchor)
-      - Math.abs(new Date(`${b.e.date.slice(0, 10)}T12:00:00`).getTime() - anchor)
+      dayDistance(a.e, anchor) - dayDistance(b.e, anchor)
       || b.overlap - a.overlap)
     .slice(0, limit)
     .map((x) => x.e);
@@ -145,4 +149,11 @@ export function schoolsWithAttendance(
   return new Set(activities
     .filter((a) => a.activityType === 'event_participation' && a.date.slice(0, 10) <= today)
     .map((a) => a.schoolId));
+}
+
+/** Upcoming from its day on (today included, whatever the time), past after it, or
+ *  "undated": neither (docs/numbers.md R7, R8). */
+export function eventTiming(event: Pick<Event, 'date'>, today: string): 'upcoming' | 'past' | 'undated' {
+  if (!event.date) return 'undated';
+  return event.date.slice(0, 10) >= today ? 'upcoming' : 'past';
 }

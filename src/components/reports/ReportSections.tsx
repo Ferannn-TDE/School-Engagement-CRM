@@ -212,7 +212,7 @@ export function UpcomingSection({ m }: { m: ReportModel }) {
   const busiest = counts.length ? months[counts.indexOf(Math.max(...counts))] : null;
   const in30 = e.upcomingIds.filter((id) => {
     const ev = m.data.events.find((x) => x.id === id);
-    return ev ? ev.date.slice(0, 10) <= addMonths(today, 1) : false;
+    return ev?.date ? ev.date.slice(0, 10) <= addMonths(today, 1) : false;
   });
   return (
     <ReportSection
@@ -241,7 +241,7 @@ export function UpcomingSection({ m }: { m: ReportModel }) {
             xKey="month"
             series={[{ key: 'events', label: 'Events', color: REPORT_SERIES[0] }]}
             colorFor={(i) => (months[i] === busiest ? REPORT_SERIES[0] : REPORT_QUIET)}
-            onPick={(i) => open(lists.events(e.upcomingIds.filter((id) => m.data.events.find((x) => x.id === id)?.date.slice(0, 7) === months[i]), `Events in ${formatMonth(months[i])}`, 'Upcoming outreach events', `events-${months[i]}`))}
+            onPick={(i) => open(lists.events(e.upcomingIds.filter((id) => m.data.events.find((x) => x.id === id)?.date?.slice(0, 7) === months[i]), `Events in ${formatMonth(months[i])}`, 'Upcoming outreach events', `events-${months[i]}`))}
           />
         </div>
       )}

@@ -12,7 +12,7 @@
  * always passed in.
  */
 import type { ActivityRecord, Contact, Event, School } from '../types';
-import { eventSchoolIds, isTestingDate } from './events';
+import { eventSchoolIds, eventTiming, isTestingDate } from './events';
 import {
   EVENT_ATTENDANCE_TYPE,
   FOLLOW_UP_DAYS,
@@ -407,6 +407,8 @@ export function contactCoverage(schools: School[], contacts: Contact[]): Contact
 
 // ── Events ──────────────────────────────────────────────────────────────────────
 
+const hasDate = (e: Event): e is Event & { date: string } => e.date !== null;
+
 export interface EventSummary {
   /** Outreach events (testing dates left out) in the range that have happened (day ≤ today). */
   pastIds: string[];
@@ -418,14 +420,15 @@ export interface EventSummary {
 }
 
 export function eventSummary(events: Event[], range: DayRange, today: Day): EventSummary {
-  const outreach = events.filter((e) => !isTestingDate(e));
+  // An event with no date is neither upcoming nor past (eventTiming).
+  const outreach = events.filter((e) => !isTestingDate(e)).filter(hasDate);
   const upcoming = outreach
-    .filter((e) => dayOf(e.date) >= today)
+    .filter((e) => eventTiming(e, today) === 'upcoming')
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id.localeCompare(b.id)));
   const upcomingByMonth: Record<string, number> = {};
   for (const e of upcoming) upcomingByMonth[monthOf(dayOf(e.date))] = (upcomingByMonth[monthOf(dayOf(e.date))] ?? 0) + 1;
   return {
-    pastIds: outreach.filter((e) => inRange(dayOf(e.date), range) && dayOf(e.date) < today).map((e) => e.id),
+    pastIds: outreach.filter((e) => inRange(dayOf(e.date), range) && eventTiming(e, today) === 'past').map((e) => e.id),
     upcomingIds: upcoming.map((e) => e.id),
     upcomingByMonth,
     upcomingWithSchoolsIds: upcoming.filter((e) => eventSchoolIds(e).length > 0).map((e) => e.id),
@@ -456,7 +459,8 @@ export interface EventImpact {
 export function eventImpact(events: Event[], activities: ActivityRecord[], schools: School[], range: DayRange, today: Day): EventImpact[] {
   const listed = onListedSchools(activities, schools);
   return events
-    .filter((e) => !isTestingDate(e) && inRange(dayOf(e.date), range) && dayOf(e.date) < today)
+    .filter((e) => !isTestingDate(e)).filter(hasDate)
+    .filter((e) => inRange(dayOf(e.date), range) && eventTiming(e, today) === 'past')
     .map((e) => {
       const day = dayOf(e.date);
       const until = addDays(day, FOLLOW_UP_DAYS);

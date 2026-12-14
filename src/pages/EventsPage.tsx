@@ -2,8 +2,9 @@ import { useState, useMemo } from 'react';
 import { type ColumnDef } from '@tanstack/react-table';
 import { Plus, Calendar, CalendarDays, CalendarX, List, MapPin, Users, Pencil, Archive, Eye } from 'lucide-react';
 import { RowMenu } from '../components/common/RowActions';
-import { format, isAfter, isSameMonth, startOfMonth, endOfMonth, eachDayOfInterval, getDay, addMonths, subMonths } from 'date-fns';
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, addMonths, subMonths } from 'date-fns';
 import { useToday } from '../hooks/useToday';
+import { eventDateText, newestEventFirst } from '../utils/eventTime';
 import { Header } from '../components/layout/Header';
 import { Card } from '../components/common/Card';
 import { Button } from '../components/common/Button';
@@ -20,7 +21,7 @@ import { useAppContext } from '../context/useAppContext';
 import { useUrlState } from '../hooks/useUrlState';
 import type { Event } from '../types';
 import { classNames } from '../utils/helpers';
-import { EVENT_SOURCE_OPTIONS, eventSchoolIds, eventSourceLabel, isTestingDate } from '../utils/events';
+import { EVENT_SOURCE_OPTIONS, eventSchoolIds, eventSourceLabel, isTestingDate, eventTiming } from '../utils/events';
 import { eventTypeLabel } from '../utils/labels';
 import toast from 'react-hot-toast';
 import { useRole } from '../context/useRole';
@@ -58,7 +59,7 @@ export function EventsPage() {
   const filteredEvents = useMemo(() => {
     let events = visibleEvents;
     if (sourceFilter) events = events.filter((e) => (e.source ?? 'manual') === sourceFilter);
-    return [...events].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    return [...events].sort(newestEventFirst);
   }, [visibleEvents, sourceFilter]);
 
 
@@ -99,15 +100,18 @@ export function EventsPage() {
           ),
       },
       {
-        accessorKey: 'date',
+        id: 'date',
+        // No date stays last whichever way the column is sorted.
+        accessorFn: (e) => e.date ?? undefined,
+        sortUndefined: 'last',
         header: 'Date',
         meta: { kind: 'date', width: '11rem' },
         cell: ({ row }) => {
-          const isPast = !isAfter(new Date(row.original.date), new Date());
+          const isPast = eventTiming(row.original, today) === 'past';
           return (
             <div className="flex items-center gap-2">
-              <span className={classNames('text-sm', isPast ? 'text-neutral-400' : 'text-neutral-700')}>
-                {format(new Date(row.original.date), 'MMM d, yyyy')}
+              <span className={classNames('text-sm', isPast || !row.original.date ? 'text-neutral-400' : 'text-neutral-700')}>
+                {eventDateText(row.original)}
               </span>
               {isPast && <Badge variant="default">Past</Badge>}
             </div>
@@ -152,7 +156,7 @@ export function EventsPage() {
         ),
       },
     ],
-    []
+    [today]
   );
 
   // Calendar view helpers
@@ -163,7 +167,7 @@ export function EventsPage() {
 
   const eventsInMonth = useMemo(
     () =>
-      visibleEvents.filter((e) => isSameMonth(new Date(e.date), calendarMonth)),
+      visibleEvents.filter((e) => e.date?.slice(0, 7) === format(calendarMonth, 'yyyy-MM')),
     [visibleEvents, calendarMonth]
   );
 
@@ -259,8 +263,8 @@ export function EventsPage() {
                       { label: 'Event', value: (e) => e.name },
                       { label: 'Type', value: (e) => eventTypeLabel(e) },
                       { label: 'Source', value: (e) => eventSourceLabel(e) },
-                      { label: 'Date', value: (e) => e.date.slice(0, 10) },
-                      { label: 'Time', value: (e) => (e.hasTime ? e.date.slice(11, 16) : '') },
+                      { label: 'Date', value: (e) => e.date?.slice(0, 10) ?? '' },
+                      { label: 'Time', value: (e) => (e.hasTime && e.date ? e.date.slice(11, 16) : '') },
                       { label: 'Location', value: (e) => e.location },
                       { label: 'Schools listed', value: (e) => eventSchoolIds(e).length },
                       { label: 'Attendees', value: (e) => e.attendeeCount ?? '' },
@@ -302,7 +306,7 @@ export function EventsPage() {
               ))}
               {calendarDays.map((day) => {
                 const dayEvents = eventsInMonth.filter(
-                  (e) => format(new Date(e.date), 'yyyy-MM-dd') === format(day, 'yyyy-MM-dd')
+                  (e) => e.date?.slice(0, 10) === format(day, 'yyyy-MM-dd')
                 );
                 const isToday = format(day, 'yyyy-MM-dd') === today;
                 return (

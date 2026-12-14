@@ -1,3 +1,4 @@
+import { eventDateText } from '../../utils/eventTime';
 import { useEffect, useState, type ReactNode } from 'react';
 import { format } from 'date-fns';
 import { Archive, Pencil } from 'lucide-react';
@@ -105,7 +106,7 @@ export function ActivityDetails({ activity, onClose, onArchive }: ActivityDetail
           {person ? `${person.firstName} ${person.lastName}`.trim() || person.email : activity.contactId ? <Muted>A contact no longer at this school</Muted> : <Muted>Not a specific person</Muted>}
         </Field>
         <Field label="Event" wide>
-          {event ? `${event.name} (${format(new Date(event.date), 'MMM d, yyyy')})` : activity.eventId ? <Muted>An archived event</Muted> : <Muted>None</Muted>}
+          {event ? `${event.name} (${eventDateText(event)})` : activity.eventId ? <Muted>An archived event</Muted> : <Muted>None</Muted>}
         </Field>
         <Field label="Description" wide>
           {activity.description

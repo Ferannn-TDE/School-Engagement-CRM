@@ -1,0 +1,62 @@
+{
+  "_about": "Made-up rows for docs/numbers.md, one or more per rule, read on 2026-12-13 (Fall 2026). Used by verify-numbers.ts (expected values worked out by hand) and verify-reports-sql.ts (the same rows through db/checks/reports_checks.sql).",
+  "schools": [
+    {"facility_key": "c1", "name": "One High School", "state_code": "IL", "county_name": "Madison", "archived": false, "source_status": null, "note": "attended a fair that lists only a Missouri school"},
+    {"facility_key": "c2", "name": "Two School", "state_code": "IL", "county_name": "Dept of Corrections", "archived": false, "source_status": null, "note": "state-run label 1"},
+    {"facility_key": "c3", "name": "Three School", "state_code": "IL", "county_name": "State of Illinois", "archived": false, "source_status": null, "note": "state-run label 2; last activity exactly 6 months ago; only an inactive person"},
+    {"facility_key": "c4", "name": "Four High School", "state_code": "MO", "county_name": "St Louis", "archived": false, "source_status": null},
+    {"facility_key": "c5", "name": "Five High School", "state_code": "MO", "county_name": "Greene", "archived": false, "source_status": null, "note": "attendance logged by hand"},
+    {"facility_key": "c6", "name": "Six High School", "state_code": "IL", "county_name": "Cook", "archived": false, "source_status": null, "note": "first activity Aug 2, before the term, and again Aug 26"},
+    {"facility_key": "c7", "name": "Seven High School", "state_code": "IL", "county_name": "Cook", "archived": false, "source_status": null, "note": "no person; only a future-dated activity"},
+    {"facility_key": "c8", "name": "Eight High School", "state_code": "MO", "county_name": "Greene", "archived": false, "source_status": null, "note": "a person, and one activity exactly 12 months ago"},
+    {"facility_key": "c9", "name": "Nine High School", "state_code": "MO", "county_name": "St Louis", "archived": false, "source_status": null, "note": "a person, nothing logged"},
+    {"facility_key": "cx", "name": "Closed High School", "state_code": "IL", "county_name": "Madison", "archived": true, "source_status": null, "note": "archived: never counted"}
+  ],
+  "events": [
+    {"event_id": 11, "fair_name": "River Fair", "date": "2026-10-03", "time": "10:00:00", "schools_involved": "c4", "location": "", "category": null, "archived": false, "note": "lists c4 (MO); c1 (IL), c4 and c5 attended"},
+    {"event_id": 12, "fair_name": "State Schools Day", "date": "2026-11-10", "time": null, "schools_involved": null, "location": "", "category": null, "archived": false, "note": "schools under both state-run labels"},
+    {"event_id": 13, "fair_name": "Archived Fair", "date": "2026-11-05", "time": null, "schools_involved": "c2", "location": "", "category": null, "archived": true},
+    {"event_id": 14, "fair_name": "SAT", "date": "2026-11-06", "time": null, "schools_involved": "c5", "location": "", "category": "school_testing_date", "archived": false},
+    {"event_id": 15, "fair_name": "Today Fair", "date": "2026-12-13", "time": "09:00:00", "schools_involved": "c1", "location": "", "category": null, "archived": false, "note": "today, already started"},
+    {"event_id": 16, "fair_name": "Undated Fair", "date": null, "time": null, "schools_involved": "c5", "location": "", "category": null, "archived": false},
+    {"event_id": 17, "fair_name": "Closed School Fair", "date": "2027-01-20", "time": null, "schools_involved": null, "location": "", "category": null, "archived": false, "note": "its only school is archived"},
+    {"event_id": 18, "fair_name": "Two State Fair", "date": "2026-12-20", "time": null, "schools_involved": "c4", "location": "", "category": null, "archived": false}
+  ],
+  "event_schools": [
+    {"event_id": 12, "school_id": "c2", "archived": false},
+    {"event_id": 12, "school_id": "c3", "archived": false},
+    {"event_id": 17, "school_id": "cx", "archived": false},
+    {"event_id": 18, "school_id": "c1", "archived": false},
+    {"event_id": 18, "school_id": "c6", "archived": true}
+  ],
+  "activities": [
+    {"activity_id": "n1", "event_id": null, "school_id": "c3", "activity_type": "call", "date": "2026-06-13", "archived": false, "import_batch_id": null, "attendee_count": null, "note": "exactly 6 months ago"},
+    {"activity_id": "n2", "event_id": null, "school_id": "c8", "activity_type": "email", "date": "2025-12-13", "archived": false, "import_batch_id": null, "attendee_count": null, "note": "exactly 12 months ago"},
+    {"activity_id": "n3", "event_id": null, "school_id": "c6", "activity_type": "visit", "date": "2026-08-02", "archived": false, "import_batch_id": null, "attendee_count": null},
+    {"activity_id": "n4", "event_id": null, "school_id": "c6", "activity_type": "visit", "date": "2026-08-26", "archived": false, "import_batch_id": null, "attendee_count": null},
+    {"activity_id": "n5", "event_id": null, "school_id": "cx", "activity_type": "call", "date": "2026-11-01", "archived": false, "import_batch_id": "b9", "attendee_count": 50, "note": "at an archived school"},
+    {"activity_id": "n5b", "event_id": null, "school_id": "cx", "activity_type": "call", "date": "2024-01-05", "archived": false, "import_batch_id": "b9", "attendee_count": null, "note": "at an archived school, the earliest of all"},
+    {"activity_id": "n6", "event_id": 11, "school_id": "c1", "activity_type": "event_participation", "date": "2026-10-03", "archived": false, "import_batch_id": "b1", "attendee_count": 8},
+    {"activity_id": "n7", "event_id": 11, "school_id": "c4", "activity_type": "event_participation", "date": "2026-10-03", "archived": false, "import_batch_id": "b1", "attendee_count": 5},
+    {"activity_id": "n8", "event_id": 11, "school_id": "c5", "activity_type": "event_participation", "date": "2026-10-03", "archived": false, "import_batch_id": null, "attendee_count": 3, "note": "attendance logged by hand"},
+    {"activity_id": "n9", "event_id": 11, "school_id": "c6", "activity_type": "visit", "date": "2026-10-03", "archived": false, "import_batch_id": "b2", "attendee_count": 4, "note": "an imported visit linked to the event: not attendance"},
+    {"activity_id": "n10", "event_id": null, "school_id": "c4", "activity_type": "other", "date": "2026-10-20", "archived": false, "import_batch_id": null, "attendee_count": null, "note": "Other counts as a follow-up"},
+    {"activity_id": "n11", "event_id": null, "school_id": "c7", "activity_type": "call", "date": "2026-12-14", "archived": false, "import_batch_id": "b1", "attendee_count": null, "note": "tomorrow"},
+    {"activity_id": "n12", "event_id": 13, "school_id": "c2", "activity_type": "event_participation", "date": "2026-11-05", "archived": false, "import_batch_id": "b3", "attendee_count": null, "note": "attendance at an archived event"},
+    {"activity_id": "n13", "event_id": 14, "school_id": "c5", "activity_type": "event_participation", "date": "2026-11-06", "archived": false, "import_batch_id": "b3", "attendee_count": null, "note": "attendance linked to a testing date"}
+  ],
+  "staff": [
+    {"staff_id": 1, "school_worked_at": "c1", "is_active": true, "archived": false, "last_verified_at": null, "updated_at": "2025-12-13T03:00:00Z", "last_scraped_at": null, "email": "a@x.org", "note": "updated Dec 12, 9 pm in Chicago: a day over 12 months"},
+    {"staff_id": 2, "school_worked_at": "c1", "is_active": true, "archived": false, "last_verified_at": null, "updated_at": null, "last_scraped_at": null, "email": ""},
+    {"staff_id": 3, "school_worked_at": "c4", "is_active": true, "archived": false, "last_verified_at": null, "updated_at": "2025-12-13T15:00:00Z", "last_scraped_at": null, "email": " A@X.ORG ", "note": "updated Dec 13, 9 am in Chicago: exactly 12 months"},
+    {"staff_id": 4, "school_worked_at": "c5", "is_active": null, "archived": false, "last_verified_at": null, "updated_at": "2026-10-01T15:00:00Z", "last_scraped_at": null, "email": "bad@@x"},
+    {"staff_id": 5, "school_worked_at": "c6", "is_active": true, "archived": false, "last_verified_at": null, "updated_at": "2025-12-13T23:30:00Z", "last_scraped_at": null, "email": "five@x.org"},
+    {"staff_id": 6, "school_worked_at": "c2", "is_active": true, "archived": false, "last_verified_at": null, "updated_at": "2026-10-01T15:00:00Z", "last_scraped_at": null, "email": null},
+    {"staff_id": 7, "school_worked_at": "c3", "is_active": false, "archived": false, "last_verified_at": null, "updated_at": "2026-10-01T15:00:00Z", "last_scraped_at": null, "email": "seven@x.org"},
+    {"staff_id": 8, "school_worked_at": "c8", "is_active": true, "archived": false, "last_verified_at": null, "updated_at": "2026-10-01T15:00:00Z", "last_scraped_at": null, "email": "eight@x.org"},
+    {"staff_id": 9, "school_worked_at": "cx", "is_active": true, "archived": false, "last_verified_at": null, "updated_at": "2026-10-01T15:00:00Z", "last_scraped_at": null, "email": "a@x.org", "note": "linked to c9, which wins over school_worked_at"},
+    {"staff_id": 10, "school_worked_at": "cx", "is_active": true, "archived": false, "last_verified_at": null, "updated_at": "2026-10-01T15:00:00Z", "last_scraped_at": null, "email": "ten@x.org"}
+  ],
+  "contacts": [{"school_id": "c9", "staff_id": 9, "archived": false}],
+  "siue_student_batches": [], "siue_student_counts": [], "siue_student_other_sources": []
+}

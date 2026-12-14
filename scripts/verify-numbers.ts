@@ -6,8 +6,18 @@
  * The same rows go through db/checks/reports_checks.sql in verify-reports-sql.ts.
  */
 import { strict as assert } from 'node:assert';
+import { readFileSync } from 'node:fs';
 
 import { activityDateError, latestActivityDay, todayDay } from '../src/utils/activityDates';
+import { dashboardFigures } from '../src/utils/dashboard';
+import { buildEmailList } from '../src/utils/emailList';
+import { attendanceByEvent, eventTiming, outreachEvents, schoolsAtEvent } from '../src/utils/events';
+import { storedEventTime } from '../src/utils/eventTime';
+import { buildContactList } from '../src/utils/generateList';
+import { scopeToRegion, type Region } from '../src/utils/region';
+import { reportSnapshot } from '../src/utils/reports';
+import { studentCountText } from '../src/utils/siueStudents';
+import { loadFixtureRows, toAppData } from './reportsFixture';
 
 // ── A fixed clock: 4 pm in Chicago on Dec 13, 2026 ────────────────────────────────
 process.env.TZ = 'America/Chicago';
@@ -41,8 +51,17 @@ function check(name: string, fn: () => void | Promise<void>) {
     else report(name);
   } catch (e) { report(name, e); }
 }
+const source = (path: string) => readFileSync(path, 'utf8');
 
-
+const TODAY = '2026-12-13';
+const TERM = { start: '2026-08-24', end: TODAY };
+const rows = loadFixtureRows('contract.json');
+const all = toAppData(rows);
+const REGIONS: Region[] = ['', 'IL', 'MO'];
+const data = Object.fromEntries(REGIONS.map((r) => [r, scopeToRegion(all, r)])) as Record<Region, ReturnType<typeof scopeToRegion>>;
+const snap = Object.fromEntries(REGIONS.map((r) => [r, reportSnapshot(data[r], TERM, TODAY)])) as Record<Region, Record<string, number>>;
+const dash = Object.fromEntries(REGIONS.map((r) => [r, dashboardFigures(data[r], TODAY)])) as Record<Region, ReturnType<typeof dashboardFigures>>;
+const by = <T>(fn: (r: Region) => T) => ({ All: fn(''), IL: fn('IL'), MO: fn('MO') });
 
 // ── The rules ─────────────────────────────────────────────────────────────────────
 
@@ -53,6 +72,70 @@ check('R1 B01: today is the Chicago day, in any browser time zone and across clo
   assert.deepEqual(got('2026-11-02T05:30:00Z'), ['2026-11-01', '2026-11-01', '2026-11-01'], 'the night clocks go back');
   assert.equal(at('2026-12-14T02:00:00Z', 'Asia/Tokyo', () => latestActivityDay()), '2028-12-13');
   assert.equal(at('2026-12-14T02:00:00Z', 'UTC', () => activityDateError('2028-12-14')) === '', false);
+});
+
+check('R2: archived schools are in no count; IL + MO = All', () => {
+  assert.deepEqual(by((r) => snap[r]['schools.total']), { All: 9, IL: 5, MO: 4 });
+  assert.deepEqual(by((r) => dash[r].totalSchools), { All: 9, IL: 5, MO: 4 });
+});
+
+check('R4: a person belongs to their linked school first, and not at an archived school', () => {
+  assert.deepEqual(by((r) => snap[r]['contacts.total']), { All: 9, IL: 5, MO: 4 });
+  assert.deepEqual(by((r) => snap[r]['contacts.active']), { All: 8, IL: 4, MO: 4 });
+});
+
+check('R5: a school has a contact when an active person is on file', () => {
+  assert.deepEqual(by((r) => snap[r]['coverage.with']), { All: 7, IL: 3, MO: 4 });
+});
+
+check('R6: testing dates and archived events are not outreach events', () => {
+  assert.deepEqual(outreachEvents(all.events).map((e) => e.id), ['e_11', 'e_12', 'e_15', 'e_16', 'e_17', 'e_18']);
+});
+
+check('R7 B02: an event today is upcoming all day, on every page', () => {
+  const today = all.events.find((e) => e.id === 'e_15')!;
+  assert.equal(eventTiming(today, TODAY), 'upcoming');
+  assert.equal(eventTiming(today, '2026-12-14'), 'past');
+  assert.deepEqual([dash[''].upcomingEvents, snap['']['events.upcoming']], [3, 3], 'Dashboard, Reports');
+  assert.deepEqual(dash[''].nextEvents.map((e) => e.id), ['e_15', 'e_18', 'e_17']);
+});
+
+check('R8 B02: an event with no date is never today, neither upcoming nor past, and reads "No date"', () => {
+  assert.deepEqual(storedEventTime({ date: null, time: null }), { date: null, hasTime: false });
+  const undated = all.events.find((e) => e.id === 'e_16')!;
+  assert.equal(eventTiming(undated, TODAY), 'undated');
+  assert.equal(snap['']['events.upcoming.2026-12'], 2, 'today and Dec 20, not the undated one');
+  assert.equal(dash[''].totalEvents, 6, 'still in the total');
+  for (const f of ['pages/EventsPage', 'components/events/EventDetails', 'pages/CountyDetailPage', 'components/events/EventPicker']) {
+    assert.match(source(`src/${f}.tsx`), /eventDateText\(/, f);
+  }
+});
+
+check('R8 B02: sorting the Events list by date keeps events with no date last, either way', () => {
+  const column = source('src/pages/EventsPage.tsx').match(/id: 'date',[\s\S]*?cell:/)?.[0] ?? '';
+  assert.match(column, /accessorFn: \(e\) => e\.date \?\? undefined/);
+  assert.match(column, /sortUndefined: 'last'/);
+});
+
+check('R11: the schools at an event are those listed plus those that attended', () => {
+  const att = attendanceByEvent(all.activities, TODAY);
+  assert.deepEqual(schoolsAtEvent(all.events.find((e) => e.id === 'e_11')!, att).sort(), ['c1', 'c4', 'c5']);
+});
+
+check('R16: a student count under 5, zero included, reads "fewer than 5"', () => {
+  assert.deepEqual([0, 4, 5].map(studentCountText), ['fewer than 5', 'fewer than 5', '5']);
+});
+
+// ── Checks that must hold ─────────────────────────────────────────────────────────
+
+check('Generate Lists: addresses + without email + duplicates + invalid = contacts', () => {
+  for (const r of REGIONS) {
+    const list = buildContactList({ ...data[r], activitiesFailed: false }, {
+      county: '', role: '', schoolType: '', eventId: '', activeOnly: true, includeUnverified: true, limitIds: null }, TODAY).contacts;
+    const e = buildEmailList(list);
+    assert.equal(e.addresses.length + e.noEmail + e.duplicates + e.invalid.length, list.length, r || 'All');
+    if (!r) assert.deepEqual([list.length, e.addresses.length, e.noEmail, e.duplicates, e.invalid.length], [8, 3, 2, 2, 1]);
+  }
 });
 
 await_all();

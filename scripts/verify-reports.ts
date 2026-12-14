@@ -62,7 +62,7 @@ function check(name: string, fn: () => void) {
 
 const TODAY = '2026-10-27';
 const FALL = { start: '2026-08-24', end: '2026-10-27' };
-const data = toAppData(loadFixtureRows(), TODAY);
+const data = toAppData(loadFixtureRows());
 
 console.log('Date ranges');
 check('this semester on Oct 27 is Fall 2026 so far', () => {

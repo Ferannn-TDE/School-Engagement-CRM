@@ -24,6 +24,7 @@ import { COLUMN_HELP } from '../constants/columnHelp';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../components/common/tableColumns';
 import { countyLabel, countyPath, mergeCountyRows, sameCounty } from '../utils/counties';
 import { attendanceByEvent, eventSourceLabel, outreachEvents, schoolsAtEvent, schoolsWithAttendance } from '../utils/events';
+import { eventDateText, newestEventFirst } from '../utils/eventTime';
 import { useToday } from '../hooks/useToday';
 
 /** School, Type, Contacts, Score, Engagement (the score's band, not the priority tier). */
@@ -160,7 +161,7 @@ export function CountyDetailPage() {
     () =>
       countedEvents
         .filter((e) => schoolsAtEvent(e, attendance).some((sid) => countySchoolIds.has(sid)))
-        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
+        .sort(newestEventFirst),
     [countedEvents, countySchoolIds, attendance]
   );
 
@@ -193,7 +194,7 @@ export function CountyDetailPage() {
   const [viewingEvent, setViewingEvent] = useState<Event | null>(null);
   const eventItems = useMemo(
     () => [
-      ...countyEvents.map((e) => ({ kind: 'event' as const, day: e.date.slice(0, 10), event: e })),
+      ...countyEvents.map((e) => ({ kind: 'event' as const, day: e.date?.slice(0, 10) ?? '', event: e })),
       ...countyImports.map((i) => ({ kind: 'import' as const, day: i.day, imp: i })),
     ].sort((x, y) => (x.day < y.day ? 1 : x.day > y.day ? -1 : 0)),
     [countyEvents, countyImports]
@@ -427,7 +428,7 @@ export function CountyDetailPage() {
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-neutral-700 truncate">{event.name}</p>
                         <p className="text-xs text-neutral-500 mt-0.5">
-                          {format(new Date(event.date), 'MMM d, yyyy')} · {n} school{n !== 1 ? 's' : ''} from this county
+                          {eventDateText(event)} · {n} school{n !== 1 ? 's' : ''} from this county
                         </p>
                       </div>
                       <span className="shrink-0 text-xs text-neutral-500">{eventSourceLabel(event)}</span>

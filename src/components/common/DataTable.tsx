@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   useReactTable,
   getCoreRowModel,
@@ -79,7 +79,11 @@ export function DataTable<T>({
   // old address and the second would undo the first.
   const setUrlValues = useUrlStateBatch();
 
-  const sorting = urlState ? parseSort(urlSort) : localSorting;
+  // Parsed once per address, not per render: a new array every render made the sorted
+  // rows new every render, onRowsShownChange re-rendered the page, and a sorted table
+  // re-rendered without end (so a second sort never showed).
+  const parsedSort = useMemo(() => parseSort(urlSort), [urlSort]);
+  const sorting = urlState ? parsedSort : localSorting;
   const parsedSize = Number(urlSize);
   const pagination: PaginationState = urlState
     ? {

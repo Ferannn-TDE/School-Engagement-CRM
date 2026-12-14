@@ -89,10 +89,13 @@ export async function fetchContacts(): Promise<Contact[]> {
   // it later: they aren't archived themselves, but their school is.
   const archivedSchoolIds = new Set(archivedSchools.map((s) => s.facility_key));
 
-  // Build staff_id -> school_id lookup from junction table
+  // staff_id -> school_id from the junction table. Someone with more than one live link is
+  // shown at the school their own record names (audit A03); with no link agreeing, the last one.
+  const ownSchool = new Map(staffRows.map((s) => [s.staff_id, s.school_worked_at]));
   const schoolIdMap = new Map<number, string>();
   for (const j of junctionRows) {
-    schoolIdMap.set(j.staff_id, j.school_id);
+    const current = schoolIdMap.get(j.staff_id);
+    if (!current || current !== ownSchool.get(j.staff_id)) schoolIdMap.set(j.staff_id, j.school_id);
   }
 
   return staffRows

@@ -4,6 +4,7 @@ import type { PendingMap } from '../utils/pending';
 import type { School, SchoolType } from '../types';
 import type { DistrictOption } from '../utils/districts';
 import { nowISO } from '../utils/helpers';
+import { idChunks } from '../utils/bulkVerify';
 
 interface SchoolRow {
   facility_key: string;
@@ -396,16 +397,21 @@ export interface VerificationStamp {
 }
 
 /** Turns Verified on or off for schools; returns the stamps the database recorded. */
+/** Returns a stamp for each row the database changed, which can be fewer than asked. */
 export async function setSchoolsVerified(ids: string[], verified: boolean): Promise<VerificationStamp[]> {
-  if (ids.length === 0) return [];
-  const { data, error } = await supabase
-    .from('schools')
-    .update({ is_verified: verified })
-    .in('facility_key', ids)
-    .select('facility_key, is_verified, last_verified_at, verified_by');
-  if (error) throw error;
-  return ((data ?? []) as { facility_key: string; is_verified: boolean | null; last_verified_at: string | null; verified_by: string | null }[])
-    .map((r) => ({ id: r.facility_key, isVerified: !!r.is_verified, lastVerifiedAt: r.last_verified_at ?? undefined, verifiedBy: r.verified_by ?? undefined }));
+  const stamps: VerificationStamp[] = [];
+  for (const chunk of idChunks(ids)) {
+    const { data, error } = await supabase
+      .from('schools')
+      .update({ is_verified: verified })
+      .in('facility_key', chunk)
+      .select('facility_key, is_verified, last_verified_at, verified_by');
+    if (error) throw error;
+    for (const r of (data ?? []) as { facility_key: string; is_verified: boolean | null; last_verified_at: string | null; verified_by: string | null }[]) {
+      stamps.push({ id: r.facility_key, isVerified: !!r.is_verified, lastVerifiedAt: r.last_verified_at ?? undefined, verifiedBy: r.verified_by ?? undefined });
+    }
+  }
+  return stamps;
 }
 
 /**

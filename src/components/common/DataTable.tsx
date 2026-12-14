@@ -39,6 +39,8 @@ interface DataTableProps<T> {
   rowHeight?: string;
   /** "Export CSV": exports every row of the current filtered, sorted view (all pages). */
   exportCsv?: { name: string; columns: CsvColumn<T>[] };
+  /** Told the rows shown, with the search applied, every page (the rows Export CSV gets). */
+  onRowsShownChange?: (rows: T[]) => void;
 }
 
 const PAGE_SIZES = [25, 50, 100];
@@ -65,6 +67,7 @@ export function DataTable<T>({
   resetKey,
   rowHeight = '4rem',
   exportCsv,
+  onRowsShownChange,
 }: DataTableProps<T>) {
   // Both stores always exist (hooks can't be conditional); urlState picks one.
   const [localSorting, setLocalSorting] = useState<SortingState>([]);
@@ -128,6 +131,11 @@ export function DataTable<T>({
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
   });
+
+  const shownRows = table.getPrePaginationRowModel().rows;
+  useEffect(() => {
+    onRowsShownChange?.(shownRows.map((r) => r.original));
+  }, [shownRows, onRowsShownChange]);
 
   // A saved page number beyond the end (the data shrank since): move to the last page.
   const pageCount = table.getPageCount();

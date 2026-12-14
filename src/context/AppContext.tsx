@@ -50,6 +50,7 @@ import {
   updateProgram as dbUpdateProgram,
   archiveProgram as dbArchiveProgram,
 } from '../services/programsService';
+import { verifiedResultMessage } from '../utils/bulkVerify';
 
 export interface AppState {
   schools: School[];
@@ -250,7 +251,8 @@ export interface AppContextValue {
   archiveProgram: (id: string) => void;
   verifySchool: (id: string) => void;
   unverifySchool: (id: string) => void;
-  verifySchoolsBulk: (ids: string[]) => void;
+  /** Resolves once saved, with the database's own count in the message; rejects on failure. */
+  verifySchoolsBulk: (ids: string[]) => Promise<void>;
   verifyContact: (id: string) => void;
   unverifyContact: (id: string) => void;
   getSchoolById: (id: string) => School | undefined;
@@ -515,8 +517,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setSchoolsVerifiedState([id], true, 'School marked as verified', 'Failed to verify school');
   const unverifySchool = (id: string): void =>
     setSchoolsVerifiedState([id], false, 'School marked as unverified', 'Failed to unverify school');
-  const verifySchoolsBulk = (ids: string[]): void =>
-    setSchoolsVerifiedState(ids, true, `${ids.length} school${ids.length !== 1 ? 's' : ''} marked as verified`, 'Failed to bulk verify schools');
+  const verifySchoolsBulk = async (ids: string[]): Promise<void> => {
+    if (ids.length === 0) return;
+    try {
+      const stamps = await setSchoolsVerified(ids, true);
+      dispatch({ type: 'SET_SCHOOLS_VERIFIED', payload: stamps });
+      toast.success(verifiedResultMessage(ids.length, stamps.length));
+    } catch (err) {
+      console.error('verifySchoolsBulk failed:', err);
+      toast.error(writeErrorMessage(err, 'Failed to verify the schools'));
+      // Some requests may have gone through before the failure: show what is stored now.
+      void reload();
+      throw err;
+    }
+  };
 
   const setContactVerifiedState = (id: string, verified: boolean): void => {
     setContactVerified(id, verified)

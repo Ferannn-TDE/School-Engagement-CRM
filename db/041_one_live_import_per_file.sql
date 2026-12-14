@@ -97,7 +97,14 @@ drop index public.import_batches_one_live_per_file;
 -- Checked before applying (paste the BEFORE APPLYING outputs here, inside a comment)
 -- ============================================================================
 /*
-Not applied yet.
+Applied to production on Dec 14, 2026 (SQL Editor, by Ferannn-TDE).
+BEFORE 1: no rows          expected: no rows
+Migration: no error. (No warning shown.)
+TEST: TEST 041 finished: 5 PASS, 0 FAIL. Everything above was rolled back.          expected: 5 PASS, 0 FAIL
+AFTER 1: import_batches_one_live_per_file | true | true | (NOT archived) |
+          CREATE UNIQUE INDEX import_batches_one_live_per_file ON public.import_batches USING btree (file_hash) WHERE (NOT archived)
+          expected: that one row
+AFTER 2: 0          expected: 0
 
 Tested locally on Dec 14, 2026, on a Postgres with production's columns, NOT NULLs, foreign
 keys and trigger bodies: TEST 5 PASS, 0 FAIL.

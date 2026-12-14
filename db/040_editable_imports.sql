@@ -1194,7 +1194,30 @@ notify pgrst, 'reload schema';
 -- Checked before applying (paste the BEFORE APPLYING outputs here, inside a comment)
 -- ============================================================================
 /*
-Not applied yet.
+Applied to production on Dec 14, 2026 (SQL Editor, by Ferannn-TDE).
+BEFORE 1: import_changes          expected: import_changes
+BEFORE 2: five rows, all prosecdef false, md5 and md5_no_cr both equal to the fingerprint:
+          archive_import_batch(uuid) 72e8b903ecb7eb06a6fd195f18e4e5ed;
+          attach_import_rows(uuid,text,jsonb) a8b01f2a03fb8a4e754178395aa21440;
+          create_import_batch(text,text,integer,text,date,text,integer,jsonb,jsonb,text) da4e5b16934cba8b1fc82fc5917719d1;
+          insert_import_rows(uuid,jsonb) 7446c13871aede12a1359b66fe065830;
+          restore_import_batch(uuid) 3ef9e3def69feec09197e68717726f9b
+          expected: those five, prosecdef false, md5 or md5_no_cr matching
+BEFORE 3: activities activity_type text b, no rule; import_batches activity_type text b, no rule
+          expected: exactly those two rows, empty rule
+BEFORE 4: no rows          expected: no rows
+BEFORE 5: activities 1106, batches 41, import_rows 1571, newest_edit 2026-12-14 20:05:05.210125+00
+          expected: 1106, 41, import_rows as after 038 (1571); newest_edit: record
+BEFORE 6: activities call 3, email 1, event_participation 420, other 2, visit 680;
+          import_batches event_participation 16, other 1, visit 24          expected: exactly those eight
+Migration: no error. (Generic "destructive operations" warning naming nothing; confirmed after the
+          editor's full text matched the file, its single drop being the 10-argument create_import_batch.)
+TEST: TEST 040 finished: 67 PASS, 0 FAIL. Everything above was rolled back.          expected: 67 PASS, 0 FAIL
+AFTER 1: 1106, 41, 1571, 2026-12-14 20:05:05.210125+00          expected: the same as BEFORE 5
+AFTER 2: the same eight rows as BEFORE 6          expected: the same eight rows
+AFTER 3: activities activities_activity_type_check true; import_batches import_batches_activity_type_check true;
+          each CHECK ((activity_type = ANY (ARRAY['event_participation'::text, 'visit'::text, 'call'::text, 'email'::text, 'other'::text])))
+          expected: exactly those two rows, convalidated true, that definition
 
 Tested locally on Dec 14, 2026, on a Postgres with production's columns, NOT NULLs, foreign
 keys and trigger bodies: TEST 67 PASS, 0 FAIL; 15 rules broken on purpose, each caught;

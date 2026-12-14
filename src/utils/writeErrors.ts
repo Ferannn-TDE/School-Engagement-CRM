@@ -139,3 +139,9 @@ export function databaseMessage(err: unknown): string {
   const message = (err as { message?: unknown } | null)?.message;
   return typeof message === 'string' && message ? message : String(err);
 }
+
+/** Why a read failed, as a sentence to show beside a Retry button. */
+export function loadErrorReason(err: unknown): string {
+  const why = isPermissionError(err) ? 'your account can’t see this' : writeErrorReason(err);
+  return `${why.charAt(0).toUpperCase()}${why.slice(1)}.`;
+}

@@ -7,6 +7,7 @@ import { Card } from '../components/common/Card';
 import { Button } from '../components/common/Button';
 import { Badge } from '../components/common/Badge';
 import { EmptyState } from '../components/common/EmptyState';
+import { LoadError } from '../components/common/ErrorBanner';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import {
   fetchBugReports,
@@ -16,7 +17,7 @@ import {
   type BugReport,
 } from '../services/bugReportsService';
 import toast from 'react-hot-toast';
-import { writeErrorMessage } from '../utils/writeErrors';
+import { loadErrorReason, writeErrorMessage } from '../utils/writeErrors';
 import { browserName } from '../utils/browserName';
 import { useConfirm } from '../hooks/useConfirm';
 
@@ -79,8 +80,7 @@ export function BugReportsPage() {
       setError(null);
     } catch (err) {
       console.error('fetchBugReports failed:', err);
-      setError((err as { message?: string })?.message ?? String(err));
-      setReports([]);
+      setError(loadErrorReason(err));
     }
   }, []);
 
@@ -115,12 +115,10 @@ export function BugReportsPage() {
         subtitle="Sent with the Report a problem button on every page. Nothing is deleted: archive what's done with."
       />
       <div className="p-4 sm:p-6 lg:p-8 space-y-6">
-        {reports === null ? (
+        {error ? (
+          <LoadError title="Problem reports couldn’t be loaded" message={error} onRetry={() => void load()} />
+        ) : reports === null ? (
           <LoadingSpinner />
-        ) : error ? (
-          <Card>
-            <p className="text-sm text-neutral-700">Problem reports couldn’t be loaded: {error}</p>
-          </Card>
         ) : (
           <>
             {!admin && (

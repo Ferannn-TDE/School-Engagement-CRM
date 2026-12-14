@@ -95,6 +95,8 @@ jobs:
         run: npm run verify:combined-import
       - name: Generate Lists blocks a list it can't work out
         run: npm run verify:generate-lists
+      - name: A failed load shows an error and Retry
+        run: npm run verify:load-errors
       - name: Saves report success only after the database
         run: npm run verify:saves
       - name: Event edits keep Chicago time and save whole

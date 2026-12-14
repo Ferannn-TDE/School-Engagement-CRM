@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { SiueStudentsContext } from './useSiueStudents';
 import { useRole } from './useRole';
 import { fetchSiueStudentData } from '../services/siueStudentsService';
+import { loadErrorReason } from '../utils/writeErrors';
 import type { SiueStudentData } from '../types/siueStudents';
 
 /**
@@ -22,7 +23,7 @@ export function SiueStudentsProvider({ children }: { children: ReactNode }) {
       setError(null);
     } catch (err) {
       console.error('fetchSiueStudentData failed:', err);
-      setError((err as { message?: string })?.message ?? String(err));
+      setError(loadErrorReason(err));
     } finally {
       setLoading(false);
     }

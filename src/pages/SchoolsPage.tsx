@@ -5,6 +5,7 @@ import { type ColumnDef } from '@tanstack/react-table';
 import { Plus, School, MapPin, ShieldCheck, ShieldOff, CheckCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { Header } from '../components/layout/Header';
+import { StudentsLoadError } from '../components/siueStudents/StudentsLoadError';
 import { RowAction, RowActions } from '../components/common/RowActions';
 import { Missing } from '../components/common/Missing';
 import { Card } from '../components/common/Card';
@@ -276,6 +277,7 @@ export function SchoolsPage() {
         }
       />
       <div className="p-4 sm:p-6 lg:p-8 space-y-6">
+        <StudentsLoadError />
 
         {/* Verified / Unverified tabs */}
         <div className="flex flex-wrap items-center justify-between gap-4">

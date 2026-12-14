@@ -6,6 +6,7 @@ import { Button } from '../common/Button';
 import { Modal } from '../common/Modal';
 import { Missing } from '../common/Missing';
 import { Pagination } from '../common/Pagination';
+import { LoadError } from '../common/ErrorBanner';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { HeaderWithInfo } from '../common/InfoTip';
 import { COLUMN_HELP } from '../../constants/columnHelp';
@@ -14,7 +15,7 @@ import { useAppContext } from '../../context/useAppContext';
 import { fileHash, readActivityWorkbook } from '../../utils/activityImportFile';
 import { matchRows, type MatchSchool } from '../../utils/activityImportMatch';
 import { parseVisitors, visitorRowMessage } from '../../utils/visitors';
-import { writeErrorMessage } from '../../utils/writeErrors';
+import { loadErrorReason, writeErrorMessage } from '../../utils/writeErrors';
 import {
   attachImportRows,
   fetchImportRows,
@@ -39,15 +40,16 @@ export function BatchRowsModal({ batch, onClose }: { batch: ImportBatch; onClose
   const { getSchoolById } = useAppContext();
   const [rows, setRows] = useState<ImportRow[] | null>(null);
   const [error, setError] = useState('');
+  const [tries, setTries] = useState(0);
   const [removing, setRemoving] = useState<ImportRow | null>(null);
 
   useEffect(() => {
     let live = true;
     fetchImportRows(batch.id)
-      .then((r) => { if (live) setRows(r); })
-      .catch((err: unknown) => { if (live) setError(writeErrorMessage(err, 'The rows couldn’t be loaded.')); });
+      .then((r) => { if (live) { setRows(r); setError(''); } })
+      .catch((err: unknown) => { if (live) setError(loadErrorReason(err)); });
     return () => { live = false; };
-  }, [batch.id]);
+  }, [batch.id, tries]);
 
   // Same look as the other tables (DataTable): grey header, 25 rows a page, nothing cut
   // off: long school names wrap.
@@ -61,7 +63,7 @@ export function BatchRowsModal({ batch, onClose }: { batch: ImportBatch; onClose
   return (
     <Modal open onClose={onClose} title={`Rows of ${batch.fileName}`} size="wide">
       {error ? (
-        <p className="text-sm text-error">{error}</p>
+        <LoadError title="The rows couldn’t be loaded" message={error} onRetry={() => setTries((n) => n + 1)} />
       ) : rows === null ? (
         <p className="text-sm text-neutral-500">Loading…</p>
       ) : rows.length === 0 ? (

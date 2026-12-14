@@ -4,6 +4,7 @@ import {
   School, Clock, MapPin, CheckCircle2, Plus, ExternalLink, UserPlus, UserX, Download, GraduationCap, History
 } from 'lucide-react';
 import { Header } from '../components/layout/Header';
+import { StudentsLoadError } from '../components/siueStudents/StudentsLoadError';
 import { Card } from '../components/common/Card';
 import { Badge } from '../components/common/Badge';
 import { Button } from '../components/common/Button';
@@ -301,6 +302,7 @@ export function PrioritiesPage() {
     <div>
       <Header title="Priorities" subtitle="Schools waiting on you, most urgent first" />
       <div className="p-4 sm:p-6 lg:p-8 space-y-6">
+        <StudentsLoadError />
 
         <div className="grid grid-cols-1 md:grid-cols-2 auto-rows-fr gap-5">
           {tiles.map((t, i) => (

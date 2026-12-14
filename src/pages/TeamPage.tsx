@@ -7,6 +7,7 @@ import { Breadcrumb } from '../components/common/Breadcrumb';
 import { Card } from '../components/common/Card';
 import { Badge } from '../components/common/Badge';
 import { EmptyState } from '../components/common/EmptyState';
+import { LoadError } from '../components/common/ErrorBanner';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { useAuth } from '../context/useAuth';
 import { useRole } from '../context/useRole';
@@ -19,7 +20,7 @@ import {
   type RoleChange,
   type TeamMember,
 } from '../services/rolesService';
-import { databaseMessage } from '../utils/writeErrors';
+import { databaseMessage, loadErrorReason } from '../utils/writeErrors';
 import { useConfirm } from '../hooks/useConfirm';
 import { RowAction, RowActions } from '../components/common/RowActions';
 import { IconButton } from '../components/common/IconButton';
@@ -68,8 +69,8 @@ export function TeamPage() {
       setLog(changes);
       setError(null);
     } catch (err) {
-      setError(databaseMessage(err));
-      setTeam([]);
+      console.error('fetchTeam failed:', err);
+      setError(loadErrorReason(err));
     }
   }, []);
 
@@ -100,8 +101,8 @@ export function TeamPage() {
     if (!isAdmin) {
       return <Card><p className="text-sm text-neutral-700">Only admins can see and change the team. Ask an admin if your access needs to change.</p></Card>;
     }
+    if (error) return <LoadError title="The team couldn’t be loaded" message={error} onRetry={() => void load()} />;
     if (team === null) return <LoadingSpinner />;
-    if (error) return <Card><p className="text-sm text-neutral-700">The team couldn’t be loaded: {error}</p></Card>;
     const active = team.filter((m) => !m.archived);
     const removed = team.filter((m) => m.archived);
     const row = (m: TeamMember) => {

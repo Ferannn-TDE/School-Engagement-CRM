@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useSiueStudents } from '../../context/useSiueStudents';
+import { StudentsLoadError } from './StudentsLoadError';
 import { useUrlState } from '../../hooks/useUrlState';
 import { IN_APP_LOGGING_START } from '../../constants/reportSettings';
 import { formatDay } from '../../utils/reports';
@@ -146,9 +147,11 @@ export function StudentReportSections({ m }: { m: ReportModel }) {
   if (error || !term) {
     return (
       <ReportSection label="SIUE students" question="Where do our students come from?" source={source}>
-        <Note title={error ? 'SIUE student counts couldn’t be loaded.' : 'No SIUE student counts uploaded yet.'}>
-          {error ?? 'Upload a term’s counts under Import → SIUE students to see which high schools current SIUE students came from.'}
-        </Note>
+        {error ? <StudentsLoadError /> : (
+          <Note title="No SIUE student counts uploaded yet.">
+            Upload a term’s counts under Import → SIUE students to see which high schools current SIUE students came from.
+          </Note>
+        )}
       </ReportSection>
     );
   }

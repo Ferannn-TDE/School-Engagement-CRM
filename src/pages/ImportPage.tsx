@@ -6,6 +6,7 @@ import { Upload, FileSpreadsheet, CheckCircle, AlertCircle, AlertTriangle, X, Do
 import { Header } from '../components/layout/Header';
 import { Card } from '../components/common/Card';
 import { Button } from '../components/common/Button';
+import { LoadError } from '../components/common/ErrorBanner';
 import { Select } from '../components/common/Select';
 import { Badge } from '../components/common/Badge';
 import { useAppContext } from '../context/useAppContext';
@@ -42,13 +43,16 @@ import {
 import type { ArchivedDecision, ArchivedLookup, ArchivedMatch, ImportRowRef } from '../utils/archivedMatches';
 import toast from 'react-hot-toast';
 import { useRole } from '../context/useRole';
-import { NO_EDIT_ACCESS, writeErrorMessage } from '../utils/writeErrors';
+import { loadErrorReason, NO_EDIT_ACCESS, writeErrorMessage } from '../utils/writeErrors';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../components/common/tableColumns';
 
 /** Name, County, City, Type, Status. */
 const SCHOOL_PREVIEW: ColumnSpec[] = ['primary', 'text', 'text', { kind: 'text', width: '9rem' }, { kind: 'badge', width: '11rem' }];
 /** Name, Email, Role, School. */
 const CONTACT_PREVIEW: ColumnSpec[] = ['primary', { kind: 'text', width: '15rem' }, { kind: 'text', width: '9rem' }, { kind: 'text', width: '14rem' }];
+
+/** Until the archived records have loaded; nothing can be imported before then. */
+const NOT_LOADED: ArchivedLookup = { schools: [], contacts: [] };
 
 type ImportTab = 'contacts' | 'schools' | 'combined' | 'activities' | 'students';
 
@@ -162,13 +166,20 @@ export function ImportPage() {
 
   // Archived schools and contacts (db/009). Rows that match one are listed in the
   // preview; the person restores the record or skips those rows (the default).
-  const [archivedLookup, setArchivedLookup] = useState<ArchivedLookup>({ schools: [], contacts: [] });
+  // null until they have loaded, and after a failed load: importing without them would
+  // add an archived school or contact a second time, so the import buttons wait.
+  const [archivedLookup, setArchivedLookup] = useState<ArchivedLookup | null>(null);
+  const [lookupError, setLookupError] = useState<string | null>(null);
+  const lookup = archivedLookup ?? NOT_LOADED;
   const [archivedDecisions, setArchivedDecisions] = useState<Record<string, ArchivedDecision>>({});
   const refreshArchivedLookup = useCallback(async () => {
     try {
       setArchivedLookup(await fetchArchivedLookup());
+      setLookupError(null);
     } catch (err) {
       console.error('fetchArchivedLookup failed:', err);
+      setArchivedLookup(null);
+      setLookupError(loadErrorReason(err));
     }
   }, []);
   useEffect(() => {
@@ -238,8 +249,8 @@ export function ImportPage() {
     };
   }, [combinedPreview]);
   const combinedMatches = useMemo(
-    () => findArchivedMatches(archivedLookup, [...combinedRefs.schools, ...combinedRefs.contacts]),
-    [archivedLookup, combinedRefs]
+    () => findArchivedMatches(lookup, [...combinedRefs.schools, ...combinedRefs.contacts]),
+    [lookup, combinedRefs]
   );
 
   // ── Combined import helpers ─────────────────────────────────────────────────
@@ -302,13 +313,13 @@ export function ImportPage() {
   );
 
   const handleCombinedImport = async () => {
-    if (!combinedPreview) return;
+    if (!combinedPreview || !archivedLookup) return;
     setIsImporting(true);
     try {
       // ── Archived matches: restore what the person chose, skip the rest ─────
       const restored = await restoreChosen(combinedMatches);
-      const keepSchool = combinedPreview.schoolRows.map((_, i) => !isRowSkipped(archivedLookup, combinedRefs.schools[i], archivedDecisions));
-      const keepContact = combinedPreview.contactRows.map((_, i) => !isRowSkipped(archivedLookup, combinedRefs.contacts[i], archivedDecisions));
+      const keepSchool = combinedPreview.schoolRows.map((_, i) => !isRowSkipped(lookup, combinedRefs.schools[i], archivedDecisions));
+      const keepContact = combinedPreview.contactRows.map((_, i) => !isRowSkipped(lookup, combinedRefs.contacts[i], archivedDecisions));
       const archivedSkipped = keepSchool.filter((k) => !k).length + keepContact.filter((k) => !k).length;
 
       // ── Schools ──────────────────────────────────────────────────────────────
@@ -341,8 +352,8 @@ export function ImportPage() {
       for (const s of state.schools) nameToId.set(s.name.toLowerCase(), s.id);
       for (const s of schoolResult.schools) nameToId.set(s.name.toLowerCase(), s.id);
       // Restored schools aren't in state yet.
-      for (const s of archivedLookup.schools) {
-        const id = restoredSchoolId(archivedLookup, s.name, archivedDecisions);
+      for (const s of lookup.schools) {
+        const id = restoredSchoolId(lookup, s.name, archivedDecisions);
         if (id) nameToId.set(s.name.toLowerCase(), id);
       }
 
@@ -531,12 +542,12 @@ export function ImportPage() {
       }),
     [parsedData, columnMapping, activeTab]
   );
-  const singleMatches = useMemo(() => findArchivedMatches(archivedLookup, singleRefs), [archivedLookup, singleRefs]);
+  const singleMatches = useMemo(() => findArchivedMatches(lookup, singleRefs), [lookup, singleRefs]);
 
   /** How a row that matches an archived record will be handled, for the Status column. */
   const archivedStatus = (ref: ImportRowRef | undefined): ArchivedDecision | null => {
-    if (!ref || findArchivedMatches(archivedLookup, [ref]).length === 0) return null;
-    return isRowSkipped(archivedLookup, ref, archivedDecisions) ? 'skip' : 'restore';
+    if (!ref || findArchivedMatches(lookup, [ref]).length === 0) return null;
+    return isRowSkipped(lookup, ref, archivedDecisions) ? 'skip' : 'restore';
   };
   const archivedBadge = (status: ArchivedDecision) =>
     status === 'skip' ? (
@@ -572,7 +583,7 @@ export function ImportPage() {
             (s) => s.name.toLowerCase() === mapped.schoolId.toLowerCase()
           );
           // A school that is archived is listed under "rows that match archived records" instead.
-          const archivedSchool = archivedLookup.schools.some((s) => s.name.toLowerCase() === mapped.schoolId.toLowerCase());
+          const archivedSchool = lookup.schools.some((s) => s.name.toLowerCase() === mapped.schoolId.toLowerCase());
           if (!schoolMatch && !archivedSchool) {
             errors.push({ row: i, field: 'schoolId', message: `School "${mapped.schoolId}" not found — row will be skipped`, severity: 'error' });
           }
@@ -603,6 +614,7 @@ export function ImportPage() {
   };
 
   const handleImport = async () => {
+    if (!archivedLookup) return;
     setIsImporting(true);
     try {
       const errorRows = new Set(validationErrors.filter((e) => e.severity === 'error').map((e) => e.row));
@@ -610,7 +622,7 @@ export function ImportPage() {
       // skipped are left out, like rows with errors.
       const restored = await restoreChosen(singleMatches);
       parsedData.forEach((_, i) => {
-        if (isRowSkipped(archivedLookup, singleRefs[i], archivedDecisions)) errorRows.add(i);
+        if (isRowSkipped(lookup, singleRefs[i], archivedDecisions)) errorRows.add(i);
       });
 
       if (activeTab === 'contacts') {
@@ -629,7 +641,7 @@ export function ImportPage() {
               phone: mapped.phone || undefined,
               title: (mapped.role || '').trim() || undefined,
               role: roleFromTitle(mapped.role),
-              schoolId: school?.id ?? restoredSchoolId(archivedLookup, mapped.schoolId || '', archivedDecisions) ?? '',
+              schoolId: school?.id ?? restoredSchoolId(lookup, mapped.schoolId || '', archivedDecisions) ?? '',
               isActive: true,
               dataSource: 'imported' as const,
               isVerified: false as const,
@@ -644,7 +656,7 @@ export function ImportPage() {
         // Restored archived schools already exist, so they aren't added again.
         const existingNames = new Set([
           ...state.schools.map((s) => s.name.toLowerCase()),
-          ...archivedLookup.schools.map((s) => s.name.toLowerCase()),
+          ...lookup.schools.map((s) => s.name.toLowerCase()),
         ]);
         const validSchools = parsedData
           .map((row, i) => ({ row, i }))
@@ -818,6 +830,13 @@ export function ImportPage() {
           </fieldset>
         )}
 
+        {lookupError && activeTab !== 'activities' && activeTab !== 'students' && (
+          <LoadError
+            title="Archived schools and contacts couldn’t be loaded, so importing is paused"
+            message={`${lookupError} Without them, an archived record could be added a second time.`}
+            onRetry={() => void refreshArchivedLookup()}
+          />
+        )}
         {parseError && (
           <UploadError message={parseError} onDismiss={() => setParseError(null)} />
         )}
@@ -1033,7 +1052,7 @@ export function ImportPage() {
                   <Button
                     onClick={() => void handleCombinedImport()}
                     disabled={
-                      isImporting ||
+                      isImporting || !archivedLookup ||
                       (combinedPreview.schoolRows.length - combinedPreview.duplicateNames.length === 0 &&
                         combinedPreview.contactRows.length === 0)
                     }
@@ -1172,7 +1191,7 @@ export function ImportPage() {
                 </div>
                 <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-neutral-100">
                   <Button variant="ghost" onClick={reset}>Cancel</Button>
-                  <Button onClick={validateData}>Validate & Preview</Button>
+                  <Button onClick={validateData} disabled={!archivedLookup}>Validate & Preview</Button>
                 </div>
               </Card>
             )}
@@ -1297,7 +1316,7 @@ export function ImportPage() {
 
                 <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-neutral-100">
                   <Button variant="ghost" onClick={() => setStep('mapping')} disabled={isImporting}>Back to Mapping</Button>
-                  <Button onClick={() => void handleImport()} disabled={isImporting}>
+                  <Button onClick={() => void handleImport()} disabled={isImporting || !archivedLookup}>
                     {isImporting ? (
                       <>
                         <Loader2 size={16} className="animate-spin" />

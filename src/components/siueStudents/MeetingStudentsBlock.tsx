@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { StudentsLoadError } from './StudentsLoadError';
 import { useSiueStudents } from '../../context/useSiueStudents';
 import { useUrlState } from '../../hooks/useUrlState';
 import { fmt } from '../../utils/reportLists';
@@ -19,7 +20,7 @@ const TOP = 5;
 export function MeetingStudentsBlock({ schools, activities, region, today }: {
   schools: School[]; activities: ActivityRecord[]; region: string; today: Day;
 }) {
-  const { visible, data } = useSiueStudents();
+  const { visible, data, error } = useSiueStudents();
   const [termParam] = useUrlState('siueTerm');
   const [freshParam] = useUrlState('siueType');
   const fresh = freshParam === 'freshmen';
@@ -38,6 +39,7 @@ export function MeetingStudentsBlock({ schools, activities, region, today }: {
     };
   }, [data, term, schools, activities, fresh, region, today]);
 
+  if (visible && error) return <div className="md:col-span-2 print:col-span-2"><StudentsLoadError /></div>;
   if (!visible || !term) return null;
   const who = fresh ? 'freshmen' : 'students';
   const g = f.groups;

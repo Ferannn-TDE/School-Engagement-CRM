@@ -22,7 +22,7 @@ import { Missing } from '../components/common/Missing';
 import type { Contact, School } from '../types';
 import { buildContactList } from '../utils/generateList';
 import { buildEmailList } from '../utils/emailList';
-import { todayDay } from '../utils/activityDates';
+import { useToday } from '../hooks/useToday';
 
 function previewColumnsFor(getSchoolById: (id: string) => School | undefined): ColumnDef<Contact, unknown>[] {
   return [
@@ -95,6 +95,7 @@ export function GenerateListsPage() {
   // dropped with the chip's ×, or by opening Generate Lists again from the menu.
   const location = useLocation();
   const navigate = useNavigate();
+  const today = useToday();
   const limit = (location.state as { schoolIds?: string[]; label?: string } | null) ?? null;
   const limitIds = useMemo(() => (limit?.schoolIds?.length ? new Set(limit.schoolIds) : null), [limit]);
   const clearLimit = () => navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
@@ -109,9 +110,9 @@ export function GenerateListsPage() {
         county: countyFilter, role: roleFilter, schoolType: schoolTypeFilter, eventId: eventFilter,
         activeOnly, includeUnverified, limitIds,
       },
-      todayDay(),
+      today,
     ),
-    [state, loadErrors.activities, countyFilter, roleFilter, schoolTypeFilter, eventFilter, activeOnly, includeUnverified, limitIds]
+    [state, loadErrors.activities, countyFilter, roleFilter, schoolTypeFilter, eventFilter, activeOnly, includeUnverified, limitIds, today]
   );
   const filteredContacts = list.contacts;
   // The copy and the CSV count addresses, not people (audit B11): no blank, repeated or

@@ -1,3 +1,4 @@
+import { todayDay } from './activityDates';
 import { downloadFile } from './helpers';
 import { csvField } from './spreadsheetSafe';
 
@@ -19,8 +20,7 @@ export function toCsv<T>(columns: CsvColumn<T>[], rows: T[]): string {
 
 /** "schools-2026-11-13.csv" */
 export function csvFilename(name: string, now = new Date()): string {
-  const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  return `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${day}.csv`;
+  return `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${todayDay(now)}.csv`;
 }
 
 export function downloadCsv<T>(name: string, columns: CsvColumn<T>[], rows: T[]): void {

@@ -1,6 +1,6 @@
+import { useToday } from '../hooks/useToday';
 import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { format } from 'date-fns';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { useAppContext } from '../context/useAppContext';
 import { useStateFilter } from '../hooks/useStateFilter';
@@ -31,7 +31,7 @@ export function MeetingSummaryPage() {
   const [presetParam] = useUrlState('range', 'semester');
   const [from] = useUrlState('from');
   const [to] = useUrlState('to');
-  const today = format(new Date(), 'yyyy-MM-dd');
+  const today = useToday();
   const preset = (PRESETS.includes(presetParam) ? presetParam : 'semester') as RangePreset;
   const range = useMemo(
     () => resolveRange(preset, today, DAY.test(from) && DAY.test(to) ? { start: from, end: to } : undefined),

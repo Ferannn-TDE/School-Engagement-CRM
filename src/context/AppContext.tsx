@@ -11,7 +11,7 @@ import { writeErrorMessage } from '../utils/writeErrors';
 import { AppContext, useAppContext } from './useAppContext';
 import type { School, Contact, Event, ActivityRecord, ActivityChanges, Program } from '../types';
 import { attendanceByEvent, schoolsAtEvent } from '../utils/events';
-import { todayDay } from '../utils/activityDates';
+import { useToday } from '../hooks/useToday';
 import { nowISO } from '../utils/helpers';
 import {
   fetchSchools,
@@ -303,6 +303,7 @@ async function loadStartupTables(): Promise<StartupLoad> {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
+  const today = useToday();
   const [loading, setLoading] = useState(true);
   const [loadErrors, setLoadErrors] = useState<LoadErrors>({});
 
@@ -523,8 +524,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (schoolId: string) => state.activities.filter((a) => a.schoolId === schoolId),
     [state.activities]
   );
-  // Listed on the event, or imported attendance for it (utils/events attendanceByEvent).
-  const attendance = useMemo(() => attendanceByEvent(state.activities, todayDay()), [state.activities]);
+  // Listed on the event, or attendance for it (utils/events attendanceByEvent).
+  const attendance = useMemo(() => attendanceByEvent(state.activities, today), [state.activities, today]);
   const getEventsBySchool = useCallback(
     (schoolId: string) => state.events.filter((e) => schoolsAtEvent(e, attendance).includes(schoolId)),
     [state.events, attendance]

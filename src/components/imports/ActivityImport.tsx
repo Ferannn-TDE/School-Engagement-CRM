@@ -32,7 +32,7 @@ import { specifyError } from '../../utils/labels';
 import { MAX, textProblem } from '../../utils/formRules';
 import { AttachRowsButton, BatchRowsModal } from './ImportRows';
 import { useUrlState } from '../../hooks/useUrlState';
-import { activityDateError, EARLIEST_DAY, futureDateNote, latestActivityDay } from '../../utils/activityDates';
+import { activityDateError, EARLIEST_DAY, futureDateNote, latestActivityDay, todayDay } from '../../utils/activityDates';
 import { describeFileRejection, formatBytes, MAX_UPLOAD_BYTES } from '../../utils/helpers';
 import type { ArchivedDecision, ArchivedMatch } from '../../utils/archivedMatches';
 import { restoreItem } from '../../services/archiveService';
@@ -262,7 +262,7 @@ function RecentImports({ refreshKey, onChanged }: { refreshKey: number; onChange
 
 export function ActivityImport() {
   const { state, reload } = useAppContext();
-  const today = format(new Date(), 'yyyy-MM-dd');
+  const today = todayDay();
   const [details, setDetails] = useState<Details>({ activityType: 'event_participation', activityTypeOther: '', date: '', description: '', eventId: '', newEventName: '' });
   const [preview, setPreview] = useState<Preview | null>(null);
   const [choices, setChoices] = useState<Record<number, string | null>>({});

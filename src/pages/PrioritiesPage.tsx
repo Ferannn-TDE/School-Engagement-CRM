@@ -15,7 +15,7 @@ import { priorityLists, countyGaps } from '../utils/priorities';
 import { dayOf, formatDay } from '../utils/reports';
 import { activityTypeLabel } from '../utils/reportLists';
 import { classNames } from '../utils/helpers';
-import { todayDay } from '../utils/activityDates';
+import { useToday } from '../hooks/useToday';
 import { countyGroupName, countyKey, countyLabel, countyPath } from '../utils/counties';
 import { useUrlState } from '../hooks/useUrlState';
 import { useRole } from '../context/useRole';
@@ -187,7 +187,7 @@ export function PrioritiesPage() {
   const { canEdit } = useRole();
   const { state } = useAppContext();
   const navigate = useNavigate();
-  const today = todayDay();
+  const today = useToday();
   // Kept in the address so the view survives leaving the tab, a refresh and Back:
   // which list is open, and each list's page number.
   const [listRaw, setList] = useUrlState('list', 'recent');

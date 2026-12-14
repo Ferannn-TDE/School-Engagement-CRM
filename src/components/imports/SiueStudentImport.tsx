@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 import * as XLSX from 'xlsx';
 import { format } from 'date-fns';
+import { todayDay } from '../../utils/activityDates';
 import { AlertTriangle, Archive, CheckCircle, Download, Info, RotateCcw, Upload } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Card } from '../common/Card';
@@ -216,7 +217,7 @@ function RecentUploads({ refreshKey, onChanged }: { refreshKey: number; onChange
 export function SiueStudentImport() {
   const { state, reload } = useAppContext();
   const { data, refresh } = useSiueStudents();
-  const today = format(new Date(), 'yyyy-MM-dd');
+  const today = todayDay();
   const [term, setTerm] = useState(() => defaultUploadTerm(today));
   const [preview, setPreview] = useState<Preview | null>(null);
   const [choices, setChoices] = useState<Record<number, string | null>>({});

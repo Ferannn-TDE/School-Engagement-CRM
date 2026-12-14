@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { format } from 'date-fns';
+import { todayDay } from '../../utils/activityDates';
 import { Check, ChevronDown, Plus, Search } from 'lucide-react';
 import { useAppContext } from '../../context/useAppContext';
 import { useRole } from '../../context/useRole';
@@ -50,7 +51,7 @@ export function EventPicker({ id, label, value, onChange, near, allowCreate, all
   const search = useRef<HTMLInputElement>(null);
 
   const chosen = value && value !== NEW_EVENT ? state.events.find((e) => e.id === value) : undefined;
-  const anchor = new Date(`${near || format(new Date(), 'yyyy-MM-dd')}T12:00:00`).getTime();
+  const anchor = new Date(`${near || todayDay()}T12:00:00`).getTime();
 
   const options = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);

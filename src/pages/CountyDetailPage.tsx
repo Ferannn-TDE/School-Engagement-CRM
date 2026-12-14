@@ -24,7 +24,7 @@ import { COLUMN_HELP } from '../constants/columnHelp';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../components/common/tableColumns';
 import { countyLabel, countyPath, mergeCountyRows, sameCounty } from '../utils/counties';
 import { attendanceByEvent, eventSourceLabel, outreachEvents, schoolsAtEvent, schoolsWithAttendance } from '../utils/events';
-import { todayDay } from '../utils/activityDates';
+import { useToday } from '../hooks/useToday';
 
 /** School, Type, Contacts, Score, Engagement (the score's band, not the priority tier). */
 const SCHOOL_COLUMNS: ColumnSpec[] = ['primary', { kind: 'badge', width: '9.5rem' }, 'number', 'number', 'badge'];
@@ -47,6 +47,7 @@ export function CountyDetailPage() {
   const title = countyLabel(countyName, countyState);
 
   const { state, loading } = useAppContext();
+  const today = useToday();
   // Testing dates are busy dates, not outreach: never counted (db/007).
   const countedEvents = useMemo(() => outreachEvents(state.events), [state.events]);
   // The county's figures, from the data already loaded (countySummaryFromData), so they
@@ -55,14 +56,14 @@ export function CountyDetailPage() {
   const isThis = (r: { county_name: string | null; state_code: string | null }) =>
     !!r.county_name && sameCounty(r.county_name, countyName) && (!countyState || r.state_code === countyState);
   const summaryRow = useMemo(() => {
-    const rows = countySummaryFromData(state.schools, state.contacts, state.events, state.activities, state.programs, todayDay());
+    const rows = countySummaryFromData(state.schools, state.contacts, state.events, state.activities, state.programs, today);
     return mergeCountyRows(rows.filter(isThis))[0] ?? null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.schools, state.contacts, state.events, state.activities, state.programs, countyName, countyState]);
+  }, [state.schools, state.contacts, state.events, state.activities, state.programs, countyName, countyState, today]);
   const engagementPct = useMemo(
-    () => mergeCountyRows(engagementRateFromData(state.schools, state.events, schoolsWithAttendance(state.activities, todayDay())).filter(isThis))[0]?.engagement_pct ?? 0,
+    () => mergeCountyRows(engagementRateFromData(state.schools, state.events, schoolsWithAttendance(state.activities, today)).filter(isThis))[0]?.engagement_pct ?? 0,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state.schools, state.events, state.activities, countyName, countyState]
+    [state.schools, state.events, state.activities, countyName, countyState, today]
   );
   const [sortField, setSortField] = useState<SortField>('score');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
@@ -102,8 +103,8 @@ export function CountyDetailPage() {
     return map;
   }, [state.activities]);
 
-  // Who was at each event: listed on it, or imported attendance for it.
-  const attendance = useMemo(() => attendanceByEvent(state.activities, todayDay()), [state.activities]);
+  // Who was at each event: listed on it, or attendance for it.
+  const attendance = useMemo(() => attendanceByEvent(state.activities, today), [state.activities, today]);
 
   const eventsBySchool = useMemo(() => {
     const map = new Map<string, typeof countedEvents>();
@@ -167,7 +168,6 @@ export function CountyDetailPage() {
   // item per import, so the list counts the same things as the Events card
   // (countySummaryFromData: events listed or attended, plus these).
   const countyImports = useMemo(() => {
-    const today = todayDay();
     const byKey = new Map<string, { key: string; batchId?: string; day: string; description: string; schoolIds: Set<string> }>();
     for (const a of state.activities) {
       if (a.activityType !== 'event_participation' || a.eventId || !countySchoolIds.has(a.schoolId)) continue;
@@ -179,7 +179,7 @@ export function CountyDetailPage() {
       byKey.set(key, item);
     }
     return [...byKey.values()];
-  }, [state.activities, countySchoolIds]);
+  }, [state.activities, countySchoolIds, today]);
   // File names for those imports (one small read each).
   const [batchNames, setBatchNames] = useState<Record<string, string>>({});
   useEffect(() => {

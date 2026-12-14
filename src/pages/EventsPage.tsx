@@ -2,7 +2,8 @@ import { useState, useMemo } from 'react';
 import { type ColumnDef } from '@tanstack/react-table';
 import { Plus, Calendar, CalendarDays, CalendarX, List, MapPin, Users, Pencil, Archive, Eye } from 'lucide-react';
 import { RowMenu } from '../components/common/RowActions';
-import { format, isAfter, isSameMonth, startOfMonth, endOfMonth, eachDayOfInterval, getDay, addMonths, subMonths, isToday } from 'date-fns';
+import { format, isAfter, isSameMonth, startOfMonth, endOfMonth, eachDayOfInterval, getDay, addMonths, subMonths } from 'date-fns';
+import { useToday } from '../hooks/useToday';
 import { Header } from '../components/layout/Header';
 import { Card } from '../components/common/Card';
 import { Button } from '../components/common/Button';
@@ -28,6 +29,7 @@ import { COLUMN_HELP } from '../constants/columnHelp';
 export function EventsPage() {
   const { state, archiveEvent } = useAppContext();
   const { canEdit } = useRole();
+  const today = useToday();
   // Kept in the address so the view survives leaving the tab, a refresh and Back.
   const [viewRaw, setView] = useUrlState('view', 'list');
   const view: 'calendar' | 'list' = viewRaw === 'calendar' ? 'calendar' : 'list';
@@ -42,8 +44,8 @@ export function EventsPage() {
   const [monthRaw, setMonthRaw] = useUrlState('month');
   const calendarMonth = useMemo(() => {
     const parsed = /^\d{4}-\d{2}$/.test(monthRaw) ? new Date(`${monthRaw}-01T12:00:00`) : null;
-    return parsed && !Number.isNaN(parsed.getTime()) ? parsed : new Date();
-  }, [monthRaw]);
+    return parsed && !Number.isNaN(parsed.getTime()) ? parsed : new Date(`${today}T12:00:00`);
+  }, [monthRaw, today]);
   const setCalendarMonth = (d: Date) => setMonthRaw(format(d, 'yyyy-MM'));
 
   const visibleEvents = useMemo(
@@ -302,24 +304,24 @@ export function EventsPage() {
                 const dayEvents = eventsInMonth.filter(
                   (e) => format(new Date(e.date), 'yyyy-MM-dd') === format(day, 'yyyy-MM-dd')
                 );
-                const today = isToday(day);
+                const isToday = format(day, 'yyyy-MM-dd') === today;
                 return (
                   <div
                     key={day.toISOString()}
                     className={classNames(
                       'p-2 min-h-[100px]',
-                      today ? 'bg-blue-50 ring-2 ring-inset ring-blue-200' : 'bg-white'
+                      isToday ? 'bg-blue-50 ring-2 ring-inset ring-blue-200' : 'bg-white'
                     )}
                   >
                     <span
                       className={classNames(
                         'text-sm leading-none',
-                        today ? 'font-bold text-blue-600' : 'text-neutral-500'
+                        isToday ? 'font-bold text-blue-600' : 'text-neutral-500'
                       )}
                     >
                       {format(day, 'd')}
                     </span>
-                    {today && (
+                    {isToday && (
                       <span className="block text-xs text-blue-400 leading-none mt-0.5">Today</span>
                     )}
                     {dayEvents.map((event) => (

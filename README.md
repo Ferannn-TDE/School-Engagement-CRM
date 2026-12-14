@@ -187,6 +187,7 @@ them needs a database or any secret.
 | `npm run verify:activity-import` | Matching an attendance list's school names to schools, against a made-up fixture |
 | `npm run verify:students` | Reading an SIUE students file: refused student-level headers, counts, types, repeated rows, and totals that equal the file's |
 | `npm run verify:reports` | Every Reports figure against values worked out by hand |
+| `npm run verify:numbers` | Every rule in `docs/numbers.md`, on made-up rows worked out by hand: one "today" (Chicago), upcoming events, attendance, archived schools, 6 and 12 months, the four Priorities groups, IL + MO = All, and Dashboard = Reports |
 | `npm run verify:errors` | Every failed save explains why in plain words |
 | `npm run verify:forms` | The shared form rules (required, email, phone, zip, numbers, dates) and table widths |
 | `npm run verify:event-schools` | An event's schools are counted one way everywhere (host plus participants, once each) |
@@ -214,7 +215,7 @@ Run all the CI checks locally before opening a pull request:
 
 ```bash
 npm run lint && npm run build && npm run verify:import && npm run verify:activity-import \
-  && npm run verify:students && npm run verify:reports && npm run verify:errors && npm run verify:forms \
+  && npm run verify:students && npm run verify:reports && npm run verify:numbers && npm run verify:errors && npm run verify:forms \
   && npm run verify:event-schools && npm run verify:no-deletes && npm run verify:no-names \
   && npm run verify:no-student-fields && npm run verify:no-mfa && npm run verify:exports \
   && npm run verify:admin-export && npm run verify:auth-messages \

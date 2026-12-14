@@ -25,8 +25,9 @@ import { useAppContext } from '../context/useAppContext';
 import { ProgramCategoryLabels, ProgramCategory } from '../types';
 import { activityTypeLabel } from '../utils/reportLists';
 import { visitorsLabel } from '../utils/visitors';
-import { hasHappened, todayDay } from '../utils/activityDates';
+import { hasHappened } from '../utils/activityDates';
 import { EVENT_ATTENDANCE_TYPE } from '../constants/reportSettings';
+import { useToday } from '../hooks/useToday';
 import type { Contact, Program } from '../types';
 import { formatSchoolType } from '../utils/helpers';
 import { computeEngagementScore } from '../utils/engagementScore';
@@ -69,7 +70,7 @@ export function SchoolDetailPage() {
   const school = decodedId ? getSchoolById(decodedId) : undefined;
   const contacts = useMemo(() => (decodedId ? getContactsBySchool(decodedId) : []), [decodedId, getContactsBySchool]);
   const activities = useMemo(() => (decodedId ? getActivitiesBySchool(decodedId) : []), [decodedId, getActivitiesBySchool]);
-  const today = todayDay();
+  const today = useToday();
   // Upcoming (future-dated) activities are listed but not counted.
   const doneActivities = useMemo(() => activities.filter((a) => hasHappened(a, today)), [activities, today]);
   // Imported attendance with no event linked still means the school attended an event.

@@ -1,4 +1,5 @@
 import type { Event } from '../types';
+import { todayDay } from './activityDates';
 
 /**
  * SAT/ACT/PSAT/AP exam days (events.category, db/007). The client doesn't do outreach
@@ -70,7 +71,7 @@ export function nameWords(name: string): string[] {
 export function similarEvents(name: string, events: Event[], nearDay: string, limit = 3): Event[] {
   const words = new Set(nameWords(name));
   if (!words.size) return [];
-  const anchor = new Date(`${nearDay || new Date().toISOString().slice(0, 10)}T12:00:00`).getTime();
+  const anchor = new Date(`${nearDay || todayDay()}T12:00:00`).getTime();
   return events
     .filter((e) => !isTestingDate(e))
     .map((e) => {

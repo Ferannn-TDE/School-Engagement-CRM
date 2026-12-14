@@ -14,6 +14,7 @@ import {
   gaps, loggingStatus, monthly, reach, resolveRange, type RangePreset,
 } from '../utils/reports';
 import { fmt, listBuilders, type ListSpec } from '../utils/reportLists';
+import { useToday } from '../hooks/useToday';
 import { classNames } from '../utils/helpers';
 import { ListModal } from '../components/reports/ReportParts';
 import {
@@ -42,7 +43,7 @@ export function ReportsPage() {
   const setMany = useUrlStateBatch();
   const [list, setList] = useState<ListSpec | null>(null);
 
-  const today = format(new Date(), 'yyyy-MM-dd');
+  const today = useToday();
   const preset: RangePreset = PRESETS.some((p) => p.value === presetParam) ? (presetParam as RangePreset) : 'semester';
   const custom = DAY.test(from) && DAY.test(to) ? { start: from, end: to } : undefined;
 

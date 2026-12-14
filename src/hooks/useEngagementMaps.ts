@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useAppContext } from '../context/useAppContext';
 import { attendanceByEvent, outreachEvents, schoolsAtEvent, unlinkedAttendance } from '../utils/events';
-import { todayDay } from '../utils/activityDates';
+import { useToday } from './useToday';
 
 export interface SchoolContactCounts {
   total: number;
@@ -15,6 +15,7 @@ export interface SchoolContactCounts {
  */
 export function useEngagementMaps() {
   const { state } = useAppContext();
+  const today = useToday();
   // Testing dates are busy dates, not outreach: never counted (db/007).
   const countedEvents = useMemo(() => outreachEvents(state.events), [state.events]);
 
@@ -29,18 +30,18 @@ export function useEngagementMaps() {
     return map;
   }, [state.contacts]);
 
-  // Events per school: listed on the event, or imported attendance (linked to an event
+  // Events per school: listed on the event, or attendance (linked to an event
   // or not: an unlinked attendance row counts as one event).
   const schoolEventCountMap = useMemo(() => {
-    const attendance = attendanceByEvent(state.activities, todayDay());
-    const map = new Map<string, number>(unlinkedAttendance(state.activities, todayDay()));
+    const attendance = attendanceByEvent(state.activities, today);
+    const map = new Map<string, number>(unlinkedAttendance(state.activities, today));
     for (const event of countedEvents) {
       for (const schoolId of schoolsAtEvent(event, attendance)) {
         map.set(schoolId, (map.get(schoolId) ?? 0) + 1);
       }
     }
     return map;
-  }, [countedEvents, state.activities]);
+  }, [countedEvents, state.activities, today]);
 
   return { state, schoolContactsMap, schoolEventCountMap };
 }

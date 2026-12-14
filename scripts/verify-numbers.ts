@@ -24,6 +24,7 @@ import { eventStates, scopeToRegion, type Region } from '../src/utils/region';
 import { addMonths, eventImpact, monthly, reach, reportSnapshot } from '../src/utils/reports';
 import { setupStatus } from '../src/utils/setupStatus';
 import { studentCountText } from '../src/utils/siueStudents';
+import { readStudentParts } from '../src/utils/studentRead';
 import { loadFixtureRows, toAppData } from './reportsFixture';
 
 // ── A fixed clock: 4 pm in Chicago on Dec 13, 2026 ────────────────────────────────
@@ -242,6 +243,19 @@ check('B10: the setup box counts imported activities and lists that count, and s
   const page = source('src/pages/ReportsPage.tsx');
   assert.doesNotMatch(page, /imported rows so far|scraper has run by hand/);
   assert.match(page, /not typed in by hand/);
+});
+
+check('B12: SIUE totals never mix two uploads', async () => {
+  const row = (batch_id: string) => [{ term: 'Fall 2026', batch_id }];
+  // Upload A is replaced by B after the first request has answered.
+  let n = 0;
+  const replaced = () => Promise.resolve(row(n++ < 1 ? 'A' : 'B'));
+  const got = await readStudentParts({ uploads: replaced, counts: replaced, other: replaced });
+  assert.deepEqual([got.uploads, got.counts, got.other].flat().map((x) => x.batch_id), ['B', 'B', 'B']);
+  // Never settles: an error, not a mixed total.
+  let m = 0;
+  const changing = () => Promise.resolve(row(String(m++)));
+  await assert.rejects(readStudentParts({ uploads: changing, counts: changing, other: changing }), /being replaced/);
 });
 
 check('R3 backup: Export database keeps the rows the counts leave out', () => {

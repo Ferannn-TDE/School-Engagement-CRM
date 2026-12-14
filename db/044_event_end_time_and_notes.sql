@@ -234,7 +234,16 @@ notify pgrst, 'reload schema';
 -- Checked before applying (paste the BEFORE APPLYING outputs here, inside a comment)
 -- ============================================================================
 /*
-Not applied yet.
+Applied to production on Dec 14, 2026 (SQL Editor, by Ferannn-TDE).
+BEFORE 1: no rows          expected: no rows
+BEFORE 2: date date; time time without time zone          expected: the same
+BEFORE 3: Editors add RESTRICTIVE INSERT; Editors change RESTRICTIVE UPDATE          expected: the same
+BEFORE 4: no rows          expected: no rows
+BEFORE 5: events 266, scraped 260, newest_change 2026-12-14 06:35:27.585476+00          expected: record
+Migration: no error. (No warning shown.)
+TEST: TEST 044 finished: 22 PASS, 0 FAIL. Everything above was rolled back.          expected: 22 PASS, 0 FAIL
+AFTER 1: events 266, scraped 260, newest_change 2026-12-14 06:35:27.585476+00, with_end 0, with_notes 0
+          expected: BEFORE 5's three values unchanged, with_end 0, with_notes 0
 
 Tested locally on Dec 14, 2026, on a Postgres with production's columns, NOT NULLs, foreign
 keys and trigger bodies: TEST 22 PASS, 0 FAIL.

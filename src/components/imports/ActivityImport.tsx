@@ -68,6 +68,8 @@ interface Details {
   date: string;
   description: string;
   eventId: string;
+  /** Whether "Which event is this list from?" was answered; "No event" is an answer. */
+  eventAnswered: boolean;
   /** The name typed for "Other: type an event name" (eventId is NEW_EVENT). */
   newEventName: string;
 }
@@ -86,7 +88,7 @@ const placeLabel = (s: { city: string; state: string }) => [s.city, s.state].fil
 export function ActivityImport() {
   const { state, reload } = useAppContext();
   const today = todayDay();
-  const [details, setDetails] = useState<Details>({ activityType: 'event_participation', activityTypeOther: '', date: '', description: '', eventId: '', newEventName: '' });
+  const [details, setDetails] = useState<Details>({ activityType: 'event_participation', activityTypeOther: '', date: '', description: '', eventId: '', eventAnswered: false, newEventName: '' });
   // ?replace=<id>: a corrected file for an earlier import (its page's "Replace with a
   // corrected file"). The details start as that import's, and saving rolls it back.
   const [replaceId, setReplaceId] = useUrlState('replace');
@@ -102,7 +104,7 @@ export function ActivityImport() {
         if (!b || b.archived) { setReplaceError('That import was rolled back or no longer exists, so it can’t be replaced.'); return; }
         setReplaceError('');
         setReplacing(b);
-        setDetails({ activityType: b.activityType, activityTypeOther: b.activityTypeOther ?? '', date: b.activityDate, description: b.description, eventId: b.eventId ?? '', newEventName: '' });
+        setDetails({ activityType: b.activityType, activityTypeOther: b.activityTypeOther ?? '', date: b.activityDate, description: b.description, eventId: b.eventId ?? '', eventAnswered: true, newEventName: '' });
       })
       .catch((err: unknown) => { if (live) setReplaceError(loadErrorReason(err)); });
     return () => { live = false; };
@@ -131,9 +133,10 @@ export function ActivityImport() {
   // "Other: type an event name": the name is required, and events with a close name are
   // offered first so the same event isn't made twice.
   const typingEvent = details.eventId === NEW_EVENT;
+  const attendance = details.activityType === 'event_participation';
   const newEventError = typingEvent ? textProblem(details.newEventName, 'The event name', { required: true, max: MAX.name }) : '';
   const detailsReady = !!details.activityType && !dateError && !otherError && !descriptionError && !newEventError
-    && !waitingForReplaced;
+    && (details.eventAnswered || details.activityType !== 'event_participation') && !waitingForReplaced;
 
   const schoolById = useMemo(() => new Map((preview?.schools ?? []).map((s) => [s.id, s])), [preview]);
 
@@ -324,8 +327,8 @@ export function ActivityImport() {
         })),
       });
       setSaved({ activities: plan.length, rows: usedRows, fileName: preview.fileName, importId, replaced: !!replacing });
-      // The next file is another list.
-      setDetails((d) => ({ ...d, eventId: '', newEventName: '' }));
+      // The next file is another list: ask which event it's from again.
+      setDetails((d) => ({ ...d, eventId: '', eventAnswered: false, newEventName: '' }));
       setReplacing(null);
       setReplaceId('');
       toast.success(`Saved ${plan.length} activit${plan.length === 1 ? 'y' : 'ies'}`);
@@ -419,15 +422,16 @@ export function ActivityImport() {
             />
             <EventPicker
               id="activity-import-event"
-              label="Linked event (optional)"
+              label={attendance ? 'Which event is this list from?' : 'Linked event (optional)'}
               value={details.eventId}
               near={details.date}
+              placeholder={attendance && !details.eventAnswered ? 'Choose an event, or “No event”' : undefined}
               linkableOnly
               allowCreate
               allowTypedName
               onChange={(eventId, ev) => {
                 const evDay = ev?.date?.slice(0, 10);
-                setDetails((d) => ({ ...d, eventId, date: !d.date && evDay && evDay <= latestDay ? evDay : d.date }));
+                setDetails((d) => ({ ...d, eventId, eventAnswered: true, date: !d.date && evDay && evDay <= latestDay ? evDay : d.date }));
               }}
             />
             <Input
@@ -499,7 +503,7 @@ export function ActivityImport() {
             <input {...getInputProps()} aria-label="Upload a list of schools" />
             <Upload size={28} className="mx-auto mb-2 text-neutral-400" />
             <p className="text-sm font-medium text-neutral-700">
-              {!detailsReady ? (otherError ? 'Fill in “Please specify” for Other first' : newEventError ? 'Type the new event’s name first' : descriptionError ? 'Shorten the description first' : 'Choose the activity type and date first') : parsing ? 'Reading the file…' : 'Drag and drop the list, or click to browse'}
+              {!detailsReady ? (otherError ? 'Fill in “Please specify” for Other first' : newEventError ? 'Type the new event’s name first' : descriptionError ? 'Shorten the description first' : dateError ? 'Choose the activity type and date first' : 'Say which event this list is from first') : parsing ? 'Reading the file…' : 'Drag and drop the list, or click to browse'}
             </p>
             <p className="text-xs text-neutral-500 mt-1">
               .xlsx, .xls or .csv, up to {formatBytes(MAX_UPLOAD_BYTES)}. Columns: school name, city, state, with or without a header.

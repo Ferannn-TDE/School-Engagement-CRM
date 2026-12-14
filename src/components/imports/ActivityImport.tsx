@@ -43,6 +43,7 @@ import {
 } from '../../services/importBatchesService';
 import { isNoAnswer, loadErrorReason, writeErrorMessage } from '../../utils/writeErrors';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../common/tableColumns';
+import { ScrollRegion } from '../common/ScrollRegion';
 
 /** Use, Row, In the file, School. */
 const MATCH_COLUMNS: ColumnSpec[] = [{ kind: 'text', width: '4.5rem' }, { kind: 'number', width: '4.5rem' }, { kind: 'text', width: '20rem' }, 'primary'];
@@ -560,7 +561,7 @@ export function ActivityImport() {
                   {outcome === 'not_k12' && 'Colleges and online schools aren\'t in the schools list. Skipped unless you pick a school.'}
                   {outcome === 'not_found' && 'No school matched. Search for it, or leave it skipped.'}
                 </p>
-                <div className="overflow-x-auto">
+                <ScrollRegion label={OUTCOME_LABELS[outcome]}>
                   <table {...tableProps(MATCH_COLUMNS, 'text-sm')}>
                     <ColGroup specs={MATCH_COLUMNS} />
                     <thead className="bg-neutral-50">
@@ -661,7 +662,7 @@ export function ActivityImport() {
                       })}
                     </tbody>
                   </table>
-                </div>
+                </ScrollRegion>
               </section>
             )
           )}

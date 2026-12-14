@@ -26,6 +26,7 @@ import { RowAction, RowActions } from '../components/common/RowActions';
 import { IconButton } from '../components/common/IconButton';
 import { Missing } from '../components/common/Missing';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../components/common/tableColumns';
+import { ScrollRegion } from '../components/common/ScrollRegion';
 
 /** Account, Role, Last change, Actions. */
 const ACCOUNT_COLUMNS: ColumnSpec[] = ['primary', { kind: 'text', width: '19rem' }, { kind: 'text', width: '16rem' }, 'actions'];
@@ -181,7 +182,7 @@ function TeamTables() {
       );
     };
     const accountsTable = (members: TeamMember[]) => (
-      <div className="overflow-x-auto pb-2">
+      <ScrollRegion label="Accounts" className="pb-2">
         <table {...tableProps(ACCOUNT_COLUMNS, 'text-sm')}>
           <ColGroup specs={ACCOUNT_COLUMNS} />
           <thead className="bg-neutral-50 border-y border-neutral-100">
@@ -194,7 +195,7 @@ function TeamTables() {
           </thead>
           <tbody className="divide-y divide-neutral-50">{members.map(row)}</tbody>
         </table>
-      </div>
+      </ScrollRegion>
     );
     return (
       <>
@@ -225,7 +226,7 @@ function TeamTables() {
             <h2 className="text-base font-semibold text-neutral-800">Change log</h2>
             <p className="text-xs text-neutral-500">Every role change, kept by the database. Nobody can edit it.</p>
           </div>
-          <div className="overflow-x-auto">
+          <ScrollRegion label="Change log">
             <table {...tableProps(LOG_COLUMNS, 'text-sm')}>
               <ColGroup specs={LOG_COLUMNS} />
               <thead>
@@ -247,7 +248,7 @@ function TeamTables() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         </Card>
       </>
     );

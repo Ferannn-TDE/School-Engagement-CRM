@@ -19,6 +19,9 @@
   --palette-error: #C41E3A;
   --palette-info: #004B87;
 
+  /* Keyboard focus: the one ring everywhere (design system "Link and focus", 7.07:1 on white). */
+  --palette-focus: #005C96;
+
   /* Attention scale — how overdue something is.
      Deliberately NOT siue-red: on a worklist whose whole job is flagging
      schools that need chasing, brand red and alert red compete and neither
@@ -141,6 +144,31 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--palette-neutral-400);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Keyboard focus (audit E02): every control shows the same ring when reached by
+   keyboard, a 3px focus-blue outline with a 2px gap, whatever its own classes say.
+   An outline, not a shadow, so it still shows in Windows high-contrast mode. The
+   older red focus rings (Tailwind ring-*) are switched off on focus so there is
+   only one. A control whose visible shape is a layer inside it (IconButton) marks
+   itself data-own-focus and draws the same ring on that layer.
+───────────────────────────────────────────────────────────────────────────── */
+:focus-visible {
+  outline: 3px solid var(--palette-focus) !important;
+  outline-offset: 2px !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  --tw-ring-offset-shadow: 0 0 #0000 !important;
+}
+
+@media (hover: hover) {
+  [data-own-focus]:focus-visible {
+    outline: none !important;
+  }
+  [data-own-focus]:focus-visible [data-focus-ring] {
+    outline: 3px solid var(--palette-focus);
+    outline-offset: 2px;
+  }
 }
 
 .skip-nav {

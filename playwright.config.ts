@@ -13,6 +13,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
+  // Generous: the first page of each worker waits for Vite to compile the app.
+  timeout: 60_000,
   workers: process.env.CI ? 2 : 4,
   reporter: process.env.CI ? [['list'], ['github']] : 'list',
   use: {

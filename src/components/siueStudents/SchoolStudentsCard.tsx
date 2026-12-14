@@ -3,6 +3,7 @@ import { Card } from '../common/Card';
 import { StudentsLoadError } from './StudentsLoadError';
 import { useSiueStudents } from '../../context/useSiueStudents';
 import { schoolStudentTerms, studentCountText, typeSplitText } from '../../utils/siueStudents';
+import { ScrollRegion } from '../common/ScrollRegion';
 
 /**
  * School page: how many current SIUE students came from this school, per term, from
@@ -35,7 +36,7 @@ export function SchoolStudentsCard({ schoolId }: { schoolId: string }) {
           {data?.uploads.length ? 'None in any term’s current upload.' : 'No SIUE student counts uploaded yet (Import → SIUE students).'}
         </p>
       ) : (
-        <div className="overflow-x-auto">
+        <ScrollRegion label="SIUE students">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-neutral-200 text-left text-xs text-neutral-500">
@@ -57,7 +58,7 @@ export function SchoolStudentsCard({ schoolId }: { schoolId: string }) {
           <p className="mt-2 text-xs text-neutral-500">
             “Not shown”: the file had no student type, all the students were one type, or a type had fewer than 5 students. Counts under 5 read “fewer than 5”.
           </p>
-        </div>
+        </ScrollRegion>
       )}
     </Card>
   );

@@ -36,6 +36,7 @@ import {
   type ImportedActivity,
   type ImportRow,
 } from '../../services/importBatchesService';
+import { ScrollRegion } from '../common/ScrollRegion';
 
 // The rows of an activity import (db/029): what each row said, which school it matched,
 // its visitors and an optional name. Names are student data: only editors and admins
@@ -89,7 +90,7 @@ export function ImportRowsTable({ batch, version, onChanged, onCount }: {
   const td = (i: number) => `${cellClass(ROW_COLUMNS[i])} align-top text-sm break-words`;
   return (
     <>
-      <div className="relative overflow-x-auto rounded-lg border border-neutral-100">
+      <ScrollRegion label="Rows" className="relative rounded-lg border border-neutral-100">
         <table {...tableProps(ROW_COLUMNS, 'divide-y divide-neutral-100')}>
           <ColGroup specs={ROW_COLUMNS} />
           <thead className="bg-neutral-50">
@@ -153,7 +154,7 @@ export function ImportRowsTable({ batch, version, onChanged, onCount }: {
             })}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <Pagination pageIndex={current} pageSize={PAGE} total={rows.length} onPageChange={setPage} noun="rows" />
       {editing && (
         <EditRowModal
@@ -201,7 +202,7 @@ export function ImportActivitiesTable({ batch, activities, editable, onChanged }
   if (!shown.length) return <p className="text-sm text-neutral-500">No activities are active.</p>;
   return (
     <>
-      <div className="relative overflow-x-auto rounded-lg border border-neutral-100">
+      <ScrollRegion label="Activities" className="relative rounded-lg border border-neutral-100">
         <table {...tableProps(specs, 'divide-y divide-neutral-100')}>
           <ColGroup specs={specs} />
           <thead className="bg-neutral-50">
@@ -239,7 +240,7 @@ export function ImportActivitiesTable({ batch, activities, editable, onChanged }
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <Pagination pageIndex={current} pageSize={PAGE} total={shown.length} onPageChange={setPage} noun="activities" />
       {editing && (
         <EditRowModal

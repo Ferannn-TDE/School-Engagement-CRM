@@ -329,7 +329,7 @@ export function GenerateListsPage() {
                 </div>
               )}
             </div>
-            <DataTable
+            <DataTable label="List preview"
               data={filteredContacts}
               columns={previewColumns}
               emptyMessage="No contacts match your filters. Adjust them to find contacts."

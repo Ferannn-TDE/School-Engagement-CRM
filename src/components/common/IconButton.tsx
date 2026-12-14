@@ -51,6 +51,7 @@ export function IconButton({ icon, label, onClick, tone = 'default', disabled, c
     <button
       ref={ref}
       type="button"
+      data-own-focus
       aria-label={label}
       onClick={onClick}
       onPointerEnter={pickSide}
@@ -73,11 +74,11 @@ export function IconButton({ icon, label, onClick, tone = 'default', disabled, c
       {/* The layer: right edge on the button's right edge, opening leftward (or the mirror image). */}
       <span
         aria-hidden="true"
+        data-focus-ring
         className={classNames(
           'absolute inset-y-[-1px] flex w-max min-w-[calc(100%+2px)] items-center justify-center rounded-md border border-transparent px-2',
           'transition-[box-shadow,border-color,background-color] duration-200 motion-reduce:transition-none',
           'group-hover/ib:bg-white group-hover/ib:shadow-md group-focus-visible/ib:bg-white group-focus-visible/ib:shadow-md',
-          'group-focus-visible/ib:ring-2 group-focus-visible/ib:ring-siue-red',
           side === 'left' ? 'right-[-1px]' : 'left-[-1px] flex-row-reverse',
           TONES[tone],
           'group-disabled/ib:text-neutral-400 group-disabled/ib:border-neutral-200',

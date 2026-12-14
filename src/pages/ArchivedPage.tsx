@@ -16,6 +16,7 @@ import toast from 'react-hot-toast';
 import { useRole } from '../context/useRole';
 import { loadErrorReason, writeErrorMessage } from '../utils/writeErrors';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../components/common/tableColumns';
+import { ScrollRegion } from '../components/common/ScrollRegion';
 
 /** Name, Archived (date and time), By, Actions. */
 const COLUMNS: ColumnSpec[] = ['primary', { kind: 'date', width: '12rem' }, { kind: 'text', width: '16rem' }, 'actions'];
@@ -104,7 +105,7 @@ export function ArchivedPage() {
                 </h2>
                 {section.note && <p className="text-xs text-neutral-500 mt-0.5">{section.note}</p>}
               </div>
-              <div className="overflow-x-auto pb-2">
+              <ScrollRegion label={`Archived ${section.title}`} className="pb-2">
                 <table {...tableProps(columns, 'text-sm')}>
                   <ColGroup specs={columns} />
                   <thead className="bg-neutral-50 border-y border-neutral-100">
@@ -142,7 +143,7 @@ export function ArchivedPage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </ScrollRegion>
             </Card>
           ))
         )}

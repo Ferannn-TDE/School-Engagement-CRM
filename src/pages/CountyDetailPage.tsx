@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, type ReactNode } from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
 import { MapPin, School, Users, Calendar, BookOpen, ChevronUp, ChevronDown, ChevronsUpDown, ArrowLeft } from 'lucide-react';
 import { format } from 'date-fns';
@@ -29,12 +29,30 @@ import { attendanceByEvent, eventSourceLabel, outreachEvents, schoolsAtEvent, sc
 import { eventDateText, newestEventFirst } from '../utils/eventTime';
 import { programCoverage as programCoverageOf } from '../utils/programCoverage';
 import { useToday } from '../hooks/useToday';
+import { ScrollRegion } from '../components/common/ScrollRegion';
 
 /** School, Type, Contacts, Score, Engagement (the score's band, not the priority tier). */
 const SCHOOL_COLUMNS: ColumnSpec[] = ['primary', { kind: 'badge', width: '9.5rem' }, 'number', 'number', 'badge'];
 
 type SortField = 'name' | 'contacts' | 'score';
 type SortDir = 'asc' | 'desc';
+
+/** A sortable header: a button, with the cell saying how it is sorted (audit E02). */
+function SortHeader({ field, label, current, dir, onSort, spec, children }: {
+  field: SortField; label: string; current: SortField; dir: SortDir; onSort: (f: SortField) => void; spec: ColumnSpec; children?: ReactNode;
+}) {
+  return (
+    <th className={headClass(spec)} aria-sort={field === current ? (dir === 'asc' ? 'ascending' : 'descending') : undefined}>
+      <span className="flex items-center gap-1">
+        <button type="button" onClick={() => onSort(field)} className="-mx-1 inline-flex items-center gap-1 rounded px-1 uppercase tracking-wider hover:text-neutral-700">
+          {label}
+          <span aria-hidden="true"><SortIcon field={field} current={current} dir={dir} /></span>
+        </button>
+        {children}
+      </span>
+    </th>
+  );
+}
 
 function SortIcon({ field, current, dir }: { field: SortField; current: SortField; dir: SortDir }) {
   if (field !== current) return <ChevronsUpDown size={13} className="text-neutral-300" />;
@@ -348,32 +366,19 @@ export function CountyDetailPage() {
               <p className="text-xs text-neutral-500">{countySchools.length} schools in {title}</p>
             </div>
           </div>
-          <div className="overflow-x-auto">
+          <ScrollRegion label="Schools in this county">
             <table {...tableProps(SCHOOL_COLUMNS, 'divide-y divide-neutral-100')}>
               <ColGroup specs={SCHOOL_COLUMNS} />
               <thead className="bg-neutral-50">
                 <tr>
-                  <th className={classNames(headClass(SCHOOL_COLUMNS[0]), 'cursor-pointer select-none hover:text-neutral-700')} onClick={() => handleSort('name')}>
-                    <span className="flex items-center gap-1">
-                      School
-                      <SortIcon field="name" current={sortField} dir={sortDir} />
-                    </span>
-                  </th>
+                  <SortHeader field="name" label="School" current={sortField} dir={sortDir} onSort={handleSort} spec={SCHOOL_COLUMNS[0]} />
                   <th className={headClass(SCHOOL_COLUMNS[1])}>Type</th>
-                  <th className={classNames(headClass(SCHOOL_COLUMNS[2]), 'cursor-pointer select-none hover:text-neutral-700')} onClick={() => handleSort('contacts')}>
-                    <span className="flex items-center gap-1">
-                      Contacts
-                      <InfoTip label="Contacts" text={COLUMN_HELP.activeContacts} />
-                      <SortIcon field="contacts" current={sortField} dir={sortDir} />
-                    </span>
-                  </th>
-                  <th className={classNames(headClass(SCHOOL_COLUMNS[3]), 'cursor-pointer select-none hover:text-neutral-700')} onClick={() => handleSort('score')}>
-                    <span className="flex items-center gap-1">
-                      Score
-                      <InfoTip label="Score" text={COLUMN_HELP.score} />
-                      <SortIcon field="score" current={sortField} dir={sortDir} />
-                    </span>
-                  </th>
+                  <SortHeader field="contacts" label="Contacts" current={sortField} dir={sortDir} onSort={handleSort} spec={SCHOOL_COLUMNS[2]}>
+                    <InfoTip label="Contacts" text={COLUMN_HELP.activeContacts} />
+                  </SortHeader>
+                  <SortHeader field="score" label="Score" current={sortField} dir={sortDir} onSort={handleSort} spec={SCHOOL_COLUMNS[3]}>
+                    <InfoTip label="Score" text={COLUMN_HELP.score} />
+                  </SortHeader>
                   <th className={headClass(SCHOOL_COLUMNS[4])}><HeaderWithInfo label="Engagement" info={COLUMN_HELP.engagement} /></th>
                 </tr>
               </thead>
@@ -406,7 +411,7 @@ export function CountyDetailPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         </Card>
 
         {/* ── Section 3: Events ────────────────────────────────────────────────── */}

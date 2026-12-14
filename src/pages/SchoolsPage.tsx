@@ -372,7 +372,7 @@ export function SchoolsPage() {
         ) : (
           <>
           <Card padding={false}>
-            <DataTable
+            <DataTable label="Schools"
               data={filteredSchools}
               exportCsv={{
                 name: 'schools',

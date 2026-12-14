@@ -37,6 +37,7 @@ import toast from 'react-hot-toast';
 import { useRole } from '../context/useRole';
 import { isNoAnswer, loadErrorReason, NO_EDIT_ACCESS, writeErrorMessage } from '../utils/writeErrors';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../components/common/tableColumns';
+import { ScrollRegion } from '../components/common/ScrollRegion';
 
 /** Name, County, City, Type, Status. */
 const SCHOOL_PREVIEW: ColumnSpec[] = ['primary', 'text', 'text', { kind: 'text', width: '9rem' }, { kind: 'badge', width: '11rem' }];
@@ -733,7 +734,7 @@ export function ImportPage() {
                 {combinedPreview.schoolRows.length > 0 && (
                   <div className="mb-4">
                     <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-2">Schools to import</p>
-                    <div className="overflow-x-auto border border-neutral-100 rounded-lg">
+                    <ScrollRegion label="Schools to import" className="border border-neutral-100 rounded-lg">
                       <table {...tableProps(SCHOOL_PREVIEW, 'divide-y divide-neutral-100 text-sm')}>
                         <ColGroup specs={SCHOOL_PREVIEW} />
                         <thead className="bg-neutral-50">
@@ -764,7 +765,7 @@ export function ImportPage() {
                           Showing first 8 of {combinedPreview.schoolRows.length} schools
                         </p>
                       )}
-                    </div>
+                    </ScrollRegion>
                   </div>
                 )}
 
@@ -772,7 +773,7 @@ export function ImportPage() {
                 {combinedPreview.contactRows.length > 0 && (
                   <div className="mb-6">
                     <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-2">Contacts to import</p>
-                    <div className="overflow-x-auto border border-neutral-100 rounded-lg">
+                    <ScrollRegion label="Contacts to import" className="border border-neutral-100 rounded-lg">
                       <table {...tableProps(CONTACT_PREVIEW, 'divide-y divide-neutral-100 text-sm')}>
                         <ColGroup specs={CONTACT_PREVIEW} />
                         <thead className="bg-neutral-50">
@@ -801,7 +802,7 @@ export function ImportPage() {
                           Showing first 8 of {combinedPreview.contactRows.length} contacts
                         </p>
                       )}
-                    </div>
+                    </ScrollRegion>
                   </div>
                 )}
 
@@ -942,7 +943,7 @@ export function ImportPage() {
 
                 <ProblemRows problems={problems} />
 
-                <div className="overflow-x-auto border border-neutral-100 rounded-lg">
+                <ScrollRegion label="File preview" className="border border-neutral-100 rounded-lg">
                   <table {...tableProps(previewSpecs, 'divide-y divide-neutral-100 text-sm')}>
                     <ColGroup specs={previewSpecs} />
                     <thead className="bg-neutral-50">
@@ -984,7 +985,7 @@ export function ImportPage() {
                       Showing first 10 of {parsedData.length} rows
                     </p>
                   )}
-                </div>
+                </ScrollRegion>
 
                 <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-neutral-100">
                   <Button variant="ghost" onClick={() => setStep('mapping')} disabled={isImporting}>Back to Mapping</Button>

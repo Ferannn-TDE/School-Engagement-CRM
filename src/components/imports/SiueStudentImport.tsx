@@ -47,6 +47,7 @@ import {
 import type { SiueStudentBatch, SiueStudentTermUpload } from '../../types/siueStudents';
 import { loadErrorReason, writeErrorMessage } from '../../utils/writeErrors';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../common/tableColumns';
+import { ScrollRegion } from '../common/ScrollRegion';
 
 // Import → SIUE students: counts of current SIUE students by the high school they came
 // from, for one term (db/033). An upload is the term's complete snapshot and replaces the
@@ -560,7 +561,7 @@ export function SiueStudentImport() {
                   {GROUP_LABELS[outcome]} <span className="font-normal text-neutral-500">({rows.length} {rows.length === 1 ? 'row' : 'rows'})</span>
                 </h3>
                 <p className="text-xs text-neutral-500 mb-2">{GROUP_HELP[outcome]}</p>
-                <div className="overflow-x-auto">
+                <ScrollRegion label={GROUP_LABELS[outcome]}>
                   <table {...tableProps(COLUMNS, 'text-sm')}>
                     <ColGroup specs={COLUMNS} />
                     <thead className="bg-neutral-50">
@@ -648,7 +649,7 @@ export function SiueStudentImport() {
                       })}
                     </tbody>
                   </table>
-                </div>
+                </ScrollRegion>
               </section>
             )
           )}

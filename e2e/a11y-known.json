@@ -5,7 +5,6 @@
     "label-content-name-mismatch": "E03",
     "nested-interactive": "E03",
     "target-size": "E03",
-    "scrollable-region-focusable": "E02",
     "label": "E04",
     "definition-list": "not in Phase 5 (import detail summary uses <dl> wrongly)",
     "dlitem": "not in Phase 5 (import detail summary uses <dl> wrongly)"
@@ -27,30 +26,26 @@
     ],
     "admin /counties/IL/Madison @1440": [
       "color-contrast",
-      "label-content-name-mismatch"
+      "label-content-name-mismatch",
+      "target-size"
     ],
     "admin /counties/IL/Madison @375": [
       "label-content-name-mismatch"
     ],
     "admin /events @1440": [
       "color-contrast",
-      "select-name"
+      "select-name",
+      "target-size"
     ],
     "admin /events @375": [
-      "select-name"
+      "select-name",
+      "target-size"
     ],
     "admin /events?view=calendar @1440": [
       "color-contrast"
     ],
     "admin /events?view=calendar @375": [
-      "color-contrast",
-      "scrollable-region-focusable"
-    ],
-    "admin /generate @1440": [
-      "scrollable-region-focusable"
-    ],
-    "admin /generate @375": [
-      "scrollable-region-focusable"
+      "color-contrast"
     ],
     "admin /import @1440": [
       "color-contrast",
@@ -73,7 +68,8 @@
     ],
     "admin /schools @1440": [
       "color-contrast",
-      "select-name"
+      "select-name",
+      "target-size"
     ],
     "admin /schools @375": [
       "select-name"
@@ -100,8 +96,7 @@
       "color-contrast"
     ],
     "admin /settings/team @375": [
-      "color-contrast",
-      "scrollable-region-focusable"
+      "color-contrast"
     ],
     "signed out /login @1440": [
       "color-contrast"
@@ -123,7 +118,8 @@
     ],
     "viewer /schools @1440": [
       "color-contrast",
-      "select-name"
+      "select-name",
+      "target-size"
     ],
     "viewer /schools @375": [
       "select-name"

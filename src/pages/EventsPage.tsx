@@ -5,6 +5,7 @@ import { RowMenu } from '../components/common/RowActions';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, addMonths, subMonths } from 'date-fns';
 import { useToday } from '../hooks/useToday';
 import { eventDateText, newestEventFirst } from '../utils/eventTime';
+import { countText } from '../utils/reportLists';
 import { Header } from '../components/layout/Header';
 import { Card } from '../components/common/Card';
 import { Button } from '../components/common/Button';
@@ -134,8 +135,7 @@ export function EventsPage() {
         header: 'Attendees',
         meta: { kind: 'number', width: '8rem', info: COLUMN_HELP.eventAttendees },
         cell: ({ getValue }) => {
-          const count = getValue() as number | undefined;
-          return count ?? 0;
+          return countText(getValue() as number | undefined);
         },
       },
       {

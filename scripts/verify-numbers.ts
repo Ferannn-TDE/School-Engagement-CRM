@@ -216,6 +216,13 @@ check('R10 B09: attendance at an archived event or a testing date puts no school
   assert.deepEqual(rate.map((r) => r.engaged_schools), [0, 0]);
 });
 
+check('R15 display: a blank count is a dash, and a counted number is itself', () => {
+  const page = source('src/pages/EventsPage.tsx');
+  assert.doesNotMatch(page, /count \?\? 0/, 'the Attendees column shows 0 for a blank');
+  assert.match(page, /countText\(/);
+  assert.match(source('src/components/events/EventForm.tsx'), /wholeNumber\('Attendee count', \{ max: 100000 \}\)/, 'the form keeps its minimum of 1');
+});
+
 check('R16: a student count under 5, zero included, reads "fewer than 5"', () => {
   assert.deepEqual([0, 4, 5].map(studentCountText), ['fewer than 5', 'fewer than 5', '5']);
 });

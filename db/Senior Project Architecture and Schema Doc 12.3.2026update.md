@@ -462,7 +462,8 @@ CREATE TABLE public.import_batches (
   CONSTRAINT import_batches_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.events(event_id),
   CONSTRAINT import_batches_created_event_id_fkey FOREIGN KEY (created_event_id) REFERENCES public.events(event_id),
   CONSTRAINT import_batches_replaces_fkey FOREIGN KEY (replaces) REFERENCES public.import_batches(batch_id),
-  CONSTRAINT import_batches_date_from_2000 CHECK (activity_date >= '2000-01-01'::date)
+  CONSTRAINT import_batches_date_from_2000 CHECK (activity_date >= '2000-01-01'::date),
+  CONSTRAINT import_batches_activity_type_check CHECK (activity_type = ANY (ARRAY['event_participation'::text, 'visit'::text, 'call'::text, 'email'::text, 'other'::text]))
 );
 
 CREATE TABLE public.activities (
@@ -488,7 +489,8 @@ CREATE TABLE public.activities (
   CONSTRAINT activities_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(facility_key),
   CONSTRAINT activities_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.events(event_id),
   CONSTRAINT activities_import_batch_id_fkey FOREIGN KEY (import_batch_id) REFERENCES public.import_batches(batch_id),
-  CONSTRAINT activities_date_from_2000 CHECK (date >= '2000-01-01'::date)
+  CONSTRAINT activities_date_from_2000 CHECK (date >= '2000-01-01'::date),
+  CONSTRAINT activities_activity_type_check CHECK (activity_type = ANY (ARRAY['event_participation'::text, 'visit'::text, 'call'::text, 'email'::text, 'other'::text]))
 );
 
 CREATE TABLE public.import_rows (
@@ -831,7 +833,7 @@ Many-to-many join table tracking participating schools per event (managed via th
 | `file_name` | `text` | `NOT NULL` | Original uploaded file name. |
 | `file_hash` | `text` | `NOT NULL`, `CHECK` (64-char hex) | SHA-256 hash to prevent duplicate uploads. |
 | `row_count` | `integer` | `NOT NULL`, `CHECK` (`>= 0`) | Number of rows processed. |
-| `activity_type`, `activity_type_other` | `text` | `NOT NULL` (on `activity_type`) | Outreach type (and custom text if `'other'`). |
+| `activity_type`, `activity_type_other` | `text` | `NOT NULL`, `CHECK` (on `activity_type`: `event_participation`, `visit`, `call`, `email` or `other`, since 040) | Outreach type (and custom text if `'other'`). |
 | `activity_date`, `description` | `date`, `text` | `NOT NULL` | Default date and notes applied to the batch. |
 | `event_id` | `integer` | **FK** | The event the list is from (if any). |
 | `created_event_id` | `integer` | **FK** | The event this import created; archived and restored with it. |
@@ -905,7 +907,7 @@ One row per school or contact an upload created, updated or restored (042).
 | `event_id` | `integer` | **FK** | Links to `events.event_id`. |
 | `import_batch_id` | `uuid` | **FK** | Links to `import_batches.batch_id` if bulk-imported. |
 | `contact_id` | `text` | | Identifier for the specific contact reached. |
-| `activity_type`, `activity_type_other` | `text` | `NOT NULL` (on `activity_type`) | Outreach type (and custom text if `'other'`). |
+| `activity_type`, `activity_type_other` | `text` | `NOT NULL`, `CHECK` (on `activity_type`: `event_participation`, `visit`, `call`, `email` or `other`, since 040) | Outreach type (and custom text if `'other'`). |
 | `date`, `description`, `outcome` | `date`, `text`, `text` | `NOT NULL` (on `date`, `description`) | Log date, notes, and outcome. |
 | `attendee_count` | `integer` | `CHECK` (`>= 1`) | Number of attendees (for group activities). |
 | `created_at`, `created_by`, `updated_at`, `updated_by` | `timestamptz`, `text` | `now()` | User audit trail. |

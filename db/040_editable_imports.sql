@@ -21,9 +21,15 @@
 --     exception until 045: blanking a visitor's name, which the app on main does directly.
 --   * One imported activity can't be restored while its import is archived: restore the
 --     import. Its import and its school can't be changed directly either.
+--   * Activity types: one rule on both tables, activities_activity_type_check and
+--     import_batches_activity_type_check. A type is event_participation, visit, call, email
+--     or other, the five the app offers; anything else, an empty string or a typo, is
+--     refused on every write, by the app, a function or the SQL Editor. Production uses only
+--     these five (check 6), so every existing row passes and none changes.
 --
 -- Every function here runs as its owner, so each one first checks can_edit() itself.
--- Activity types: there is no list here. The tables' own rule decides (check 3).
+-- Activity types: the functions keep no list of their own. The tables' rule decides, so
+-- the list lives in one place.
 --
 -- What it does NOT change: no existing row. The app on main keeps working: every function
 -- it calls keeps its name, its arguments and what it returns.
@@ -41,8 +47,9 @@
 --   --      restore_import_batch(uuid)  3ef9e3def69feec09197e68717726f9b
 --   select p.oid::regprocedure, p.prosecdef, md5(p.prosrc) from pg_proc p where p.pronamespace = 'public'::regnamespace
 --     and p.proname in ('create_import_batch','insert_import_rows','attach_import_rows','archive_import_batch','restore_import_batch') order by 1::text;
---   -- 3. The database's own rule for activity types. The schema document and the files in
---   --    db/ show none: if this returns no check or enum, any text is accepted, as today.
+--   -- 3. The database's own rule for activity types, before this file adds one. Expect
+--   --    exactly two rows, activities and import_batches, each activity_type | text | b with
+--   --    an empty rule. STOP if either has a rule or a type other than text.
 --   select c.relname, a.attname, format_type(a.atttypid, a.atttypmod) as type, t.typtype, pg_get_constraintdef(k.oid) as rule
 --   from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_type t on t.oid = a.atttypid
 --   left join pg_constraint k on k.conrelid = c.oid and k.contype in ('c', 'f') and a.attnum = any (k.conkey)
@@ -52,8 +59,31 @@
 --   select a.activity_id, a.import_batch_id from public.activities a join public.import_batches b on b.batch_id = a.import_batch_id
 --   where b.archived and not a.archived;
 --   -- 5. Counts, to compare after: 038's check 6.
+--   -- 6. The activity types in use, archived rows included (the new rule covers them too).
+--   --    Expect exactly these eight rows. STOP if any other type appears: the rule would
+--   --    refuse it and the migration would fail. STOP too if a count differs, so we know why.
+--   --      activities      call                   3
+--   --      activities      email                  1
+--   --      activities      event_participation  420
+--   --      activities      other                  2
+--   --      activities      visit                680
+--   --      import_batches  event_participation   16
+--   --      import_batches  other                  1
+--   --      import_batches  visit                 24
+--   select 'activities' as source, activity_type, count(*) from public.activities group by 1, 2
+--   union all
+--   select 'import_batches', activity_type, count(*) from public.import_batches group by 1, 2
+--   order by 1, 2;
 
 begin;
+
+-- ── Activity types ──────────────────────────────────────────────────────────
+-- Checked against every existing row as it is added: one outside the list fails this file.
+
+alter table public.activities add constraint activities_activity_type_check
+  check (activity_type in ('event_participation', 'visit', 'call', 'email', 'other'));
+alter table public.import_batches add constraint import_batches_activity_type_check
+  check (activity_type in ('event_participation', 'visit', 'call', 'email', 'other'));
 
 -- ── Helpers (no one can call these directly) ────────────────────────────────
 
@@ -714,14 +744,22 @@ $grants$;
 commit;
 notify pgrst, 'reload schema';
 
--- AFTER APPLYING (read-only). Expect check 5's numbers, unchanged.
+-- AFTER APPLYING (read-only).
+--   -- 1. Expect check 5's numbers, unchanged.
+--   -- 2. Expect check 6's eight rows, unchanged.
+--   -- 3. The two rules are in place and were checked against every row. Expect two rows,
+--   --    both validated true:
+--   --      activities      activities_activity_type_check      true  CHECK ((activity_type = ANY (ARRAY['event_participation'::text, 'visit'::text, 'call'::text, 'email'::text, 'other'::text])))
+--   --      import_batches  import_batches_activity_type_check  true  CHECK ((activity_type = ANY (ARRAY['event_participation'::text, 'visit'::text, 'call'::text, 'email'::text, 'other'::text])))
+--   select conrelid::regclass, conname, convalidated, pg_get_constraintdef(oid) from pg_constraint
+--   where conname in ('activities_activity_type_check', 'import_batches_activity_type_check') order by 1::text;
 
 
 -- ============================================================================
 -- TEST (after applying). One block; run it whole. It makes two test accounts, schools,
 -- events and imports, and ends with an exception so EVERYTHING it did is rolled back (the
 -- exception is expected). Its message gives the counts and prints any line that isn't a
--- PASS. Expect 62 PASS, 0 FAIL.
+-- PASS. Expect 67 PASS, 0 FAIL.
 -- ============================================================================
 /*
 do $test$
@@ -804,14 +842,23 @@ begin
   c1 := public.change_import_batch(b, '{"activity_type": "other", "activity_type_other": "Panel"}', r.updated_at);
   res := res || pg_temp.ok('3j "Other" with its text reaches the activities', (select bool_and(activity_type = 'other' and activity_type_other = 'Panel') from public.activities where import_batch_id = b));
   perform public.undo_import_change(c1);
-  -- The types come from the tables' own rule. One is added here to prove that the function
-  -- leaves the decision to it; the rule, like everything else, is rolled back.
+  -- The types come from the tables' own rule, on every way in.
+  res := res || pg_temp.no('3k an unknown type is refused when an import is changed', format('select public.change_import_batch(%L, %L, %L)', b, '{"activity_type": "party"}', r.updated_at), 'import_batches_activity_type_check');
+  res := res || pg_temp.no('3l and when importing', format('select public.create_import_batch(%L, %L, 1, %L, %L, %L, null, %L)',
+    'TEST 040 party.xlsx', md5('test040-party') || md5('test040-party'), 'vist', '2026-10-01', '', jsonb_build_array(jsonb_build_object('school_id', k3, 'attendee_count', 1))), 'activity_type_check');
+  res := res || pg_temp.no('3m and on a logged contact', format('insert into public.activities (school_id, activity_type, date) values (%L, %L, %L)', k3, '', '2026-10-01'), 'activities_activity_type_check');
   reset role;
-  alter table public.import_batches add constraint test040_types check (activity_type in ('event_participation', 'visit', 'call', 'email', 'other')) not valid;
+  res := res || pg_temp.no('3n the SQL Editor can''t write one either', format('insert into public.activities (school_id, activity_type, date) values (%L, %L, %L)', k3, 'Visit', '2026-10-01'), 'activities_activity_type_check');
+  res := res || pg_temp.no('3o nor into an import', format('update public.import_batches set activity_type = %L where batch_id = %L', 'meeting', b), 'import_batches_activity_type_check');
   set local role authenticated;
-  res := res || pg_temp.no('3k the table''s own rule decides the types', format('select public.change_import_batch(%L, %L, %L)', b, '{"activity_type": "party"}', r.updated_at), 'test040_types');
+  begin
+    with t (x) as (values ('event_participation'), ('visit'), ('call'), ('email'), ('other'))
+    insert into public.activities (school_id, activity_type, activity_type_other, date)
+    select k3, x, case when x = 'other' then 'TEST 040' end, '2026-10-01' from t;
+  exception when check_violation then null;  -- 3p then fails
+  end;
+  res := res || pg_temp.ok('3p each of the five types is accepted', (select count(distinct activity_type) = 5 from public.activities where school_id = k3 and import_batch_id is null));
   reset role;
-  alter table public.import_batches drop constraint test040_types;
 
   -- 4. A correction by the database owner (039) can't be undone.
   insert into public.import_changes (batch_id, action, old_values, new_values) values (b, 'corrected', '{"activity_date": "0022-10-01"}', '{"activity_date": "2026-10-01"}') returning change_id into c2;
@@ -940,11 +987,13 @@ $test$;
 
 -- ============================================================================
 -- REVERSE. Deploy the app from before Phase 4 first; if 045 is applied, run its REVERSE too.
--- It keeps every import, row and log entry, and puts back the five functions exactly as 029
--- and 030 made them, with their grants, so it runs on its own.
+-- It keeps every import, row and log entry, lifts the activity-type rule, and puts back the
+-- five functions exactly as 029 and 030 made them, with their grants, so it runs on its own.
 -- ============================================================================
 /*
 begin;
+alter table public.activities drop constraint activities_activity_type_check;
+alter table public.import_batches drop constraint import_batches_activity_type_check;
 drop trigger guard_import_activity on public.activities;
 drop trigger follow_import_activity on public.activities;
 drop trigger log_import_name_removal on public.import_rows;
@@ -1148,7 +1197,7 @@ notify pgrst, 'reload schema';
 Not applied yet.
 
 Tested locally on Dec 14, 2026, on a Postgres with production's columns, NOT NULLs, foreign
-keys and trigger bodies: TEST 62 PASS, 0 FAIL; 11 rules broken on purpose, each caught;
+keys and trigger bodies: TEST 67 PASS, 0 FAIL; 15 rules broken on purpose, each caught;
 REVERSE gives back the five functions with the fingerprints in check 2, and this file can
 be applied again after it.
 */

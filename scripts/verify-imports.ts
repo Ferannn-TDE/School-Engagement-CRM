@@ -85,9 +85,10 @@ const main = async () => {
   const review = (rows: { name: string; city?: string; state?: string }[], own: string[]) =>
     reviewAttachRows(matchRows(rows.map((r, i) => ({ row: i + 2, name: r.name, city: r.city ?? '', state: r.state ?? 'IL' })), schools), new Set(own));
   await check('A12: only an exact match to one of the import’s schools is certain', () => {
-    const [exact, loose, other] = review([{ name: 'Alton High School', city: 'Alton' }, { name: 'Altun High', city: 'Alton' }, { name: 'Edwardsville High School', city: 'Edwardsville' }], ['A', 'W']);
+    const [exact, loose, other] = review([{ name: 'Alton High School', city: 'Alton' }, { name: 'Alton Senior High School', city: 'Alton' }, { name: 'Edwardsville High School', city: 'Edwardsville' }], ['A', 'W']);
     assert.equal(exact.certain, 'A');
-    assert.equal(loose.certain, null);
+    assert.deepEqual(loose.options.map((s) => s.id), ['A'], 'a near match is offered');
+    assert.equal(loose.certain, null, 'but waits for a person');
     assert.equal(other.certain, null, 'the best match isn’t in this import, so its close neighbour is never picked');
     assert.ok(!other.options.some((s) => s.id === 'E'), 'and a school outside the import isn’t offered');
   });

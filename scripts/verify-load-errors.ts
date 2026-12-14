@@ -84,12 +84,11 @@ for (const f of screens.filter((x) => /useSiueStudents\(\)/.test(read(x)))) {
 
 check('no import can run until the archived records have loaded', () => {
   const src = read('src/pages/ImportPage.tsx');
-  for (const button of ['handleCombinedImport', 'handleImport']) {
-    const tag = src.match(new RegExp(`<Button\\s+onClick=\\{\\(\\) => void ${button}\\(\\)\\}\\s+disabled=\\{([\\s\\S]*?)\\}\\s*>`))?.[1] ?? '';
-    assert.match(tag, /!archivedLookup/, `${button}'s button doesn't wait for the archived records`);
-    const body = src.slice(src.indexOf(`const ${button} = async`), src.indexOf(`const ${button} = async`) + 220);
-    assert.match(body, /!archivedLookup/, `${button} itself doesn't refuse`);
-  }
+  // The combined file and the single-sheet file each have a button; both run save().
+  const buttons = [...src.matchAll(/<Button\s+onClick=\{\(\) => void save\(\)\}\s+disabled=\{([\s\S]*?)\}\s*>/g)];
+  assert.equal(buttons.length, 2, 'both import buttons are found');
+  for (const [, disabled] of buttons) assert.match(disabled, /!archivedDirectory/, 'a button doesn\'t wait for the archived records');
+  assert.match(src.slice(src.indexOf('const save = async')).slice(0, 160), /!archivedDirectory/, 'save itself doesn\'t refuse');
 });
 
 check('a file preview is only shown when its checks have loaded', () => {

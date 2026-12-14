@@ -18,7 +18,7 @@ import { contactFreshness } from '../src/utils/freshness';
 import { buildContactList } from '../src/utils/generateList';
 import { meetingSummary } from '../src/utils/meetingSummary';
 import { priorityLists } from '../src/utils/priorities';
-import { scopeToRegion, type Region } from '../src/utils/region';
+import { eventStates, scopeToRegion, type Region } from '../src/utils/region';
 import { addMonths, monthly, reach, reportSnapshot } from '../src/utils/reports';
 import { setupStatus } from '../src/utils/setupStatus';
 import { studentCountText } from '../src/utils/siueStudents';
@@ -77,6 +77,18 @@ check('R1 B01: today is the Chicago day, in any browser time zone and across clo
   assert.deepEqual(got('2026-11-02T05:30:00Z'), ['2026-11-01', '2026-11-01', '2026-11-01'], 'the night clocks go back');
   assert.equal(at('2026-12-14T02:00:00Z', 'Asia/Tokyo', () => latestActivityDay()), '2028-12-13');
   assert.equal(at('2026-12-14T02:00:00Z', 'UTC', () => activityDateError('2028-12-14')) === '', false);
+});
+
+check('R1 B01: pages and forms take today from one place, and keep it current', () => {
+  for (const f of ['pages/ReportsPage', 'pages/MeetingSummaryPage', 'pages/DashboardPage', 'pages/PrioritiesPage', 'pages/EventsPage', 'pages/CountiesPage',
+    'pages/CountyDetailPage', 'pages/SchoolDetailPage', 'pages/SchoolsPage', 'pages/GenerateListsPage', 'components/layout/RegionScope', 'context/AppContext']) {
+    assert.match(source(`src/${f}.tsx`), /useToday\(\)/, `${f} uses useToday()`);
+  }
+  for (const f of ['pages/ReportsPage', 'pages/MeetingSummaryPage', 'pages/DashboardPage', 'pages/EventsPage', 'pages/SchoolDetailPage', 'components/activities/LogContactForm',
+    'components/events/EventPicker', 'components/imports/ActivityImport', 'components/imports/SiueStudentImport', 'utils/engagementScore', 'utils/events', 'utils/dashboard']) {
+    const path = ['tsx', 'ts'].map((x) => `src/${f}.${x}`).find((p) => { try { source(p); return true; } catch { return false; } })!;
+    assert.doesNotMatch(source(path), /new Date\(\)/, `${f} reads the browser's clock`);
+  }
 });
 
 check('R2: archived schools are in no count; IL + MO = All', () => {
@@ -146,6 +158,11 @@ check('R11: the schools at an event are those listed plus those that attended', 
   assert.deepEqual(schoolsAtEvent(all.events.find((e) => e.id === 'e_11')!, att).sort(), ['c1', 'c4', 'c5']);
 });
 
+check('R12: with no school listed, the state in the location stays', () => {
+  const states = eventStates({ participatingSchools: [], location: 'Kirkwood, MO 63122' }, new Map([['c1', 'IL']]), ['c1']);
+  assert.deepEqual([...states].sort(), ['IL', 'MO']);
+});
+
 check('R13 B04: the last 6 and 12 months include the first day, at any hour', () => {
   for (const hour of ['09:00', '16:00', '23:30']) {
     const d = at(`2026-12-13T${hour}:00-06:00`, 'America/Chicago', () => by((r) => dashboardFigures(data[r], TODAY)));
@@ -197,6 +214,27 @@ check('R3 backup: Export database keeps the rows the counts leave out', () => {
 });
 
 // ── Checks that must hold ─────────────────────────────────────────────────────────
+
+check('IL + MO = All for every Reports count of schools, people, activities and visitors', () => {
+  const perEvent = /^events\.|^impact\.events$/;
+  const notAdditive = /^activity\.months_with_data$|^reach\.state\.|^coverage\.state\./;
+  const keys = new Set(REGIONS.flatMap((r) => Object.keys(snap[r])));
+  let compared = 0;
+  for (const k of keys) {
+    if (perEvent.test(k) || notAdditive.test(k)) continue;
+    compared++;
+    assert.equal((snap.IL[k] ?? 0) + (snap.MO[k] ?? 0), snap[''][k] ?? 0, k);
+  }
+  assert.ok(compared > 60, `${compared} figures compared`);
+});
+
+check('Events: IL + MO - in both + no state = All', () => {
+  const ids = (r: Region) => new Set(outreachEvents(data[r].events).map((e) => e.id));
+  const [a, il, mo] = [ids(''), ids('IL'), ids('MO')];
+  const both = [...il].filter((x) => mo.has(x)).length, none = [...a].filter((x) => !il.has(x) && !mo.has(x)).length;
+  assert.deepEqual([il.size, mo.size, both, none], [4, 3, 2, 1]);
+  assert.equal(il.size + mo.size - both + none, a.size);
+});
 
 check('Generate Lists: addresses + without email + duplicates + invalid = contacts', () => {
   for (const r of REGIONS) {

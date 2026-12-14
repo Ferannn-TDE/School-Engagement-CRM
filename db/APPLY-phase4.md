@@ -168,7 +168,7 @@ unexpected, and wait for "continue".
 
 | Check | Lines | Expected |
 |---|---|---|
-| BEFORE 1 | 35 | three `null`s |
+| BEFORE 1 | 35 | three `null`s, in columns `directory_imports`, `directory_import_items`, `all_imports` (each column is named: unnamed, all three were `to_regclass` and the editor showed only one) |
 | BEFORE 2 | 38–39 | any rows: record |
 | BEFORE 3 | 41 | any number: record |
 | BEFORE 4 | 44–46 | any numbers: record |

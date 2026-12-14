@@ -32,7 +32,7 @@
 --
 -- BEFORE APPLYING (read-only). Paste the outputs into "Checked before applying".
 --   -- 1. Nothing here exists yet. Expect three nulls.
---   select to_regclass('public.directory_imports'), to_regclass('public.directory_import_items'), to_regclass('public.all_imports');
+--   select to_regclass('public.directory_imports') as directory_imports, to_regclass('public.directory_import_items') as directory_import_items, to_regclass('public.all_imports') as all_imports;
 --   -- 2. Live schools with the same name, city and state (no rule can tell them apart;
 --   --    such a row is reported, not guessed). Any number is fine.
 --   select lower(btrim(name)), lower(btrim(coalesce(city, ''))), state_code, count(*) from public.schools
@@ -696,7 +696,27 @@ notify pgrst, 'reload schema';
 -- Checked before applying (paste the BEFORE APPLYING outputs here, inside a comment)
 -- ============================================================================
 /*
-Not applied yet.
+Applied to production on Dec 14, 2026 (SQL Editor, by Ferannn-TDE).
+BEFORE 1: as first committed, its three columns were all named to_regclass and the editor kept
+          only the last (Copy as JSON gave [{"to_regclass": null}]), so two values could not be
+          seen; the apply stopped there. The owner authorised this one SQL change: each column
+          named (now on line 35). Run that way: null, null, null          expected: three nulls
+BEFORE 2: no rows          expected: any rows: record
+BEFORE 3: 54          expected: any number: record
+BEFORE 4: no_email 1896, ambiguous 40          expected: any numbers: record
+Migration: no error. The editor warned "This query creates tables without enabling Row Level
+          Security" (it does not see the format()-built "enable row level security" on line 92);
+          the apply stopped, and the owner chose "Run without RLS", which runs the block unchanged.
+          AFTER 1 shows rls_on true on both tables.
+TEST: TEST 042 finished: 40 PASS, 0 FAIL. Everything above was rolled back.          expected: 40 PASS, 0 FAIL
+AFTER 1: all_imports view true, rls_on empty, signed_in true, anon false;
+          directory_import_blockers function true, empty, true, false;
+          directory_import_items table true, true, true, false;
+          directory_imports table true, true, true, false;
+          import_directory function true, empty, true, false;
+          restore_directory_import function true, empty, true, false;
+          roll_back_directory_import function true, empty, true, false
+          expected: exactly those seven rows
 
 Tested locally on Dec 14, 2026, on a Postgres with production's columns, NOT NULLs, foreign
 keys and trigger bodies: TEST 40 PASS, 0 FAIL; 9 rules broken on purpose, each caught.

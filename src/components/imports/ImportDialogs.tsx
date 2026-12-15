@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
-import { Modal } from '../common/Modal';
+import { DialogFooter, Modal } from '../common/Modal';
 import { Select } from '../common/Select';
 import { EventPicker, NEW_EVENT } from '../events/EventPicker';
 import { SchoolSearch } from './SchoolSearch';
@@ -109,14 +109,14 @@ export function EditImportModal({ batch, activities, onClose, onSaved }: { batch
           <Input id="import-type-other" label="Please specify" required value={form.activityTypeOther} error={otherError || undefined}
             onChange={(e) => set({ activityTypeOther: e.target.value })} />
         )}
-        <EventPicker id="import-event" label="Linked event" value={form.eventId} near={form.activityDate} linkableOnly onChange={(eventId) => set({ eventId })} />
-        <Input id="import-description" label="Description" value={form.description} error={descriptionError || undefined}
+        <EventPicker id="import-event" label="Linked event" optional value={form.eventId} near={form.activityDate} linkableOnly onChange={(eventId) => set({ eventId })} />
+        <Input id="import-description" label="Description" optional value={form.description} error={descriptionError || undefined}
           onChange={(e) => set({ description: e.target.value })} />
         <OverwriteNote activities={activities} batch={batch} edit={edit} />
-        <div className="flex justify-end gap-3 pt-2">
+        <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button onClick={() => void save()} loading={saving} disabled={!ready}>Save changes</Button>
-        </div>
+          <Button onClick={() => void save()} loading={saving} pendingLabel="Saving…" disabled={!ready}>Save changes</Button>
+        </DialogFooter>
       </div>
     </Modal>
   );
@@ -167,10 +167,11 @@ export function LinkEventModal({ batch, activities, startNew = false, onClose, o
         )}
         {startNew && !making && <p className="text-sm text-neutral-800">Linking to <strong>{state.events.find((e) => e.id === eventId)?.name}</strong>.</p>}
         {activities && <OverwriteNote activities={activities} batch={batch} edit={edit} />}
-        <div className="flex justify-end gap-3 pt-2 mt-auto">
+        <div className="mt-auto" />
+        <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button onClick={() => void save()} loading={saving} disabled={!ready}>{making ? 'Create and link' : eventId ? 'Link' : 'Remove the link'}</Button>
-        </div>
+          <Button onClick={() => void save()} loading={saving} pendingLabel="Saving…" disabled={!ready}>{making ? 'Create and link' : eventId ? 'Link' : 'Remove the link'}</Button>
+        </DialogFooter>
       </div>
     </Modal>
   );
@@ -219,10 +220,10 @@ export function EditRowModal({ title, schoolId, visitors, blankAllowed, onClose,
         <p className="text-sm text-neutral-600">
           {school !== schoolId ? 'The visitors move to the chosen school’s activity. The old school’s activity is archived if nothing else is left in it.' : 'The school’s activity is updated to match.'}
         </p>
-        <div className="flex justify-end gap-3 pt-2">
+        <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button onClick={() => void save()} loading={saving} disabled={!changed || !!error || !chosen}>Save</Button>
-        </div>
+          <Button onClick={() => void save()} loading={saving} pendingLabel="Saving…" disabled={!changed || !!error || !chosen}>Save</Button>
+        </DialogFooter>
       </div>
     </Modal>
   );

@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 import { Badge } from '../common/Badge';
 import { Button } from '../common/Button';
 import { IconButton } from '../common/IconButton';
-import { Modal } from '../common/Modal';
+import { DialogFooter, Modal } from '../common/Modal';
 import { Missing } from '../common/Missing';
 import { Pagination } from '../common/Pagination';
 import { LoadError } from '../common/ErrorBanner';
@@ -379,11 +379,11 @@ export function AttachRowsButton({ batch, activities, onDone }: { batch: ImportB
               {problems.slice(0, 3).join(' ')}{problems.length > 3 ? ` And ${problems.length - 3} more.` : ''} Saved without a visitor count.
             </p>
           )}
-          <div className="flex flex-wrap items-center justify-end gap-3 mt-4">
-            {unanswered > 0 && <p className="text-sm text-neutral-600">{unanswered} row{unanswered === 1 ? '' : 's'} left to check</p>}
+          <DialogFooter>
+            {unanswered > 0 && <p className="mr-auto self-center text-sm text-neutral-600">{unanswered} row{unanswered === 1 ? '' : 's'} left to check</p>}
             <Button variant="ghost" onClick={() => setReview(null)} disabled={busy}>Cancel</Button>
-            <Button onClick={() => void save()} loading={busy} disabled={unanswered > 0 || keep.length === 0}>Add {keep.length} row{keep.length === 1 ? '' : 's'}</Button>
-          </div>
+            <Button onClick={() => void save()} loading={busy} pendingLabel="Saving…" disabled={unanswered > 0 || keep.length === 0}>Add {keep.length} row{keep.length === 1 ? '' : 's'}</Button>
+          </DialogFooter>
         </Modal>
       )}
     </>

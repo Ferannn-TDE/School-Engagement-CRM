@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { usePendingLoad } from '../../hooks/useLoadedMark';
 import { Link } from 'react-router-dom';
 import * as XLSX from 'xlsx';
 import { Archive, FileUp, Pencil, RotateCcw } from 'lucide-react';
@@ -60,6 +61,8 @@ export function ImportRowsTable({ batch, version, onChanged, onCount }: {
   const { getSchoolById } = useAppContext();
   const [rows, setRows] = useState<ImportRow[] | null>(null);
   const [error, setError] = useState('');
+  // Marks the page loaded for automated checks once this data is in (hooks/useLoadedMark).
+  usePendingLoad(rows === null && !error);
   const [editing, setEditing] = useState<ImportRow | null>(null);
   const { confirm, dialog } = useConfirm();
 

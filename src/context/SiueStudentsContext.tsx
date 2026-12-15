@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { usePendingLoad } from '../hooks/useLoadedMark';
 import { SiueStudentsContext } from './useSiueStudents';
 import { useRole } from './useRole';
 import { fetchSiueStudentData } from '../services/siueStudentsService';
@@ -15,6 +16,8 @@ export function SiueStudentsProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<SiueStudentData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Marks the page loaded for automated checks once this data is in (hooks/useLoadedMark).
+  usePendingLoad(roleLoading || (canEdit && data === null && error === null));
 
   // Only the newest load counts, and a demotion ends any still running: counts that
   // arrive after it are dropped, not kept for later.

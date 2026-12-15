@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { usePendingLoad } from '../../hooks/useLoadedMark';
 import { Link } from 'react-router-dom';
 import { RotateCcw, Undo2 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -27,6 +28,8 @@ export function DirectoryImportDetail({ upload, version, onChanged }: { upload: 
   const { canEdit } = useRole();
   const [items, setItems] = useState<DirectoryImportItem[] | null>(null);
   const [error, setError] = useState('');
+  // Marks the page loaded for automated checks once this data is in (hooks/useLoadedMark).
+  usePendingLoad(items === null && !error);
   const [tries, setTries] = useState(0);
   const [page, setPage] = useState(0);
   const [asking, setAsking] = useState<'rollback' | 'restore' | null>(null);
@@ -114,6 +117,8 @@ export function DirectoryImportDetail({ upload, version, onChanged }: { upload: 
 function RollbackDialog({ upload, restore, onClose, onChanged }: { upload: DirectoryImport; restore: boolean; onClose: () => void; onChanged: () => void }) {
   const [notes, setNotes] = useState<RollbackNote[] | null>(restore ? [] : null);
   const [error, setError] = useState('');
+  // Marks the page loaded for automated checks once this data is in (hooks/useLoadedMark).
+  usePendingLoad(notes === null && !error);
   const [tries, setTries] = useState(0);
   const [busy, setBusy] = useState(false);
   useEffect(() => {

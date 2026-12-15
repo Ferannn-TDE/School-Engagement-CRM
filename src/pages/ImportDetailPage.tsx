@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { usePendingLoad } from '../hooks/useLoadedMark';
 import { Link, useParams } from 'react-router-dom';
 import { FileUp, Link2, Pencil, RotateCcw, Undo2 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -49,6 +50,8 @@ export function ImportDetailPage() {
   const { reload } = useAppContext();
   const [loaded, setLoaded] = useState<{ id: string; data: Loaded } | null>(null);
   const [error, setError] = useState('');
+  // Marks the page loaded for automated checks once this data is in (hooks/useLoadedMark).
+  usePendingLoad(loaded?.id !== id && !error);
   const [version, setVersion] = useState(0);
 
   const load = useCallback(() => loadImport(id)

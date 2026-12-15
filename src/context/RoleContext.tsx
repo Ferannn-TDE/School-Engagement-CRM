@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { usePendingLoad } from '../hooks/useLoadedMark';
 import { RoleContext } from './useRole';
 import { fetchMyRole, isRolesMissing, type Role } from '../services/rolesService';
 import { createRoleReader, startRoleChecks } from '../utils/roleWatch';
@@ -12,6 +13,8 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<Role>('viewer');
   const [rolesEnabled, setRolesEnabled] = useState(true);
   const [loading, setLoading] = useState(true);
+  // Marks the page loaded for automated checks once this data is in (hooks/useLoadedMark).
+  usePendingLoad(loading);
 
   // Reads the role and uses the newest answer (utils/roleWatch).
   const [refresh] = useState(() => createRoleReader(fetchMyRole, isRolesMissing, (answer) => {

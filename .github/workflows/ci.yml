@@ -140,3 +140,6 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: axe on every page, keyboard, dialogs, contrast and motion
         run: npm run test:a11y
+      - name: Summary of flaky checks
+        if: always()
+        run: node scripts/flaky-summary.mjs

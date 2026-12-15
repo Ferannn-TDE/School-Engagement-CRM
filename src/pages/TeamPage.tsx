@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { usePendingLoad } from '../hooks/useLoadedMark';
 import { format } from 'date-fns';
 import { UserMinus, UserPlus, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -85,6 +86,8 @@ function TeamTables() {
   const [team, setTeam] = useState<TeamMember[] | null>(null);
   const [log, setLog] = useState<RoleChange[]>([]);
   const [error, setError] = useState<string | null>(null);
+  // Marks the page loaded for automated checks once this data is in (hooks/useLoadedMark).
+  usePendingLoad(team === null && error === null);
   const [busy, setBusy] = useState<string | null>(null);
   const { confirm, dialog } = useConfirm();
 

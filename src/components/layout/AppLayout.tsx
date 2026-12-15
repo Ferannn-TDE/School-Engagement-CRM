@@ -12,6 +12,7 @@ import { tablesForPath } from './pageTables';
 import { ReportProblemButton } from './ReportProblemButton';
 import { RoleProvider } from '../../context/RoleContext';
 import { SiueStudentsProvider } from '../../context/SiueStudentsContext';
+import { useLoadedMark } from '../../hooks/useLoadedMark';
 
 const SIDEBAR_PATHS = navGroups.flatMap((g) => g.items.map((i) => i.to));
 
@@ -32,6 +33,8 @@ export function AppLayout() {
   const { loading, loadErrors, reload } = useAppContext();
   const { pathname } = useLocation();
   usePlaceMemory(SIDEBAR_PATHS);
+  // data-loaded on <main> once the shared data and the page's own loads are in (for checks).
+  useLoadedMark(!loading, pathname);
 
   const failed = Object.keys(loadErrors) as DataTable[];
   const missingHere = tablesForPath(pathname).filter((t) => loadErrors[t] !== undefined);

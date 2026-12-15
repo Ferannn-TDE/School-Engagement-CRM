@@ -227,6 +227,10 @@ and the test that caused it fails.
   from the keyboard.
 - `CPU_THROTTLE=4 npm run test:a11y` runs them with the page's CPU four times slower,
   like a slow CI machine.
+- The checks open a page and wait for `data-loaded="<path>"` on `#main-content`, which
+  the app sets once a page's data is in (`src/hooks/useLoadedMark.ts`; a component that
+  loads data when it appears calls `usePendingLoad`). A failed check is retried once; CI
+  lists any check that passed only on retry under "Summary of flaky checks".
 - `SCREENS_DIR=$PWD/audit/phase5-screens/<name> npm run screens` saves screenshots at
   1440 and 375 px from the fake data.
 

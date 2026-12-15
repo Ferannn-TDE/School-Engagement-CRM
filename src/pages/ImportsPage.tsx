@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { usePendingLoad } from '../hooks/useLoadedMark';
 import { Link } from 'react-router-dom';
 import { Header } from '../components/layout/Header';
 import { Badge } from '../components/common/Badge';
@@ -25,6 +26,8 @@ export function ImportsPage() {
   const page = Math.max(0, (parseInt(pageParam, 10) || 1) - 1);
   const [data, setData] = useState<{ imports: ImportListItem[]; total: number } | null>(null);
   const [error, setError] = useState('');
+  // Marks the page loaded for automated checks once this data is in (hooks/useLoadedMark).
+  usePendingLoad(data === null && !error);
 
   const load = useCallback(() => {
     fetchImportPage(page, PER_PAGE)

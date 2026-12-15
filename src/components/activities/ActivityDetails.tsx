@@ -1,5 +1,6 @@
 import { eventDateText } from '../../utils/eventTime';
 import { useEffect, useState, type ReactNode } from 'react';
+import { usePendingLoad } from '../../hooks/useLoadedMark';
 import { format } from 'date-fns';
 import { Archive, Pencil } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -46,6 +47,8 @@ export function ActivityDetails({ activity, onClose, onArchive }: ActivityDetail
   const [batch, setBatch] = useState<ImportBatch | null>(null);
   const [batchError, setBatchError] = useState<string | null>(null);
   const [batchTry, setBatchTry] = useState(0);
+  // Marks the page loaded for automated checks once this data is in (hooks/useLoadedMark).
+  usePendingLoad(!!activity.importBatchId && batch?.id !== activity.importBatchId && batchError === null);
 
   useEffect(() => {
     if (!activity.importBatchId) return;
@@ -158,10 +161,13 @@ function VisitorNames({ activityId }: { activityId: string }) {
   const [names, setNames] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
+  // Which activity's names are in, so a check knows when they've arrived.
+  const [namesFor, setNamesFor] = useState<string | null>(null);
+  usePendingLoad(namesFor !== activityId && error === null);
   useEffect(() => {
     let live = true;
     fetchVisitorNames(activityId)
-      .then((n) => { if (live) { setNames(n); setError(null); } })
+      .then((n) => { if (live) { setNames(n); setError(null); setNamesFor(activityId); } })
       .catch((err: unknown) => { if (live) setError(loadErrorReason(err)); });
     return () => { live = false; };
   }, [activityId, tries]);

@@ -29,6 +29,7 @@ import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../
 import { RECENT_CONTACT_DAYS } from '../constants/reportSettings';
 import { useSiueStudents } from '../context/useSiueStudents';
 import { latestStudentTerm, sendsNeverReached, studentsBySchool, studentsText } from '../utils/siueStudents';
+import { ScrollRegion } from '../components/common/ScrollRegion';
 
 /** How overdue something is, used to colour the left edge of a row.
  *  Deliberately distinct from SIUE red, which means "brand", not "urgent". */
@@ -129,7 +130,7 @@ function WorkTable({
 
   return (
     <div className="pb-4">
-      <div className="overflow-x-auto">
+      <ScrollRegion label="Schools to work on">
         <table {...tableProps(WORK_COLUMNS, 'text-sm')}>
           <ColGroup specs={WORK_COLUMNS} />
           <thead className="bg-neutral-50 border-b border-neutral-100">
@@ -178,7 +179,7 @@ function WorkTable({
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <Pagination pageIndex={current - 1} pageSize={ROWS_PER_PAGE} total={items.length} onPageChange={(i) => onPageChange(i + 1)} noun="schools" />
     </div>
   );

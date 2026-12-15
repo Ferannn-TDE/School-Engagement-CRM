@@ -20,7 +20,7 @@ export function Header({ title, subtitle, actions }: HeaderProps) {
   const scope = useRegionScope();
   const state = scope?.fullState ?? pageState;
   const { user } = useAuth();
-  const { toggleSidebar } = useLayout();
+  const { toggleSidebar, sidebarOpen } = useLayout();
   const navigate = useNavigate();
 
   const initials = (() => {
@@ -65,7 +65,8 @@ export function Header({ title, subtitle, actions }: HeaderProps) {
           <button
             onClick={toggleSidebar}
             className="lg:hidden p-2.5 -ml-2 rounded-lg hover:bg-neutral-50 text-neutral-500 hover:text-neutral-700 transition-colors"
-            aria-label="Toggle sidebar"
+            aria-label="Open menu"
+            aria-expanded={sidebarOpen}
           >
             <Menu size={20} />
           </button>

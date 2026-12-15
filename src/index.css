@@ -15,9 +15,14 @@
 
   /* Semantic */
   --palette-success: #0F7837;
-  --palette-warning: #FF8C00;
+  /* Ink for warning text and edges: the design system's Attention ink, 7.7:1 on white
+     and 6.6:1 on the pale amber badge (audit E05; was #FF8C00 at 2.09:1). */
+  --palette-warning: #824400;
   --palette-error: #C41E3A;
   --palette-info: #004B87;
+
+  /* Keyboard focus: the one ring everywhere (design system "Link and focus", 7.07:1 on white). */
+  --palette-focus: #005C96;
 
   /* Attention scale — how overdue something is.
      Deliberately NOT siue-red: on a worklist whose whole job is flagging
@@ -35,7 +40,12 @@
   --palette-neutral-100: #E8E9EA;
   --palette-neutral-200: #D1D3D4;
   --palette-neutral-300: #B0B3B5;
-  --palette-neutral-400: #8A8D8F;
+  /* Supporting text (dates, denominators, help): the design system's #526171,
+     6.4:1 on white (audit E05; was #8A8D8F at 3.34:1). */
+  --palette-neutral-400: #526171;
+  /* Edges of inputs, selects and text areas: 3.6:1 on white, so the control can be
+     found (WCAG 1.4.11). Decorative separators stay neutral-200. */
+  --palette-control-border: #798896;
   --palette-neutral-500: #54585A;
   --palette-neutral-600: #444749;
   --palette-neutral-700: #373A3C;
@@ -66,6 +76,7 @@
   --color-neutral-200: var(--palette-neutral-200);
   --color-neutral-300: var(--palette-neutral-300);
   --color-neutral-400: var(--palette-neutral-400);
+  --color-control-border: var(--palette-control-border);
   --color-neutral-500: var(--palette-neutral-500);
   --color-neutral-600: var(--palette-neutral-600);
   --color-neutral-700: var(--palette-neutral-700);
@@ -143,6 +154,37 @@ body {
   background: var(--palette-neutral-400);
 }
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   Keyboard focus (audit E02): every control shows the same ring when reached by
+   keyboard, a 3px focus-blue outline with a 2px gap, whatever its own classes say.
+   An outline, not a shadow, so it still shows in Windows high-contrast mode. The
+   older red focus rings (Tailwind ring-*) are switched off on focus so there is
+   only one. A control whose visible shape is a layer inside it (IconButton) marks
+   itself data-own-focus and draws the same ring on that layer.
+───────────────────────────────────────────────────────────────────────────── */
+:focus-visible {
+  outline: 3px solid var(--palette-focus) !important;
+  outline-offset: 2px !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  --tw-ring-offset-shadow: 0 0 #0000 !important;
+}
+
+/* A drop area shows the ring while its file input has keyboard focus (audit E04). */
+.drop-zone:has(input[type="file"]:focus-visible) {
+  outline: 3px solid var(--palette-focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  [data-own-focus]:focus-visible {
+    outline: none !important;
+  }
+  [data-own-focus]:focus-visible [data-focus-ring] {
+    outline: 3px solid var(--palette-focus);
+    outline-offset: 2px;
+  }
+}
+
 .skip-nav {
   position: absolute;
   left: -9999px;
@@ -182,6 +224,23 @@ select:not([multiple]):disabled {
 }
 
 /* Printing (the Meeting summary): the page alone, on Letter paper. */
+/* Reduce motion (audit E09): when the device asks for less motion, nothing slides,
+   fades, pulses, spins, scales on press or scrolls smoothly. Animations still run once
+   in a moment, so anything that waits for their end still hears it. Motion started from
+   script (smooth scrolling, charts) checks the same setting: hooks/useReducedMotion.ts. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+  *:active {
+    scale: none !important;
+  }
+}
+
 @media print {
   @page { size: letter; margin: 0.5in; }
   aside, .skip-nav, [data-print-hide] { display: none !important; }

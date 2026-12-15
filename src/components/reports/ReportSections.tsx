@@ -15,6 +15,7 @@ import { Missing } from '../common/Missing';
 import { HeaderWithInfo } from '../common/InfoTip';
 import { COLUMN_HELP } from '../../constants/columnHelp';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../common/tableColumns';
+import { ScrollRegion } from '../common/ScrollRegion';
 
 export interface ReportModel {
   data: ReportInput;
@@ -83,7 +84,7 @@ function CountyTable({ rows, cols, csv, info = {} }: {
             columns={['County', ...cols].map((label, i) => ({ label, value: (r: (string | number)[]) => r[i] }))} />
         </div>
       )}
-      <div className="overflow-x-auto rounded-lg border border-neutral-100">
+      <ScrollRegion label="Counties" className="rounded-lg border border-neutral-100">
         <table {...tableProps(specs, 'text-sm')}>
           <ColGroup specs={specs} />
           <thead className="bg-neutral-50">
@@ -101,7 +102,7 @@ function CountyTable({ rows, cols, csv, info = {} }: {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <Pagination pageIndex={current} pageSize={COUNTY_PAGE} total={rows.length} onPageChange={setPage} noun="counties" />
     </div>
   );
@@ -484,7 +485,7 @@ export function ImpactSection({ m }: { m: ReportModel }) {
         )}
       </Tiles>
       {impact.length ? (
-        <div className="overflow-x-auto">
+        <ScrollRegion label="Event impact">
           <div className="flex justify-end mb-3 print:hidden">
             <ExportCsvButton name={`event-follow-ups-${slug(range.label)}`} rows={impact} columns={[
               { label: 'Event', value: (x) => names.get(x.eventId) ?? x.eventId },
@@ -524,7 +525,7 @@ export function ImpactSection({ m }: { m: ReportModel }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       ) : (
         <Note title={m.noImpact}>
           To link one, choose the event when importing an attendance list (Import data → Import activities). The event then shows its schools and visitors here, and whether each school got a call, email, visit or other within {FOLLOW_UP_DAYS} days.

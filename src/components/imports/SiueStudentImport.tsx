@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 import * as XLSX from 'xlsx';
 import { format } from 'date-fns';
@@ -47,6 +47,7 @@ import {
 import type { SiueStudentBatch, SiueStudentTermUpload } from '../../types/siueStudents';
 import { loadErrorReason, writeErrorMessage } from '../../utils/writeErrors';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../common/tableColumns';
+import { ScrollRegion } from '../common/ScrollRegion';
 
 // Import → SIUE students: counts of current SIUE students by the high school they came
 // from, for one term (db/033). An upload is the term's complete snapshot and replaces the
@@ -301,6 +302,7 @@ export function SiueStudentImport() {
     reader.readAsArrayBuffer(file);
   };
 
+  const fileHintId = useId();
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     accept: {
       'text/csv': ['.csv'],
@@ -308,6 +310,7 @@ export function SiueStudentImport() {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
     },
     maxFiles: 1,
+    noKeyboard: true, // the file input takes Tab instead (audit E04)
     maxSize: MAX_UPLOAD_BYTES,
     disabled: parsing || !term,
     onDrop: (files) => { if (files[0]) parseFile(files[0]); },
@@ -489,7 +492,7 @@ export function SiueStudentImport() {
 
           <div
             {...getRootProps()}
-            className={`border-2 border-dashed rounded-lg p-6 sm:p-10 text-center transition-colors ${
+            className={`drop-zone border-2 border-dashed rounded-lg p-6 sm:p-10 text-center transition-colors ${
               parsing
                 ? 'border-neutral-200 bg-neutral-50 cursor-wait'
                 : isDragActive
@@ -497,10 +500,11 @@ export function SiueStudentImport() {
                   : 'border-neutral-300 hover:border-siue-red cursor-pointer'
             }`}
           >
-            <input {...getInputProps()} aria-label="Upload SIUE student counts" />
+            {/* The file input itself takes Tab, with its name and what it accepts (audit E04). */}
+            <input {...getInputProps({ 'aria-label': 'Upload SIUE student counts', 'aria-describedby': fileHintId, tabIndex: 0, disabled: parsing })} />
             <Upload size={28} className="mx-auto mb-2 text-neutral-400" />
             <p className="text-sm font-medium text-neutral-700">{parsing ? 'Reading the file…' : 'Drag and drop the file, or click to browse'}</p>
-            <p className="text-xs text-neutral-500 mt-1">
+            <p id={fileHintId} className="text-xs text-neutral-500 mt-1">
               .xlsx, .xls or .csv, up to {formatBytes(MAX_UPLOAD_BYTES)}. Columns: school name, city, state, student count, then optional type and CEEB code.
             </p>
           </div>
@@ -560,7 +564,7 @@ export function SiueStudentImport() {
                   {GROUP_LABELS[outcome]} <span className="font-normal text-neutral-500">({rows.length} {rows.length === 1 ? 'row' : 'rows'})</span>
                 </h3>
                 <p className="text-xs text-neutral-500 mb-2">{GROUP_HELP[outcome]}</p>
-                <div className="overflow-x-auto">
+                <ScrollRegion label={GROUP_LABELS[outcome]}>
                   <table {...tableProps(COLUMNS, 'text-sm')}>
                     <ColGroup specs={COLUMNS} />
                     <thead className="bg-neutral-50">
@@ -648,7 +652,7 @@ export function SiueStudentImport() {
                       })}
                     </tbody>
                   </table>
-                </div>
+                </ScrollRegion>
               </section>
             )
           )}

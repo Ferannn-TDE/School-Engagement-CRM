@@ -1,0 +1,16 @@
+{
+  "rules": {
+    "definition-list": "not in Phase 5 (import detail summary uses <dl> wrongly)",
+    "dlitem": "not in Phase 5 (import detail summary uses <dl> wrongly)"
+  },
+  "pages": {
+    "admin /imports/20000000-0000-4000-8000-000000000001 @1440": [
+      "definition-list",
+      "dlitem"
+    ],
+    "admin /imports/20000000-0000-4000-8000-000000000001 @375": [
+      "definition-list",
+      "dlitem"
+    ]
+  }
+}

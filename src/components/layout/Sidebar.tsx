@@ -1,3 +1,4 @@
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { classNames } from '../../utils/helpers';
 import { useLayout } from '../../context/useLayout';
@@ -6,6 +7,16 @@ import { navGroups, REGION_PATHS } from './navigation';
 import { rememberedRegion } from '../../hooks/useStateFilter';
 import { parseRegion, type Region } from '../../utils/region';
 import { useRole } from '../../context/useRole';
+import { currentOpener, focusables, restoreFocus, trapTab } from '../common/dialogStack';
+
+/** Below lg the menu is a drawer over the page; from lg it is always there. */
+const DRAWER_QUERY = '(max-width: 1023.98px)';
+const subscribe = (cb: () => void) => {
+  const mq = window.matchMedia(DRAWER_QUERY);
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
+};
+const isDrawer = () => window.matchMedia(DRAWER_QUERY).matches;
 
 /** A tab's last address, carrying the current All / IL / MO choice to pages it affects. */
 function linkFor(path: string, region: Region): string {
@@ -31,6 +42,30 @@ export function Sidebar() {
     ? parseRegion(new URLSearchParams(location.search).get('state'))
     : rememberedRegion();
 
+  // The open drawer is a dialog (audit E01): the page behind is inert, focus moves in and
+  // stays in, Escape closes it, and focus goes back to the menu button.
+  const drawer = useSyncExternalStore(subscribe, isDrawer);
+  const asDialog = sidebarOpen && drawer;
+  const asideRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const aside = asideRef.current;
+    if (!asDialog || !aside) return;
+    const opener = currentOpener();
+    const behind = [document.getElementById('main-content'), document.querySelector('.skip-nav')];
+    behind.forEach((el) => el?.setAttribute('inert', ''));
+    focusables(aside)[0]?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); closeSidebar(); }
+      else trapTab(e, aside);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      behind.forEach((el) => el?.removeAttribute('inert'));
+      restoreFocus(opener);
+    };
+  }, [asDialog, closeSidebar]);
+
   return (
     <>
       {/* Backdrop — mobile only, closes sidebar on tap */}
@@ -43,10 +78,17 @@ export function Sidebar() {
       )}
 
       <aside
+        ref={asideRef}
+        role={asDialog ? 'dialog' : undefined}
+        aria-modal={asDialog ? true : undefined}
+        aria-label={asDialog ? 'Menu' : undefined}
         className={classNames(
           'fixed left-0 top-0 h-screen w-64 bg-white border-r border-neutral-100 flex flex-col z-40',
-          'transition-transform duration-300',
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+          // Closed on a small screen: off to the side and out of the Tab order. Visible at
+          // once on opening (so focus can move in); hidden only after the slide on closing.
+          sidebarOpen
+            ? 'translate-x-0 transition-transform duration-300'
+            : 'max-lg:invisible -translate-x-full lg:translate-x-0 transition-[transform,visibility] duration-300'
         )}
       >
         {/* Logo */}

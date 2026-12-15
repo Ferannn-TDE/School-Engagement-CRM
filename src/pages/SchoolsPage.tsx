@@ -102,6 +102,7 @@ export function SchoolsPage() {
 
   const schoolFilters = useMemo((): FilterConfig[] => [
     {
+      label: 'County',
       value: countyFilter,
       onChange: setCountyFilter,
       options: uniqueCounties,
@@ -109,6 +110,7 @@ export function SchoolsPage() {
       className: 'w-48',
     },
     {
+      label: 'Type',
       value: typeFilter,
       onChange: setTypeFilter,
       options: [
@@ -119,6 +121,7 @@ export function SchoolsPage() {
       className: 'w-48',
     },
     {
+      label: 'Contacts',
       value: contactsFilter,
       onChange: (v) => setContactsFilter(v as '' | 'has' | 'none'),
       options: [
@@ -372,7 +375,7 @@ export function SchoolsPage() {
         ) : (
           <>
           <Card padding={false}>
-            <DataTable
+            <DataTable label="Schools"
               data={filteredSchools}
               exportCsv={{
                 name: 'schools',

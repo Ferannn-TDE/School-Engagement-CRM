@@ -73,7 +73,8 @@ export function InfoTip({ text, label, icon, content, buttonLabel, className }: 
         onPointerLeave={(e) => { if (e.pointerType === 'mouse') setOpen(false); }}
         onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) setOpen(true); }}
         onBlur={() => setOpen(false)}
-        className={`relative inline-flex shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-siue-red after:absolute after:-inset-3.5 after:content-[''] ${className ?? 'text-neutral-400 hover:text-neutral-700 focus-visible:text-neutral-700'}`}
+        // 24×24 at least (audit E03).
+        className={`relative inline-flex size-6 shrink-0 items-center justify-center rounded-full after:absolute after:-inset-2 after:content-[''] ${className ?? 'text-neutral-400 hover:text-neutral-700 focus-visible:text-neutral-700'}`}
       >
         {icon ?? <Info size={13} aria-hidden="true" />}
       </button>
@@ -97,7 +98,8 @@ export function InfoTip({ text, label, icon, content, buttonLabel, className }: 
 /** A header's text with its (i), for tables. */
 export function HeaderWithInfo({ label, info }: { label: string; info: string }) {
   return (
-    <span className="inline-flex items-center gap-1">
+    // Wraps in a narrow column, so the (i) stays in its own column.
+    <span className="inline-flex flex-wrap items-center gap-x-1">
       {label}
       <InfoTip label={label} text={info} />
     </span>

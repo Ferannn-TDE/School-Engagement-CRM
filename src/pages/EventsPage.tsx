@@ -27,6 +27,7 @@ import { eventTypeLabel } from '../utils/labels';
 import toast from 'react-hot-toast';
 import { useRole } from '../context/useRole';
 import { COLUMN_HELP } from '../constants/columnHelp';
+import { ScrollRegion } from '../components/common/ScrollRegion';
 
 export function EventsPage() {
   const { state, archiveEvent } = useAppContext();
@@ -72,10 +73,18 @@ export function EventsPage() {
         meta: { kind: 'primary' },
         cell: ({ row }) => (
           // Name and place, one line each, cut to fit, so every row is the same height.
+          // The name is the row's own button (audit E02): Tab and Enter open the event,
+          // as clicking the row does.
           <div className="min-w-0">
-            <OneLine className={classNames('font-medium', isTestingDate(row.original) ? 'text-neutral-500' : 'text-neutral-800')}>
-              {row.original.name}
-            </OneLine>
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); setViewingEvent(row.original); }}
+              className="block max-w-full rounded text-left hover:underline"
+            >
+              <OneLine className={classNames('font-medium', isTestingDate(row.original) ? 'text-neutral-500' : 'text-neutral-800')}>
+                {row.original.name}
+              </OneLine>
+            </button>
             {row.original.location && (
               <span className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-neutral-500">
                 <MapPin size={12} className="shrink-0" />
@@ -237,7 +246,7 @@ export function EventsPage() {
           <>
             <FilterBar
               filters={[
-                { value: sourceFilter, onChange: setSourceFilter, options: EVENT_SOURCE_OPTIONS, placeholder: 'All sources', className: 'w-48' },
+                { label: 'Source', value: sourceFilter, onChange: setSourceFilter, options: EVENT_SOURCE_OPTIONS, placeholder: 'All sources', className: 'w-48' },
               ]}
               onClear={() => setSourceFilter('')}
             />
@@ -255,7 +264,7 @@ export function EventsPage() {
               />
             ) : (
               <Card padding={false}>
-                <DataTable
+                <DataTable label="Events"
                   data={filteredEvents}
                   exportCsv={{
                     name: 'events',
@@ -294,7 +303,7 @@ export function EventsPage() {
               </Button>
             </div>
             {/* Seven columns need about 42rem: narrower screens scroll the calendar, not the page. */}
-            <div className="overflow-x-auto">
+            <ScrollRegion label="Calendar">
             <div className="grid min-w-[42rem] grid-cols-7 gap-px bg-neutral-100 rounded-lg overflow-hidden">
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
                 <div key={day} className="bg-neutral-50 p-2 text-center text-xs font-semibold text-neutral-500">
@@ -320,13 +329,13 @@ export function EventsPage() {
                     <span
                       className={classNames(
                         'text-sm leading-none',
-                        isToday ? 'font-bold text-blue-600' : 'text-neutral-500'
+                        isToday ? 'font-bold text-info' : 'text-neutral-500'
                       )}
                     >
                       {format(day, 'd')}
                     </span>
                     {isToday && (
-                      <span className="block text-xs text-blue-400 leading-none mt-0.5">Today</span>
+                      <span className="block text-xs text-info leading-none mt-0.5">Today</span>
                     )}
                     {dayEvents.map((event) => (
                       <div
@@ -347,7 +356,7 @@ export function EventsPage() {
                 );
               })}
             </div>
-            </div>
+            </ScrollRegion>
           </Card>
         )}
       </div>

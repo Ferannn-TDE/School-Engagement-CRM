@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Modal } from './Modal';
 import { Button } from './Button';
 
@@ -36,6 +36,7 @@ export function ConfirmDialog({
   variant = 'destructive',
 }: ConfirmDialogProps) {
   const [pending, setPending] = useState(false);
+  const messageId = useId();
 
   const handleConfirm = async () => {
     if (pending) return;
@@ -58,10 +59,11 @@ export function ConfirmDialog({
   };
 
   return (
-    <Modal open={open} onClose={handleClose} title={title} size="sm">
-      <p className="text-sm text-neutral-600 mb-6">{message}</p>
+    // Cancel takes focus first: Enter on a consequential confirm never acts by accident.
+    <Modal open={open} onClose={handleClose} title={title} size="sm" describedBy={messageId} busy={pending} skipDiscardCheck>
+      <p id={messageId} className="text-sm text-neutral-600 mb-6">{message}</p>
       <div className="flex justify-end gap-3">
-        <Button variant="ghost" onClick={handleClose} disabled={pending}>
+        <Button variant="ghost" onClick={handleClose} disabled={pending} data-autofocus>
           Cancel
         </Button>
         <Button variant={variant} onClick={() => void handleConfirm()} loading={pending}>

@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect, useId, useMemo } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
 import Papa from 'papaparse';
@@ -37,6 +37,7 @@ import toast from 'react-hot-toast';
 import { useRole } from '../context/useRole';
 import { isNoAnswer, loadErrorReason, NO_EDIT_ACCESS, writeErrorMessage } from '../utils/writeErrors';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../components/common/tableColumns';
+import { ScrollRegion } from '../components/common/ScrollRegion';
 
 /** Name, County, City, Type, Status. */
 const SCHOOL_PREVIEW: ColumnSpec[] = ['primary', 'text', 'text', { kind: 'text', width: '9rem' }, { kind: 'badge', width: '11rem' }];
@@ -80,18 +81,22 @@ function DropzoneBody({
   isDragActive,
   idleLabel,
   hint,
+  hintId,
 }: {
   isParsing: boolean;
   isDragActive: boolean;
   idleLabel: string;
   hint: string;
+  /** The id screen readers use to read the hint as the file input's description. */
+  hintId: string;
 }) {
   if (isParsing) {
     return (
       <>
-        <Loader2 className="w-12 h-12 mx-auto mb-4 text-siue-red animate-spin" />
+        <Loader2 className="w-12 h-12 mx-auto mb-4 text-siue-red animate-spin" aria-hidden="true" />
         <p className="text-lg text-neutral-700 mb-2">Reading your file…</p>
         <p className="text-sm text-neutral-500">This can take a moment for large spreadsheets.</p>
+        <p id={hintId} className="sr-only">{hint}</p>
       </>
     );
   }
@@ -101,7 +106,7 @@ function DropzoneBody({
       <p className="text-lg text-neutral-700 mb-2">
         {isDragActive ? 'Drop file here' : idleLabel}
       </p>
-      <p className="text-sm text-neutral-500">{hint}</p>
+      <p id={hintId} className="text-sm text-neutral-500">{hint}</p>
     </>
   );
 }
@@ -177,6 +182,8 @@ export function ImportPage() {
   // ?tab=students, ?file=schools) so links and Back work.
   const [oldBatch] = useUrlState('batch');
   const [tabRaw, setTabRaw] = useUrlState('tab', 'people');
+  const combinedHintId = useId();
+  const fileHintId = useId();
   const [fileRaw, setFileRaw] = useUrlState('file', 'combined');
   const fileKind: 'combined' | 'schools' | 'contacts' =
     fileRaw === 'schools' || fileRaw === 'contacts' ? fileRaw : 'combined';
@@ -487,6 +494,7 @@ export function ImportPage() {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
     },
     maxFiles: 1,
+    noKeyboard: true, // the file input takes Tab instead (audit E04)
     maxSize: MAX_UPLOAD_BYTES,
     disabled: isParsing,
     onDrop: (files) => { if (files[0]) parseCombinedFile(files[0]); },
@@ -506,6 +514,7 @@ export function ImportPage() {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
     },
     maxFiles: 1,
+    noKeyboard: true, // the file input takes Tab instead (audit E04)
     maxSize: MAX_UPLOAD_BYTES,
     disabled: isParsing,
     onDrop: (files) => { if (files[0]) parseFile(files[0]); },
@@ -624,7 +633,7 @@ export function ImportPage() {
                 </div>
                 <div
                   {...getCombinedRootProps()}
-                  className={`border-2 border-dashed rounded-lg p-12 text-center transition-colors ${
+                  className={`drop-zone border-2 border-dashed rounded-lg p-12 text-center transition-colors ${
                     isParsing
                       ? 'border-neutral-200 bg-neutral-50 cursor-wait'
                       : isCombinedDragActive
@@ -632,10 +641,12 @@ export function ImportPage() {
                         : 'border-neutral-300 hover:border-siue-red cursor-pointer'
                   }`}
                 >
-                  <input {...getCombinedInputProps()} />
+                  {/* The file input itself takes Tab, with its name and what it accepts (audit E04). */}
+                  <input {...getCombinedInputProps({ 'aria-label': 'Schools and contacts file', 'aria-describedby': combinedHintId, tabIndex: 0, disabled: isParsing })} />
                   <DropzoneBody
                     isParsing={isParsing}
                     isDragActive={isCombinedDragActive}
+                    hintId={combinedHintId}
                     idleLabel="Drag and drop Excel file, or click to browse"
                     hint={`Accepts .xlsx or .xls files with Schools + Contacts sheets — up to ${formatBytes(MAX_UPLOAD_BYTES)}`}
                   />
@@ -733,7 +744,7 @@ export function ImportPage() {
                 {combinedPreview.schoolRows.length > 0 && (
                   <div className="mb-4">
                     <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-2">Schools to import</p>
-                    <div className="overflow-x-auto border border-neutral-100 rounded-lg">
+                    <ScrollRegion label="Schools to import" className="border border-neutral-100 rounded-lg">
                       <table {...tableProps(SCHOOL_PREVIEW, 'divide-y divide-neutral-100 text-sm')}>
                         <ColGroup specs={SCHOOL_PREVIEW} />
                         <thead className="bg-neutral-50">
@@ -764,7 +775,7 @@ export function ImportPage() {
                           Showing first 8 of {combinedPreview.schoolRows.length} schools
                         </p>
                       )}
-                    </div>
+                    </ScrollRegion>
                   </div>
                 )}
 
@@ -772,7 +783,7 @@ export function ImportPage() {
                 {combinedPreview.contactRows.length > 0 && (
                   <div className="mb-6">
                     <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-2">Contacts to import</p>
-                    <div className="overflow-x-auto border border-neutral-100 rounded-lg">
+                    <ScrollRegion label="Contacts to import" className="border border-neutral-100 rounded-lg">
                       <table {...tableProps(CONTACT_PREVIEW, 'divide-y divide-neutral-100 text-sm')}>
                         <ColGroup specs={CONTACT_PREVIEW} />
                         <thead className="bg-neutral-50">
@@ -801,7 +812,7 @@ export function ImportPage() {
                           Showing first 8 of {combinedPreview.contactRows.length} contacts
                         </p>
                       )}
-                    </div>
+                    </ScrollRegion>
                   </div>
                 )}
 
@@ -813,7 +824,7 @@ export function ImportPage() {
                   >
                     {isImporting ? (
                       <>
-                        <Loader2 size={16} className="animate-spin" />
+                        <Loader2 size={16} className="animate-spin" aria-hidden="true" />
                         Importing…
                       </>
                     ) : toSave === 0 ? (
@@ -852,7 +863,7 @@ export function ImportPage() {
                 </div>
                 <div
                   {...getRootProps()}
-                  className={`border-2 border-dashed rounded-lg p-12 text-center transition-colors ${
+                  className={`drop-zone border-2 border-dashed rounded-lg p-12 text-center transition-colors ${
                     isParsing
                       ? 'border-neutral-200 bg-neutral-50 cursor-wait'
                       : isDragActive
@@ -860,10 +871,12 @@ export function ImportPage() {
                         : 'border-neutral-300 hover:border-siue-red cursor-pointer'
                   }`}
                 >
-                  <input {...getInputProps()} />
+                  {/* The file input itself takes Tab, with its name and what it accepts (audit E04). */}
+                  <input {...getInputProps({ 'aria-label': 'File to import', 'aria-describedby': fileHintId, tabIndex: 0, disabled: isParsing })} />
                   <DropzoneBody
                     isParsing={isParsing}
                     isDragActive={isDragActive}
+                    hintId={fileHintId}
                     idleLabel="Drag and drop file, or click to browse"
                     hint={`Supports CSV and Excel (.xlsx, .xls) files — up to ${formatBytes(MAX_UPLOAD_BYTES)}`}
                   />
@@ -942,7 +955,7 @@ export function ImportPage() {
 
                 <ProblemRows problems={problems} />
 
-                <div className="overflow-x-auto border border-neutral-100 rounded-lg">
+                <ScrollRegion label="File preview" className="border border-neutral-100 rounded-lg">
                   <table {...tableProps(previewSpecs, 'divide-y divide-neutral-100 text-sm')}>
                     <ColGroup specs={previewSpecs} />
                     <thead className="bg-neutral-50">
@@ -984,14 +997,14 @@ export function ImportPage() {
                       Showing first 10 of {parsedData.length} rows
                     </p>
                   )}
-                </div>
+                </ScrollRegion>
 
                 <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-neutral-100">
                   <Button variant="ghost" onClick={() => setStep('mapping')} disabled={isImporting}>Back to Mapping</Button>
                   <Button onClick={() => void save()} disabled={isImporting || !archivedDirectory || toSave === 0}>
                     {isImporting ? (
                       <>
-                        <Loader2 size={16} className="animate-spin" />
+                        <Loader2 size={16} className="animate-spin" aria-hidden="true" />
                         Importing…
                       </>
                     ) : (

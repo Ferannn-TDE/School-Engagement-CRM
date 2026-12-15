@@ -78,7 +78,7 @@ export function RowMenu({ items, label = 'Actions', name }: { items: RowMenuItem
     if (!open) return;
     const close = () => setOpen(false);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { setOpen(false); button.current?.focus(); }
+      if (e.key === 'Escape') { e.preventDefault(); setOpen(false); button.current?.focus(); }
     };
     const onDown = (e: MouseEvent) => {
       if (!menu.current?.contains(e.target as Node) && !button.current?.contains(e.target as Node)) setOpen(false);
@@ -123,7 +123,8 @@ export function RowMenu({ items, label = 'Actions', name }: { items: RowMenuItem
               type="button"
               role="menuitem"
               disabled={item.disabled}
-              onClick={() => { setOpen(false); item.onClick(); }}
+              // Focus back on Actions first, so a dialog this opens returns there when it closes.
+              onClick={() => { setOpen(false); button.current?.focus(); item.onClick(); }}
               className={classNames(
                 'flex w-full items-center gap-2 px-3 py-2 pointer-coarse:min-h-11 text-left text-sm transition-colors',
                 'focus-visible:outline-none focus-visible:bg-neutral-100 disabled:cursor-default disabled:text-neutral-400 disabled:hover:bg-transparent',

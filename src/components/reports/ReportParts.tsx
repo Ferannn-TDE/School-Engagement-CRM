@@ -8,9 +8,11 @@ import { Modal } from '../common/Modal';
 import { Missing } from '../common/Missing';
 import { Button } from '../common/Button';
 import { TOOLTIP_CLS } from '../../constants/charts';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { downloadFile, classNames } from '../../utils/helpers';
 import { fmt, listToCsv, pct, type ListSpec } from '../../utils/reportLists';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../common/tableColumns';
+import { ScrollRegion } from '../common/ScrollRegion';
 
 export function ReportSection({ label, question, takeaway, children, source }: {
   label: string;
@@ -38,7 +40,8 @@ export function Figure({ value, list, onOpen }: { value: number | string; list: 
     <button
       type="button"
       onClick={() => onOpen(list())}
-      className="underline decoration-dotted decoration-neutral-400 underline-offset-[5px] decoration-1 hover:decoration-siue-red focus-visible:outline-2 focus-visible:outline-info rounded-sm"
+      // At least 24×24 so a small number is still easy to hit (audit E03).
+      className="inline-flex min-h-6 min-w-6 items-center justify-center underline decoration-dotted decoration-neutral-400 underline-offset-[5px] decoration-1 hover:decoration-siue-red rounded-sm"
       title="Show the list behind this number"
     >
       {typeof value === 'number' ? fmt(value) : value}
@@ -101,6 +104,7 @@ export function Columns({ rows, xKey, series, colorFor, onPick, ariaLabel, heigh
   ariaLabel: string;
   height?: number;
 }) {
+  const reduceMotion = useReducedMotion();
   const stacked = series.length > 1;
   return (
     <div className="space-y-2" role="img" aria-label={ariaLabel}>
@@ -136,6 +140,7 @@ export function Columns({ rows, xKey, series, colorFor, onPick, ariaLabel, heigh
           {series.map((s, si) => (
             <Bar
               key={s.key}
+              isAnimationActive={!reduceMotion}
               dataKey={s.key}
               stackId={stacked ? 'a' : undefined}
               fill={s.color}
@@ -188,7 +193,7 @@ export function ListModal({ list, onClose }: { list: ListSpec | null; onClose: (
         {list.rows.length === 0 ? (
           <p className="text-sm text-neutral-500 py-6 text-center">Nothing here for this range.</p>
         ) : (
-          <div className="overflow-x-auto border border-neutral-100 rounded-lg">
+          <ScrollRegion label={list.title} className="border border-neutral-100 rounded-lg">
             <table {...tableProps(specs, 'text-sm')}>
               <ColGroup specs={specs} />
               <thead className="bg-neutral-50">
@@ -212,7 +217,7 @@ export function ListModal({ list, onClose }: { list: ListSpec | null; onClose: (
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         )}
         {list.rows.length > SHOWN_ROWS && (
           <p className="text-xs text-neutral-500">Showing the first {SHOWN_ROWS}; the CSV has all {fmt(list.rows.length)}.</p>

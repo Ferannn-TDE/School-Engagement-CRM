@@ -96,7 +96,7 @@ export function EditImportModal({ batch, activities, onClose, onSaved }: { batch
   };
 
   return (
-    <Modal open onClose={saving ? () => {} : onClose} title="Edit this import" size="lg">
+    <Modal open busy={saving} onClose={saving ? () => {} : onClose} title="Edit this import" size="lg">
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2 items-start">
           <Select id="import-type" label="Activity type" required value={form.activityType} onChange={(e) => set({ activityType: e.target.value })}
@@ -150,7 +150,7 @@ export function LinkEventModal({ batch, activities, startNew = false, onClose, o
   };
 
   return (
-    <Modal open onClose={saving ? () => {} : onClose} title={startNew ? 'Create an event from this list' : 'Which event is this list from?'} size="lg">
+    <Modal open busy={saving} onClose={saving ? () => {} : onClose} title={startNew ? 'Create an event from this list' : 'Which event is this list from?'} size="lg">
       {/* Room for the picker's list to open inside the dialog. */}
       <div className={startNew ? 'space-y-4' : 'space-y-4 min-h-80 flex flex-col'}>
         <p className="text-sm text-neutral-600">{batch.fileName}, dated {eventDateText({ date: batch.activityDate })}. The link is set on the import and all its activities, and can be undone.</p>
@@ -207,7 +207,7 @@ export function EditRowModal({ title, schoolId, visitors, blankAllowed, onClose,
   };
 
   return (
-    <Modal open onClose={saving ? () => {} : onClose} title={title} size="lg">
+    <Modal open busy={saving} onClose={saving ? () => {} : onClose} title={title} size="lg">
       <div className="space-y-4">
         <div>
           <p className="text-sm font-medium text-neutral-700">School</p>

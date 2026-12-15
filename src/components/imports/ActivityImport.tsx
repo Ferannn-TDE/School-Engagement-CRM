@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
 import * as XLSX from 'xlsx';
@@ -43,6 +43,7 @@ import {
 } from '../../services/importBatchesService';
 import { isNoAnswer, loadErrorReason, writeErrorMessage } from '../../utils/writeErrors';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../common/tableColumns';
+import { ScrollRegion } from '../common/ScrollRegion';
 
 /** Use, Row, In the file, School. */
 const MATCH_COLUMNS: ColumnSpec[] = [{ kind: 'text', width: '4.5rem' }, { kind: 'number', width: '4.5rem' }, { kind: 'text', width: '20rem' }, 'primary'];
@@ -224,6 +225,7 @@ export function ActivityImport() {
     reader.readAsArrayBuffer(file);
   };
 
+  const fileHintId = useId();
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     accept: {
       'text/csv': ['.csv'],
@@ -231,6 +233,7 @@ export function ActivityImport() {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
     },
     maxFiles: 1,
+    noKeyboard: true, // the file input takes Tab instead (audit E04)
     maxSize: MAX_UPLOAD_BYTES,
     disabled: parsing || !detailsReady,
     onDrop: (files) => { if (files[0]) parseFile(files[0]); },
@@ -490,7 +493,7 @@ export function ActivityImport() {
 
           <div
             {...getRootProps()}
-            className={`border-2 border-dashed rounded-lg p-10 text-center transition-colors ${
+            className={`drop-zone border-2 border-dashed rounded-lg p-10 text-center transition-colors ${
               !detailsReady
                 ? 'border-neutral-200 bg-neutral-50 cursor-not-allowed'
                 : parsing
@@ -500,12 +503,13 @@ export function ActivityImport() {
                     : 'border-neutral-300 hover:border-siue-red cursor-pointer'
             }`}
           >
-            <input {...getInputProps()} aria-label="Upload a list of schools" />
+            {/* The file input itself takes Tab, with its name and what it accepts (audit E04). */}
+            <input {...getInputProps({ 'aria-label': 'Upload a list of schools', 'aria-describedby': fileHintId, tabIndex: 0, disabled: parsing || !detailsReady })} />
             <Upload size={28} className="mx-auto mb-2 text-neutral-400" />
             <p className="text-sm font-medium text-neutral-700">
               {!detailsReady ? (otherError ? 'Fill in “Please specify” for Other first' : newEventError ? 'Type the new event’s name first' : descriptionError ? 'Shorten the description first' : dateError ? 'Choose the activity type and date first' : 'Say which event this list is from first') : parsing ? 'Reading the file…' : 'Drag and drop the list, or click to browse'}
             </p>
-            <p className="text-xs text-neutral-500 mt-1">
+            <p id={fileHintId} className="text-xs text-neutral-500 mt-1">
               .xlsx, .xls or .csv, up to {formatBytes(MAX_UPLOAD_BYTES)}. Columns: school name, city, state, with or without a header.
             </p>
           </div>
@@ -560,7 +564,7 @@ export function ActivityImport() {
                   {outcome === 'not_k12' && 'Colleges and online schools aren\'t in the schools list. Skipped unless you pick a school.'}
                   {outcome === 'not_found' && 'No school matched. Search for it, or leave it skipped.'}
                 </p>
-                <div className="overflow-x-auto">
+                <ScrollRegion label={OUTCOME_LABELS[outcome]}>
                   <table {...tableProps(MATCH_COLUMNS, 'text-sm')}>
                     <ColGroup specs={MATCH_COLUMNS} />
                     <thead className="bg-neutral-50">
@@ -661,7 +665,7 @@ export function ActivityImport() {
                       })}
                     </tbody>
                   </table>
-                </div>
+                </ScrollRegion>
               </section>
             )
           )}

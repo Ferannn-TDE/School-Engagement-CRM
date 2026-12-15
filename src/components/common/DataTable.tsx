@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   useReactTable,
   getCoreRowModel,
@@ -19,6 +19,7 @@ import { ExportCsvButton } from './ExportCsvButton';
 import { InfoTip } from './InfoTip';
 import type { CsvColumn } from '../../utils/csv';
 import { ColGroup, cellClass, headClass, specKind, tableProps, type ColumnSpec } from './tableColumns';
+import { ScrollRegion } from './ScrollRegion';
 
 interface DataTableProps<T> {
   data: T[];
@@ -41,6 +42,8 @@ interface DataTableProps<T> {
   exportCsv?: { name: string; columns: CsvColumn<T>[] };
   /** Told the rows shown, with the search applied, every page (the rows Export CSV gets). */
   onRowsShownChange?: (rows: T[]) => void;
+  /** What the table lists ("Schools"), naming it when it scrolls sideways. */
+  label?: string;
 }
 
 const PAGE_SIZES = [25, 50, 100];
@@ -68,6 +71,7 @@ export function DataTable<T>({
   rowHeight = '4rem',
   exportCsv,
   onRowsShownChange,
+  label = 'Table',
 }: DataTableProps<T>) {
   // Both stores always exist (hooks can't be conditional); urlState picks one.
   const [localSorting, setLocalSorting] = useState<SortingState>([]);
@@ -79,7 +83,11 @@ export function DataTable<T>({
   // old address and the second would undo the first.
   const setUrlValues = useUrlStateBatch();
 
-  const sorting = urlState ? parseSort(urlSort) : localSorting;
+  // Parsed once per address, not per render: a new array every render made the sorted
+  // rows new every render, onRowsShownChange re-rendered the page, and a sorted table
+  // re-rendered without end (so a second sort never showed).
+  const parsedSort = useMemo(() => parseSort(urlSort), [urlSort]);
+  const sorting = urlState ? parsedSort : localSorting;
   const parsedSize = Number(urlSize);
   const pagination: PaginationState = urlState
     ? {
@@ -161,7 +169,7 @@ export function DataTable<T>({
             rows={table.getPrePaginationRowModel().rows.map((r) => r.original)} />
         </div>
       )}
-      <div className="overflow-x-auto rounded-lg border border-neutral-100">
+      <ScrollRegion label={label} className="rounded-lg border border-neutral-100">
         <table {...tableProps(specs, 'divide-y divide-neutral-100')}>
           <ColGroup specs={specs} />
           <thead className="bg-neutral-50">
@@ -169,33 +177,35 @@ export function DataTable<T>({
               <tr key={headerGroup.id}>
                 {headerGroup.headers.map((header) => {
                   const spec = specById.get(header.column.id) ?? 'text';
+                  const sorted = header.column.getIsSorted();
+                  const sortIcon = sorted === 'asc' ? <ChevronUp size={14} /> : sorted === 'desc' ? <ChevronDown size={14} /> : <ChevronsUpDown size={14} />;
                   return (
+                    // Sorting is a button in the header cell, and the cell says how it is
+                    // sorted (audit E02). The info tip sits beside the button, not in it.
                     <th
                       key={header.id}
-                      className={classNames(
-                        headClass(spec),
-                        header.column.getCanSort() && 'cursor-pointer select-none hover:text-neutral-700'
-                      )}
-                      onClick={header.column.getToggleSortingHandler()}
+                      className={headClass(spec)}
+                      aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : undefined}
                     >
-                      <div className={classNames('flex items-center gap-1', specKind(spec) === 'actions' && 'justify-end')}>
-                        {flexRender(header.column.columnDef.header, header.getContext())}
+                      {/* Wraps in a narrow column, so the (i) stays in its own column. */}
+                      <div className={classNames('flex flex-wrap items-center gap-x-1', specKind(spec) === 'actions' && 'justify-end')}>
+                        {header.column.getCanSort() ? (
+                          <button
+                            type="button"
+                            onClick={header.column.getToggleSortingHandler()}
+                            className="-mx-1 inline-flex items-center gap-1 rounded px-1 uppercase tracking-wider hover:text-neutral-700"
+                          >
+                            {flexRender(header.column.columnDef.header, header.getContext())}
+                            <span className="text-neutral-400" aria-hidden="true">{sortIcon}</span>
+                          </button>
+                        ) : (
+                          flexRender(header.column.columnDef.header, header.getContext())
+                        )}
                         {header.column.columnDef.meta?.info && (
                           <InfoTip
                             label={typeof header.column.columnDef.header === 'string' ? header.column.columnDef.header : header.column.id}
                             text={header.column.columnDef.meta.info}
                           />
-                        )}
-                        {header.column.getCanSort() && (
-                          <span className="text-neutral-300">
-                            {header.column.getIsSorted() === 'asc' ? (
-                              <ChevronUp size={14} />
-                            ) : header.column.getIsSorted() === 'desc' ? (
-                              <ChevronDown size={14} />
-                            ) : (
-                              <ChevronsUpDown size={14} />
-                            )}
-                          </span>
                         )}
                       </div>
                     </th>
@@ -236,7 +246,7 @@ export function DataTable<T>({
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
 
       <Pagination
         pageIndex={table.getState().pagination.pageIndex}

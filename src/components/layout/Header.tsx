@@ -174,47 +174,55 @@ export function Header({ title, subtitle, actions }: HeaderProps) {
           </div>
   );
 
+  const searchToggle = narrow && (
+    <button
+      ref={searchButton}
+      type="button"
+      onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
+      className="shrink-0 p-2.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 inline-flex items-center justify-center rounded-control hover:bg-neutral-50 text-neutral-600 hover:text-neutral-800 transition-colors"
+      aria-label="Search"
+      aria-expanded={searchOpen}
+    >
+      <Search size={20} aria-hidden="true" />
+    </button>
+  );
+  const pageControls = scope || actions;
+
   return (
     <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-sm border-b border-neutral-100">
-      {/* On a narrow screen the page's buttons wrap under the title instead of pushing the page sideways. */}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 sm:px-6 lg:px-8 py-4">
-        <div className="flex min-w-0 items-center gap-3">
+      {/* On a phone: menu, title and Search on one row, the page's own controls on the next
+          (no avatar), so the header stays short. Wider: the page's controls sit beside the title. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:gap-y-3 px-4 sm:px-6 lg:px-8 py-2 sm:py-4">
+        <div className="flex min-w-0 flex-1 sm:flex-none items-center gap-3">
           <button
             onClick={toggleSidebar}
-            className="lg:hidden p-2.5 -ml-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11 inline-flex items-center justify-center rounded-control hover:bg-neutral-50 text-neutral-500 hover:text-neutral-700 transition-colors"
+            className="lg:hidden shrink-0 p-2.5 -ml-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11 inline-flex items-center justify-center rounded-control hover:bg-neutral-50 text-neutral-500 hover:text-neutral-700 transition-colors"
             aria-label="Open menu"
             aria-expanded={sidebarOpen}
           >
             <Menu size={20} />
           </button>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             {/* Design system page title: 28/36 bold from 640 px; smaller on phones, where the header is tight. */}
             <h1 className="text-xl font-bold sm:text-page-title text-ink break-words">{title}</h1>
-            {subtitle && <p className="text-sm text-supporting mt-0.5">{subtitle}</p>}
+            {/* The one-line scope: kept to one line on a phone (in full on hover and from 640 px). */}
+            {subtitle && <p className="text-sm text-supporting sm:mt-0.5 max-sm:truncate" title={subtitle}>{subtitle}</p>}
           </div>
+          {searchToggle}
         </div>
 
-        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-4">
-          {scope && <StateFilter />}
-          {actions}
-
-          {narrow && (
-            <button
-              ref={searchButton}
-              type="button"
-              onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
-              className="p-2.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 inline-flex items-center justify-center rounded-control hover:bg-neutral-50 text-neutral-600 hover:text-neutral-800 transition-colors"
-              aria-label="Search"
-              aria-expanded={searchOpen}
-            >
-              <Search size={20} aria-hidden="true" />
-            </button>
-          )}
-          {!narrow && searchBox}
-          <div className="w-8 h-8 rounded-full bg-siue-red text-white flex items-center justify-center text-sm font-semibold shrink-0">
-            {initials}
+        {(pageControls || !narrow) && (
+          <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-4 max-sm:w-full">
+            {scope && <StateFilter />}
+            {actions}
+            {!narrow && searchBox}
+            {!narrow && (
+              <div className="w-8 h-8 rounded-full bg-siue-red text-white flex items-center justify-center text-sm font-semibold shrink-0" aria-hidden="true">
+                {initials}
+              </div>
+            )}
           </div>
-        </div>
+        )}
         {narrow && searchOpen && <div className="basis-full">{searchBox}</div>}
       </div>
     </header>

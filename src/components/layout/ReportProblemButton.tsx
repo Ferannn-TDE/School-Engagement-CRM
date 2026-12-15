@@ -7,15 +7,17 @@ import { Modal } from '../common/Modal';
 import { Textarea } from '../common/Textarea';
 import { Button } from '../common/Button';
 import { submitBugReport } from '../../services/bugReportsService';
+import { useLayout } from '../../context/useLayout';
 
 /**
- * "Report a problem", on every page: a short form that files a report (db/024) with
+ * "Report a problem", on every page (floating from 640 px; on a phone it is in the menu,
+ * so it never sits on top of a card's buttons): a short form that files a report (db/024) with
  * the page, browser, screen size and app version (submitBugReport adds them), and gives
  * the person a reference once it's saved.
  */
 export function ReportProblemButton() {
   const { pathname, search } = useLocation();
-  const [open, setOpen] = useState(false);
+  const { reportOpen: open, setReportOpen: setOpen } = useLayout();
   const [description, setDescription] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
@@ -34,7 +36,7 @@ export function ReportProblemButton() {
       setDescription('');
     }
     setError('');
-  }, [sentId]);
+  }, [sentId, setOpen]);
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,14 +61,14 @@ export function ReportProblemButton() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Report a problem"
-        className="fixed z-30 inline-flex items-center gap-2 rounded-full border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-700 shadow-md hover:border-siue-red hover:text-siue-red focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-siue-red"
+        className="fixed z-30 hidden sm:inline-flex items-center gap-2 rounded-full border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-700 shadow-md hover:border-siue-red hover:text-siue-red focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-siue-red"
         style={{
           right: 'calc(1rem + env(safe-area-inset-right, 0px))',
           bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))',
         }}
       >
         <Bug size={16} aria-hidden="true" />
-        <span className="hidden sm:inline">Report a problem</span>
+        <span>Report a problem</span>
       </button>
 
       <Modal open={open} onClose={close} title={sentId ? 'Report sent' : 'Report a problem'}>

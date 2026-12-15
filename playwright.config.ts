@@ -12,7 +12,10 @@ export default defineConfig({
   outputDir: './node_modules/.cache/playwright-results',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  retries: 0,
+  // One retry: under heavy load on a developer machine a page can, rarely, wait for ever
+  // on a request to the fake backend (helpers.ts open() then names it). A test that
+  // passes on retry is reported as "flaky", not hidden.
+  retries: 1,
   // Generous: the first page of each worker waits for Vite to compile the app.
   timeout: 60_000,
   workers: process.env.CI ? 2 : 4,

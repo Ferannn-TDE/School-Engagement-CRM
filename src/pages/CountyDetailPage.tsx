@@ -44,7 +44,7 @@ function SortHeader({ field, label, current, dir, onSort, spec, children }: {
 }) {
   return (
     <th className={headClass(spec)} aria-sort={field === current ? (dir === 'asc' ? 'ascending' : 'descending') : undefined}>
-      <span className="flex items-center gap-1">
+      <span className="flex flex-wrap items-center gap-x-1">
         <button type="button" onClick={() => onSort(field)} className="-mx-1 inline-flex items-center gap-1 rounded px-1 uppercase tracking-wider hover:text-neutral-700">
           {label}
           <span aria-hidden="true"><SortIcon field={field} current={current} dir={dir} /></span>

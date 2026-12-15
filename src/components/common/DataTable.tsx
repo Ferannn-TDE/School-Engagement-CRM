@@ -187,7 +187,8 @@ export function DataTable<T>({
                       className={headClass(spec)}
                       aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : undefined}
                     >
-                      <div className={classNames('flex items-center gap-1', specKind(spec) === 'actions' && 'justify-end')}>
+                      {/* Wraps in a narrow column, so the (i) stays in its own column. */}
+                      <div className={classNames('flex flex-wrap items-center gap-x-1', specKind(spec) === 'actions' && 'justify-end')}>
                         {header.column.getCanSort() ? (
                           <button
                             type="button"

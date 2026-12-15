@@ -66,3 +66,20 @@ for (const width of [1440, 375]) {
     });
   }
 }
+
+test('column info buttons stay inside their own column', async ({ page }) => {
+  await signIn(page);
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ['/schools', '/events', '/contacts', '/counties/IL/Madison', '/priorities', '/generate']) {
+      await open(page, path);
+      const spills = await page.evaluate(() => [...document.querySelectorAll('th')].flatMap((th) => {
+        const cell = th.getBoundingClientRect();
+        return [...th.querySelectorAll('button')]
+          .filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && (r.right > cell.right + 0.5 || r.left < cell.left - 0.5); })
+          .map((b) => `${b.getAttribute('aria-label') ?? b.textContent} spills out of "${th.textContent}"`);
+      }));
+      expect(spills, `${path} @${width}`).toEqual([]);
+    }
+  }
+});

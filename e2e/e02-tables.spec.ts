@@ -29,13 +29,18 @@ test('Schools: Tab reaches a sort button in a header; Enter sorts and sets aria-
   const th = page.getByRole('columnheader', { name: /school name/i });
   await page.keyboard.press('Enter');
   await expect(th).toHaveAttribute('aria-sort', 'ascending');
-  const up = await firstColumn(page);
-  expect(up.length).toBeGreaterThan(3);
-  expect(up).toEqual([...up].sort((a, b) => a.localeCompare(b)));
+  // Wait for the rows themselves to be in order, not one read right after the change.
+  const sortedBy = async (dir: 1 | -1) => {
+    await expect(async () => {
+      const rows = await firstColumn(page);
+      expect(rows.length).toBeGreaterThan(3);
+      expect(rows).toEqual([...rows].sort((a, b) => dir * a.localeCompare(b)));
+    }).toPass({ timeout: 5_000 });
+  };
+  await sortedBy(1);
   await page.keyboard.press('Enter');
   await expect(th).toHaveAttribute('aria-sort', 'descending');
-  const down = await firstColumn(page);
-  expect(down).toEqual([...down].sort((a, b) => b.localeCompare(a)));
+  await sortedBy(-1);
   // The header that isn't sorted says nothing about order.
   await expect(page.getByRole('columnheader', { name: /county/i })).not.toHaveAttribute('aria-sort', /ascending|descending/);
 });

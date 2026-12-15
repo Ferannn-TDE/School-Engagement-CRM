@@ -8,6 +8,12 @@ export type Role = 'admin' | 'editor' | 'viewer';
  * request to a real Supabase host (there should never be one).
  */
 export async function signIn(page: Page, role: Role = 'admin') {
+  // CPU_THROTTLE=4 slows the page's CPU four times, like a slow CI machine.
+  const throttle = Number(process.env.CPU_THROTTLE ?? 0);
+  if (throttle > 1) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle });
+  }
   await page.route(/supabase\.co/, (route) => {
     throw new Error(`Request to a real Supabase host: ${route.request().url()}`);
   });

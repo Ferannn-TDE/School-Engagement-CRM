@@ -58,15 +58,22 @@ test('on a phone, Sort by orders the cards and keeps the order in the address', 
   await signIn(page);
   await open(page, '/schools');
   const names = () => page.getByRole('list', { name: 'Schools' }).getByRole('heading').allTextContents();
+  // The cards re-render a moment after the address changes (up to ~0.6 s at 4x CPU
+  // slowdown), so wait for the order itself rather than reading once.
+  const sortedBy = async (dir: 1 | -1) => {
+    await expect(async () => {
+      const now = await names();
+      expect(now.length).toBeGreaterThan(5);
+      expect(now).toEqual([...now].sort((a, b) => dir * a.localeCompare(b)));
+    }).toPass({ timeout: 5_000 });
+  };
   const sortBy = page.getByRole('combobox', { name: 'Sort by' });
   await sortBy.selectOption({ label: 'School Name: Z to A' });
   await expect(page).toHaveURL(/sort=-name/);
-  const desc = await names();
-  expect(desc).toEqual([...desc].sort((a, b) => b.localeCompare(a)));
+  await sortedBy(-1);
   await sortBy.selectOption({ label: 'School Name: A to Z' });
   await expect(page).toHaveURL(/sort=name/);
-  const asc = await names();
-  expect(asc).toEqual([...asc].sort((a, b) => a.localeCompare(b)));
+  await sortedBy(1);
 });
 
 test('a viewer sees cards without edit actions', async ({ page }) => {

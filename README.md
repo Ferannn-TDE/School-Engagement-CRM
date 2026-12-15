@@ -225,6 +225,8 @@ and the test that caused it fails.
   fixes it; a page fails on a new problem and on a listed one that is gone.
 - The other files in `e2e/` test dialogs, tables, buttons, labels, contrast and motion
   from the keyboard.
+- `CPU_THROTTLE=4 npm run test:a11y` runs them with the page's CPU four times slower,
+  like a slow CI machine.
 - `SCREENS_DIR=$PWD/audit/phase5-screens/<name> npm run screens` saves screenshots at
   1440 and 375 px from the fake data.
 

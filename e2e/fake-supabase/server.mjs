@@ -155,7 +155,27 @@ async function body(req) {
   try { return text ? JSON.parse(text) : {}; } catch { return {}; }
 }
 
-const server = http.createServer(async (req, res) => {
+// Every request that arrived and whether it was answered, for a page that never settles.
+const trace = [];
+const traceRequest = (req, res) => {
+  const entry = { at: new Date().toISOString(), request: `${req.method} ${req.url}`, answered: false };
+  trace.push(entry);
+  if (trace.length > 2000) trace.shift();
+  res.on('finish', () => { entry.answered = true; });
+};
+
+const server = http.createServer((req, res) => {
+  traceRequest(req, res);
+  // A handler that throws still answers, naming the request, instead of leaving the
+  // browser waiting for ever.
+  handle(req, res).catch((error) => {
+    console.error(`[fake-supabase] ${req.method} ${req.url} failed:`, error);
+    if (!res.headersSent) send(res, 500, { message: `The fake backend failed on ${req.method} ${req.url}: ${error?.message ?? error}` });
+    else res.end();
+  });
+});
+
+async function handle(req, res) {
   const url = new URL(req.url, `http://${req.headers.host}`);
   if (req.method === 'OPTIONS') return send(res, 204);
 
@@ -165,6 +185,7 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, unhandled);
   }
   if (url.pathname === '/__fake/health') return send(res, 200, { ok: true });
+  if (url.pathname === '/__fake/trace') return send(res, 200, trace.filter((t) => !t.answered || url.searchParams.has('all')));
 
   // Auth
   if (url.pathname === '/auth/v1/token' && req.method === 'POST') {
@@ -205,7 +226,13 @@ const server = http.createServer(async (req, res) => {
   }
 
   return refuse(req, res, url, 'no route');
-});
+}
+
+// Node closes an idle connection after 5 s by default; a browser that sends a request
+// on it at that moment can wait for ever. Idle connections stay open longer than the
+// browser keeps them, so the browser is always the one to close them.
+server.keepAliveTimeout = 120_000;
+server.headersTimeout = 121_000;
 
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`[fake-supabase] listening on http://127.0.0.1:${PORT}`);

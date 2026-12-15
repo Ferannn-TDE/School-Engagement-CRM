@@ -8,6 +8,12 @@ export type Role = 'admin' | 'editor' | 'viewer';
  * request to a real Supabase host (there should never be one).
  */
 export async function signIn(page: Page, role: Role = 'admin') {
+  // CPU_THROTTLE=4 slows the page's CPU four times, like a slow CI machine.
+  const throttle = Number(process.env.CPU_THROTTLE ?? 0);
+  if (throttle > 1) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle });
+  }
   await page.route(/supabase\.co/, (route) => {
     throw new Error(`Request to a real Supabase host: ${route.request().url()}`);
   });
@@ -27,10 +33,20 @@ export async function open(page: Page, path: string) {
   page.on('request', add);
   page.on('requestfinished', done);
   page.on('requestfailed', done);
+  const started = new Date().toISOString();
   try {
     await page.goto(path);
-    await page.waitForLoadState('networkidle', { timeout: 30_000 }).catch(() => {
-      throw new Error(`${path} never settled; still waiting on: ${[...inFlight.values()].join(' | ') || '(nothing listed)'}`);
+    await page.waitForLoadState('networkidle', { timeout: 30_000 }).catch(async () => {
+      // What the fake backend received but never answered tells a server bug from a
+      // request that never arrived.
+      const all = await fetch(`${FAKE}/__fake/trace?all`).then((r) => r.json() as Promise<{ at: string; request: string; answered: boolean }[]>).catch(() => []);
+      const waiting = [...inFlight.values()].filter((r) => r.startsWith('GET') && r.includes(FAKE));
+      const arrived = waiting.map((r) => {
+        const seen = all.filter((t) => t.at >= started && r.endsWith(t.request.replace(/^\S+ /, '')));
+        return `${r} -> ${seen.length === 0 ? 'never arrived' : seen.some((t) => !t.answered) ? 'arrived, not answered' : 'arrived and answered'}`;
+      });
+      const unanswered = arrived.length ? arrived : 'no fake-backend request outstanding';
+      throw new Error(`${path} never settled; the browser is still waiting on: ${[...inFlight.values()].join(' | ') || '(nothing listed)'}; the fake backend has not answered: ${JSON.stringify(unanswered)}`);
     });
   } finally {
     page.off('request', add);

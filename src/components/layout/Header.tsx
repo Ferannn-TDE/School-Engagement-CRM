@@ -1,12 +1,13 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Bell, Menu, School, Users, Calendar } from 'lucide-react';
+import { Search, Menu, School, Users, Calendar } from 'lucide-react';
 import { useAppContext } from '../../context/useAppContext';
 import { useAuth } from '../../context/useAuth';
 import { useLayout } from '../../context/useLayout';
 import { useGlobalSearch } from '../../hooks/useGlobalSearch';
 import { useRegionScope } from '../../context/RegionScopeContext';
 import { StateFilter } from '../common/StateFilter';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 
 interface HeaderProps {
   title: string;
@@ -37,6 +38,22 @@ export function Header({ title, subtitle, actions }: HeaderProps) {
   const [query, setQuery] = useState('');
   const [showResults, setShowResults] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
+  // Below sm the search box doesn't fit in the header: a Search button opens the same
+  // search on its own row (audit E07).
+  const narrow = useMediaQuery('(max-width: 639px)');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchButton = useRef<HTMLButtonElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (narrow && searchOpen) searchInput.current?.focus();
+  }, [narrow, searchOpen]);
+  function closeSearch() {
+    setShowResults(false);
+    if (narrow) {
+      setSearchOpen(false);
+      searchButton.current?.focus();
+    }
+  }
 
   const results = useGlobalSearch(query, state);
   const totalResults = results.schools.length + results.contacts.length + results.events.length;
@@ -55,33 +72,11 @@ export function Header({ title, subtitle, actions }: HeaderProps) {
     navigate(path);
     setQuery('');
     setShowResults(false);
+    setSearchOpen(false);
   }
 
-  return (
-    <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-sm border-b border-neutral-100">
-      {/* On a narrow screen the page's buttons wrap under the title instead of pushing the page sideways. */}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 sm:px-6 lg:px-8 py-4">
-        <div className="flex min-w-0 items-center gap-3">
-          <button
-            onClick={toggleSidebar}
-            className="lg:hidden p-2.5 -ml-2 rounded-lg hover:bg-neutral-50 text-neutral-500 hover:text-neutral-700 transition-colors"
-            aria-label="Open menu"
-            aria-expanded={sidebarOpen}
-          >
-            <Menu size={20} />
-          </button>
-          <div className="min-w-0">
-            <h1 className="text-xl font-bold text-neutral-800 break-words">{title}</h1>
-            {subtitle && <p className="text-sm text-neutral-500 mt-0.5">{subtitle}</p>}
-          </div>
-        </div>
-
-        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-4">
-          {scope && <StateFilter />}
-          {actions}
-
-          {/* Global search */}
-          <div ref={searchRef} className="relative hidden sm:block">
+  const searchBox = (
+          <div ref={searchRef} className="relative">
             <Search
               size={18}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none"
@@ -95,13 +90,15 @@ export function Header({ title, subtitle, actions }: HeaderProps) {
                 setShowResults(true);
               }}
               onFocus={() => setShowResults(true)}
-              className="pl-10 pr-4 py-2 text-sm border border-neutral-200 rounded-lg w-56 lg:w-64 focus:outline-none focus:ring-2 focus:ring-siue-red/30 focus:border-siue-red"
+              onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); closeSearch(); } }}
+              ref={searchInput}
+              className="pl-10 pr-4 py-2 text-sm border border-control-border rounded-lg w-full sm:w-56 lg:w-64 focus:outline-none focus:ring-2 focus:ring-siue-red/30 focus:border-siue-red"
               aria-label="Global search"
             />
 
             {/* Results dropdown */}
             {showResults && query.trim() && (
-              <div className="absolute right-0 top-full mt-1 w-80 bg-white rounded-xl shadow-lg border border-neutral-100 z-50 overflow-hidden">
+              <div className="absolute right-0 top-full mt-1 w-full sm:w-80 bg-white rounded-xl shadow-lg border border-neutral-100 z-50 overflow-hidden">
                 {totalResults === 0 ? (
                   <p className="px-4 py-3 text-sm text-neutral-500">
                     No results for &ldquo;{query}&rdquo;
@@ -175,17 +172,49 @@ export function Header({ title, subtitle, actions }: HeaderProps) {
               </div>
             )}
           </div>
+  );
 
+  return (
+    <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-sm border-b border-neutral-100">
+      {/* On a narrow screen the page's buttons wrap under the title instead of pushing the page sideways. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 sm:px-6 lg:px-8 py-4">
+        <div className="flex min-w-0 items-center gap-3">
           <button
-            className="p-2.5 rounded-lg hover:bg-neutral-50 text-neutral-400 hover:text-neutral-600 transition-colors"
-            aria-label="Notifications"
+            onClick={toggleSidebar}
+            className="lg:hidden p-2.5 -ml-2 rounded-lg hover:bg-neutral-50 text-neutral-500 hover:text-neutral-700 transition-colors"
+            aria-label="Open menu"
+            aria-expanded={sidebarOpen}
           >
-            <Bell size={20} />
+            <Menu size={20} />
           </button>
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold text-neutral-800 break-words">{title}</h1>
+            {subtitle && <p className="text-sm text-neutral-500 mt-0.5">{subtitle}</p>}
+          </div>
+        </div>
+
+        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-4">
+          {scope && <StateFilter />}
+          {actions}
+
+          {narrow && (
+            <button
+              ref={searchButton}
+              type="button"
+              onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
+              className="p-2.5 rounded-lg hover:bg-neutral-50 text-neutral-600 hover:text-neutral-800 transition-colors"
+              aria-label="Search"
+              aria-expanded={searchOpen}
+            >
+              <Search size={20} aria-hidden="true" />
+            </button>
+          )}
+          {!narrow && searchBox}
           <div className="w-8 h-8 rounded-full bg-siue-red text-white flex items-center justify-center text-sm font-semibold shrink-0">
             {initials}
           </div>
         </div>
+        {narrow && searchOpen && <div className="basis-full">{searchBox}</div>}
       </div>
     </header>
   );

@@ -16,15 +16,21 @@ interface ModalProps {
   busy?: boolean;
   /** Close without asking about unsaved changes (the "Discard changes?" dialog itself). */
   skipDiscardCheck?: boolean;
+  /** The dialog's buttons: below the body, always in view while the body scrolls. */
+  footer?: ReactNode;
 }
 
+// Design system "Dialog": 440 px for a confirmation, 640 for a form, 960 for a review,
+// never over 92% of the screen. Below 640 px wide, every dialog but a confirmation
+// fills the screen.
+const FILL_PHONE = 'h-dvh max-h-dvh rounded-none sm:h-auto sm:max-h-[90dvh] sm:rounded-card';
 const sizeClasses = {
-  sm: 'max-w-md',
-  md: 'max-w-lg',
-  lg: 'max-w-2xl',
-  xl: 'max-w-4xl',
+  sm: 'max-w-[min(440px,92vw)] max-h-[90dvh] rounded-card',
+  md: `sm:max-w-[min(640px,92vw)] ${FILL_PHONE}`,
+  lg: `sm:max-w-[min(640px,92vw)] ${FILL_PHONE}`,
+  xl: `sm:max-w-[min(960px,92vw)] ${FILL_PHONE}`,
   /** Most of the screen on desktop, for wide tables. */
-  wide: 'max-w-[min(92vw,1400px)]',
+  wide: `sm:max-w-[min(92vw,1400px)] ${FILL_PHONE}`,
 };
 
 const FIELDS = 'input:not([type="search"]):not([type="file"]):not([type="hidden"]), select, textarea';
@@ -43,7 +49,7 @@ const valueOf = (el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement)
  * from what it held when first touched, so values filled in after the dialog opened
  * (an edit form loading) don't count. A form's own Cancel button closes as before.
  */
-export function Modal({ open, onClose, title, children, size = 'md', describedBy, busy = false, skipDiscardCheck = false }: ModalProps) {
+export function Modal({ open, onClose, title, children, size = 'md', describedBy, busy = false, skipDiscardCheck = false, footer }: ModalProps) {
   const [overlay, setOverlay] = useState<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -111,7 +117,7 @@ export function Modal({ open, onClose, title, children, size = 'md', describedBy
   return createPortal(
     <div
       ref={setOverlay}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-scrim animate-fade-in ${size === 'sm' ? 'p-4' : 'p-0 sm:p-4'}`}
       onClick={(e) => {
         if (e.target === e.currentTarget) dismiss();
       }}
@@ -123,10 +129,10 @@ export function Modal({ open, onClose, title, children, size = 'md', describedBy
         aria-labelledby={titleId}
         aria-describedby={describedBy}
         tabIndex={-1}
-        className={`${sizeClasses[size]} w-full bg-white rounded-xl border border-transparent shadow-xl max-h-[90dvh] flex flex-col outline-none animate-slide-up`}
+        className={`${sizeClasses[size]} w-full bg-white border border-transparent shadow-dialog flex flex-col outline-none animate-slide-up`}
       >
         <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-b border-neutral-100">
-          <h2 id={titleId} className="min-w-0 break-words text-lg font-semibold text-neutral-800">
+          <h2 id={titleId} className="min-w-0 break-words text-section text-ink">
             {title}
           </h2>
           <button
@@ -139,6 +145,9 @@ export function Modal({ open, onClose, title, children, size = 'md', describedBy
           </button>
         </div>
         <div className="px-4 sm:px-6 py-4 overflow-y-auto overscroll-contain flex-1 min-h-0">{children}</div>
+        {footer && (
+          <div className="shrink-0 flex flex-wrap justify-end gap-3 px-4 sm:px-6 py-3 border-t border-neutral-100">{footer}</div>
+        )}
       </div>
       {asking && (
         <DiscardChanges
@@ -154,14 +163,21 @@ export function Modal({ open, onClose, title, children, size = 'md', describedBy
 function DiscardChanges({ onKeep, onDiscard }: { onKeep: () => void; onDiscard: () => void }) {
   const messageId = useId();
   return (
-    <Modal open onClose={onKeep} title="Discard changes?" size="sm" describedBy={messageId} skipDiscardCheck>
-      <p id={messageId} className="text-sm text-neutral-600 mb-6">
-        Your changes in this form haven&rsquo;t been saved. Discarding closes the form and loses them.
-      </p>
-      <div className="flex justify-end gap-3">
+    <Modal
+      open
+      onClose={onKeep}
+      title="Discard changes?"
+      size="sm"
+      describedBy={messageId}
+      skipDiscardCheck
+      footer={<>
         <Button variant="ghost" onClick={onKeep} data-autofocus>Keep editing</Button>
         <Button variant="destructive" onClick={onDiscard}>Discard changes</Button>
-      </div>
+      </>}
+    >
+      <p id={messageId} className="text-sm text-neutral-600">
+        Your changes in this form haven&rsquo;t been saved. Discarding closes the form and loses them.
+      </p>
     </Modal>
   );
 }

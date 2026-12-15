@@ -24,7 +24,7 @@ export default function ComponentGallery() {
   const [page, setPage] = useState(0);
   const [clicks, setClicks] = useState(0);
   const close = () => setDialog(null);
-  const long = 'Archiving hides this record from lists, reports and searches. '.repeat(12).trim();
+  const long = 'Archiving hides this record from lists, reports and searches. '.repeat(30).trim();
   return (
     <div>
       <Header title="Component gallery" subtitle="Shared components with invented data, for checks and screenshots" />

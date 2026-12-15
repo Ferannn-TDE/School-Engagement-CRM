@@ -6,6 +6,7 @@ import { Input } from '../common/Input';
 import { Select } from '../common/Select';
 import { Textarea } from '../common/Textarea';
 import { Button } from '../common/Button';
+import { DialogFooter } from '../common/Modal';
 import { ProgramCategoryLabels } from '../../types';
 import type { Program } from '../../types';
 
@@ -93,19 +94,20 @@ export function ProgramForm({ program, onSubmit, onCancel }: ProgramFormProps) {
       )}
       <Textarea
         label="Description"
+        optional
         rows={3}
-        placeholder="Optional — any relevant details about the program"
+        placeholder="Any relevant details about the program"
         error={errors.description?.message}
         {...register('description')}
       />
-      <div className="flex justify-end gap-3 pt-4 border-t border-neutral-100">
+      <DialogFooter>
         <Button variant="ghost" type="button" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit" loading={isSubmitting}>
+        <Button type="submit" loading={isSubmitting} pendingLabel="Saving…">
           {isEditing ? 'Update STEM program' : 'Add STEM program'}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

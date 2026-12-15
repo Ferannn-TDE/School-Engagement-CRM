@@ -3,6 +3,7 @@ import { Input } from '../common/Input';
 import { Select } from '../common/Select';
 import { Textarea } from '../common/Textarea';
 import { Button } from '../common/Button';
+import { DialogFooter } from '../common/Modal';
 import { useAppContext } from '../../context/useAppContext';
 import { ContactMethodLabels, IN_PERSON_ACTIVITY_TYPES } from '../../types';
 import { parseVisitors } from '../../utils/visitors';
@@ -120,6 +121,7 @@ export function LogContactForm({ schoolId, onClose }: LogContactFormProps) {
         <Input
           id="log-contact-visitors"
           label="Number of visitors"
+          optional
           type="text"
           inputMode="numeric"
           placeholder="Leave blank if not counted"
@@ -132,6 +134,7 @@ export function LogContactForm({ schoolId, onClose }: LogContactFormProps) {
       <Select
         id="log-contact-person"
         label="Who you spoke to"
+        optional
         placeholder={contacts.length ? 'Not a specific person' : 'No contacts on file for this school'}
         options={contactOptions}
         value={contactId}
@@ -140,6 +143,7 @@ export function LogContactForm({ schoolId, onClose }: LogContactFormProps) {
       <Textarea
         id="log-contact-notes"
         label="Notes"
+        optional
         rows={3}
         placeholder="What was discussed, and any next step"
         value={notes}
@@ -151,14 +155,14 @@ export function LogContactForm({ schoolId, onClose }: LogContactFormProps) {
           {error}
         </p>
       )}
-      <div className="flex justify-end gap-3 pt-4 border-t border-neutral-100">
+      <DialogFooter>
         <Button variant="ghost" type="button" onClick={onClose} disabled={saving}>
           Cancel
         </Button>
-        <Button type="submit" loading={saving}>
+        <Button type="submit" loading={saving} pendingLabel="Saving…">
           Log contact
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

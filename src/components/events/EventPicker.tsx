@@ -14,6 +14,8 @@ import type { Event } from '../../types';
 interface EventPickerProps {
   id: string;
   label: string;
+  /** Say "(optional)" after the label. */
+  optional?: boolean;
   /** The chosen event's id, or '' for none. */
   value: string;
   onChange: (eventId: string, event?: Event) => void;
@@ -43,7 +45,7 @@ export const NEW_EVENT = '__new__';
  * filtered as you type by name or place, with "No event" at the top and, for editors,
  * "Create new event" at the bottom.
  */
-export function EventPicker({ id, label, value, onChange, near, allowCreate, allowTypedName, noneLabel = 'No event', linkableOnly = true, placeholder }: EventPickerProps) {
+export function EventPicker({ id, label, optional, value, onChange, near, allowCreate, allowTypedName, noneLabel = 'No event', linkableOnly = true, placeholder }: EventPickerProps) {
   const { state } = useAppContext();
   const { canEdit } = useRole();
   const [open, setOpen] = useState(false);
@@ -90,7 +92,9 @@ export function EventPicker({ id, label, value, onChange, near, allowCreate, all
 
   return (
     <div className="w-full" ref={box}>
-      <label htmlFor={id} className="block text-sm font-medium text-neutral-700 mb-1">{label}</label>
+      <label htmlFor={id} className="block text-sm font-medium text-neutral-700 mb-1">
+        {label}{optional && <span className="font-normal text-supporting"> (optional)</span>}
+      </label>
       <div className="relative">
         <button
           ref={trigger}

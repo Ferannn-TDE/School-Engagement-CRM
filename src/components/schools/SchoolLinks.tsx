@@ -101,6 +101,7 @@ export function SchoolLinks({ school }: { school: School }) {
         <div className="space-y-3 mt-2">
           <Input
             label="Website"
+            optional
             placeholder={school.website ? `Leave blank to use ${websiteLabel(school.website)}` : 'https://…'}
             helpText="Leave blank to use the website the scraper finds."
             value={website}
@@ -109,6 +110,7 @@ export function SchoolLinks({ school }: { school: School }) {
           />
           <Input
             label="Staff page"
+            optional
             placeholder="https://…/staff-directory"
             helpText="The page that lists the school's staff. Leave blank to let the scraper look for it."
             value={staffPage}

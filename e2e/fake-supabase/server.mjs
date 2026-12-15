@@ -6,7 +6,7 @@
 // and query), never an empty success, and is logged to /__fake/unhandled so a test can
 // fail on it. Writes are not handled: the checks only read.
 //
-//   node e2e/fake-supabase/server.mjs            (port 54329, or FAKE_SUPABASE_PORT)
+//   node e2e/fake-supabase/server.mjs            (port 54400, or FAKE_SUPABASE_PORT)
 //
 // Sign in as admin@example.test, editor@example.test or viewer@example.test with the
 // password "fake-password"; app_role answers with that role.
@@ -14,7 +14,7 @@
 import http from 'node:http';
 import { TABLES } from './fixtures.mjs';
 
-const PORT = Number(process.env.FAKE_SUPABASE_PORT ?? 54329);
+const PORT = Number(process.env.FAKE_SUPABASE_PORT ?? 54400);
 const PASSWORD = 'fake-password';
 const ROLES = { 'admin@example.test': 'admin', 'editor@example.test': 'editor', 'viewer@example.test': 'viewer' };
 const unhandled = [];

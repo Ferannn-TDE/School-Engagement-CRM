@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
-export const FAKE = 'http://127.0.0.1:54329';
+export const FAKE = 'http://127.0.0.1:54400';
 export type Role = 'admin' | 'editor' | 'viewer';
 
 /**
@@ -20,8 +20,23 @@ export async function signIn(page: Page, role: Role = 'admin') {
 
 /** Open a page and wait until its data has loaded (no spinner, no skeleton). */
 export async function open(page: Page, path: string) {
-  await page.goto(path);
-  await page.waitForLoadState('networkidle');
+  // Track requests still in flight, so a page that never settles says which ones.
+  const inFlight = new Map<object, string>();
+  const add = (r: import('@playwright/test').Request) => inFlight.set(r, `${r.method()} ${r.url()}`);
+  const done = (r: import('@playwright/test').Request) => inFlight.delete(r);
+  page.on('request', add);
+  page.on('requestfinished', done);
+  page.on('requestfailed', done);
+  try {
+    await page.goto(path);
+    await page.waitForLoadState('networkidle', { timeout: 30_000 }).catch(() => {
+      throw new Error(`${path} never settled; still waiting on: ${[...inFlight.values()].join(' | ') || '(nothing listed)'}`);
+    });
+  } finally {
+    page.off('request', add);
+    page.off('requestfinished', done);
+    page.off('requestfailed', done);
+  }
   await expect(page.locator('[aria-busy="true"], .animate-pulse')).toHaveCount(0, { timeout: 10_000 });
 }
 

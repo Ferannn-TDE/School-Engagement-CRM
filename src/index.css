@@ -51,6 +51,32 @@
   --palette-neutral-700: #373A3C;
   --palette-neutral-800: #2A2C2E;
   --palette-neutral-900: #1A1C1E;
+
+  /* ── Design-system roles (audit/design-system.md "Proposed tokens") ──────────
+     Each role is an ink and the surface it sits on, and a Tailwind utility below
+     (text-positive, bg-positive-surface, border-control, ...). New and restyled
+     components use these; the palette names above stay until nothing uses them.
+     Every pair is measured by npm run verify:contrast. */
+  --palette-brand: #CE1126;
+  --palette-brand-pressed: #981126;
+  --palette-brand-pressed-surface: #FCECEF;
+  --palette-ink: #192633;
+  --palette-supporting: #526171;
+  --palette-supporting-surface: #F5F7F9;
+  --palette-link: #005C96;
+  --palette-positive: #11633D;
+  --palette-positive-surface: #E6F5EB;
+  --palette-attention: #824400;
+  --palette-attention-surface: #FFF1D8;
+  --palette-destructive: #A31930;
+  --palette-destructive-surface: #FDECEF;
+  --palette-informational: #155781;
+  --palette-informational-surface: #E7F3FC;
+  --palette-neutral-ink: #415467;
+  --palette-neutral-surface: #EDF1F4;
+  /* Control edges need 3:1; separator is decorative only. */
+  --palette-control: #798896;
+  --palette-separator: #D9E0E6;
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -82,6 +108,62 @@
   --color-neutral-700: var(--palette-neutral-700);
   --color-neutral-800: var(--palette-neutral-800);
   --color-neutral-900: var(--palette-neutral-900);
+  /* Design-system roles (see :root). */
+  --color-brand: var(--palette-brand);
+  --color-brand-pressed: var(--palette-brand-pressed);
+  --color-brand-pressed-surface: var(--palette-brand-pressed-surface);
+  --color-ink: var(--palette-ink);
+  --color-supporting: var(--palette-supporting);
+  --color-supporting-surface: var(--palette-supporting-surface);
+  --color-link: var(--palette-link);
+  --color-focus: var(--palette-focus);
+  --color-positive: var(--palette-positive);
+  --color-positive-surface: var(--palette-positive-surface);
+  --color-attention: var(--palette-attention);
+  --color-attention-surface: var(--palette-attention-surface);
+  --color-destructive: var(--palette-destructive);
+  --color-destructive-surface: var(--palette-destructive-surface);
+  --color-informational: var(--palette-informational);
+  --color-informational-surface: var(--palette-informational-surface);
+  --color-neutral-ink: var(--palette-neutral-ink);
+  --color-neutral-surface: var(--palette-neutral-surface);
+  --color-control: var(--palette-control);
+  --color-separator: var(--palette-separator);
+  /* Dialog backdrop: 36% ink. */
+  --color-scrim: rgb(25 38 51 / 0.36);
+
+  /* Type (size / line height / weight): text-page-title, text-section, text-body,
+     text-table, text-label, text-annotation, text-metric. */
+  --text-page-title: 1.75rem;
+  --text-page-title--line-height: 2.25rem;
+  --text-page-title--font-weight: 700;
+  --text-section: 1.25rem;
+  --text-section--line-height: 1.75rem;
+  --text-section--font-weight: 650;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-table: 0.875rem;
+  --text-table--line-height: 1.25rem;
+  --text-label: 0.875rem;
+  --text-label--line-height: 1.25rem;
+  --text-label--font-weight: 600;
+  --text-annotation: 0.8125rem;
+  --text-annotation--line-height: 1.125rem;
+  --text-annotation--font-weight: 500;
+  --text-metric: 2rem;
+  --text-metric--line-height: 2.5rem;
+  --text-metric--font-weight: 700;
+
+  /* Corners: rounded-tag (small tags), rounded-control (inputs, buttons),
+     rounded-card (cards, dialogs). Pills and avatars keep rounded-full. */
+  --radius-tag: 6px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+
+  /* The two shadows: menus and dialogs. */
+  --shadow-menu: 0 4px 16px rgb(25 38 51 / 0.12);
+  --shadow-dialog: 0 16px 48px rgb(25 38 51 / 0.18);
+
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   /* Micro-interaction animations */

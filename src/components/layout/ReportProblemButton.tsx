@@ -3,7 +3,7 @@ import { writeErrorMessage } from '../../utils/writeErrors';
 import { useCallback, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Bug, CheckCircle } from 'lucide-react';
-import { Modal } from '../common/Modal';
+import { DialogFooter, Modal } from '../common/Modal';
 import { Textarea } from '../common/Textarea';
 import { Button } from '../common/Button';
 import { submitBugReport } from '../../services/bugReportsService';
@@ -100,10 +100,10 @@ export function ReportProblemButton() {
             {error && (
               <p role="alert" className="text-sm text-error">{error}</p>
             )}
-            <div className="flex justify-end gap-2">
+            <DialogFooter>
               <Button type="button" variant="ghost" onClick={close} disabled={sending}>Cancel</Button>
-              <Button type="submit" loading={sending} disabled={sending || !description.trim()}>Send report</Button>
-            </div>
+              <Button type="submit" loading={sending} pendingLabel="Sending…" disabled={sending || !description.trim()}>Send report</Button>
+            </DialogFooter>
           </form>
         )}
       </Modal>

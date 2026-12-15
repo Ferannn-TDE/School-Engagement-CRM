@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { signIn, open, expectNothingRefused } from './helpers';
+import { signIn, open, holdWrites, expectNothingRefused } from './helpers';
 
 // The app shell on every screen: one main heading per page; on a phone the sticky
 // header takes at most 15% of the screen (17% with a two-line name), and "Report a problem" is in the menu instead
@@ -45,4 +45,15 @@ test.describe('on a phone', () => {
     await page.getByRole('button', { name: 'Report a problem' }).click();
     await expect(page.getByRole('dialog')).toHaveAccessibleName('Report a problem');
   });
+});
+
+test('Report a problem says Sending… while it sends', async ({ page }) => {
+  await signIn(page);
+  await open(page, '/contacts');
+  await page.getByRole('button', { name: 'Report a problem' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Report a problem' });
+  await dialog.getByLabel(/What went wrong/).fill('Test report text');
+  await holdWrites(page);
+  await dialog.getByRole('button', { name: 'Send report' }).click();
+  await expect(dialog.getByRole('button', { name: 'Sending…' })).toBeDisabled();
 });

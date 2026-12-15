@@ -87,3 +87,16 @@ export async function openGallery(page: Page) {
   await open(page, '/dev/components', { allowBusy: true });
   await expect(page.getByRole('heading', { name: 'Empty and error states' })).toBeVisible();
 }
+
+/**
+ * Hold every write (anything but GET/HEAD) to the fake backend for `ms`, then answer it
+ * with an error: long enough to see a form's pending state. Writes never reach the fake
+ * backend. Call after the page has loaded (reads made by POST would be held too).
+ */
+export async function holdWrites(page: Page, ms = 1_500) {
+  await page.route(`${FAKE}/rest/v1/**`, async (route) => {
+    if (['GET', 'HEAD'].includes(route.request().method())) return route.fallback();
+    await new Promise((r) => setTimeout(r, ms));
+    await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'Held by a browser check', code: 'XX000' }) });
+  });
+}

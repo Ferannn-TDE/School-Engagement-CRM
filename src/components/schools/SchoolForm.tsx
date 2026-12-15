@@ -8,6 +8,7 @@ import { Input } from '../common/Input';
 import { Select } from '../common/Select';
 import { Textarea } from '../common/Textarea';
 import { Button } from '../common/Button';
+import { DialogFooter } from '../common/Modal';
 import { useAppContext } from '../../context/useAppContext';
 import type { School } from '../../types';
 import { DistrictPicker } from './DistrictPicker';
@@ -207,6 +208,7 @@ export function SchoolForm({ school, onClose }: SchoolFormProps) {
       </div>
       <Input
         label="Phone"
+        optional
         type="tel"
         placeholder="e.g. 618-555-0100"
         helpText="Editing it here keeps your number even if the school's website shows another."
@@ -216,6 +218,7 @@ export function SchoolForm({ school, onClose }: SchoolFormProps) {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Input
           label="Enrollment"
+          optional
           type="number"
           helpText="Total student population; leave blank if not known"
           error={errors.enrollment?.message}
@@ -223,6 +226,7 @@ export function SchoolForm({ school, onClose }: SchoolFormProps) {
         />
         <Input
           label="Grade Range"
+          optional
           placeholder="e.g. 9-12"
           helpText="Grades served by this school"
           error={errors.gradeRange?.message}
@@ -231,6 +235,7 @@ export function SchoolForm({ school, onClose }: SchoolFormProps) {
       </div>
       <Select
         label="Priority Tier"
+        optional
         options={[
           { value: 'high', label: 'High' },
           { value: 'standard', label: 'Standard' },
@@ -241,18 +246,19 @@ export function SchoolForm({ school, onClose }: SchoolFormProps) {
       />
       <Textarea
         label="Notes"
+        optional
         rows={3}
         error={errors.notes?.message}
         {...register('notes')}
       />
-      <div className="flex justify-end gap-3 pt-4 border-t border-neutral-100">
+      <DialogFooter>
         <Button variant="ghost" type="button" onClick={onClose}>
           Cancel
         </Button>
-        <Button type="submit" loading={isSubmitting}>
+        <Button type="submit" loading={isSubmitting} pendingLabel="Saving…">
           {isEditing ? 'Update School' : 'Add School'}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

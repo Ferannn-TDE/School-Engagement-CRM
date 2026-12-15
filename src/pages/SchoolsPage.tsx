@@ -67,6 +67,14 @@ export function SchoolsPage() {
   const [contactsRaw, setContactsFilter] = useUrlState('contacts');
   const contactsFilter = (contactsRaw === 'has' || contactsRaw === 'none' ? contactsRaw : '') as '' | 'has' | 'none';
   const [tabRaw, setVerifiedTab] = useUrlState('tab', 'all');
+  // A filter (not the search) is set: an empty list means "nothing matches", not "none yet".
+  const filtered = !!(countyFilter || typeFilter || contactsRaw);
+  const clearFilters = () => {
+    setCountyFilter('');
+    setTypeFilter('');
+    setContactsFilter('');
+    setSearch('');
+  };
   const verifiedTab = (['all', 'verified', 'unverified'].includes(tabRaw) ? tabRaw : 'all') as VerifiedTab;
   const [showAddModal, setShowAddModal] = useState(false);
   // The rows the table shows (search and filters applied, every page): what bulk Verify changes.
@@ -340,11 +348,7 @@ export function SchoolsPage() {
           onSearchChange={setSearch}
           searchPlaceholder="Search schools..."
           filters={schoolFilters}
-          onClear={() => {
-            setCountyFilter('');
-            setTypeFilter('');
-            setContactsFilter('');
-          }}
+          onClear={clearFilters}
         />
 
         {/* Table */}
@@ -360,13 +364,13 @@ export function SchoolsPage() {
               </Button>
             }
           />
-        ) : verifiedTab === 'verified' && filteredSchools.length === 0 ? (
+        ) : verifiedTab === 'verified' && filteredSchools.length === 0 && !filtered ? (
           <EmptyState
             icon={<ShieldCheck size={32} />}
             title="No verified schools yet"
             description="Switch to the Unverified tab to review and verify school records."
           />
-        ) : verifiedTab === 'unverified' && filteredSchools.length === 0 ? (
+        ) : verifiedTab === 'unverified' && filteredSchools.length === 0 && !filtered ? (
           <EmptyState
             icon={<ShieldCheck size={32} />}
             title="All schools are verified"
@@ -408,6 +412,7 @@ export function SchoolsPage() {
               resetKey={[verifiedTab, countyFilter, typeFilter, contactsFilter].join('|')}
               onRowClick={(school) => navigate(`/schools/${encodeURIComponent(school.id)}`)}
               emptyMessage="No schools match your filters."
+              emptyAction={(filtered || search) && <Button variant="secondary" onClick={clearFilters}>Clear filters</Button>}
             />
           </Card>
           <FreshnessLegend />

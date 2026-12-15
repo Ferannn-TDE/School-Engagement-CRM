@@ -11,17 +11,21 @@ const mark = (page: import('@playwright/test').Page) =>
 
 test('the mark waits for a slow load, then names the page', async ({ page }) => {
   await signIn(page);
-  // Hold back one load the layout starts (SIUE student counts) for 2 s.
+  // Hold back one load the layout starts (SIUE student counts) until the check lets it go:
+  // a fixed delay could run out first on a slow machine (CPU_THROTTLE=4).
+  let release = () => {};
+  const held = new Promise<void>((r) => { release = r; });
   let released = false;
   await page.route(/\/rest\/v1\/siue_student_current_batches/, async (route) => {
-    await new Promise((r) => setTimeout(r, 2_000));
+    await held;
     released = true;
     await route.continue();
   });
   await page.goto('/schools');
   await expect(page.getByRole('heading', { level: 1, name: 'Schools' }).first()).toBeVisible();
-  expect(released).toBe(false);
+  await page.waitForTimeout(500);
   expect(await mark(page), 'not marked loaded while a load is outstanding').toBeNull();
+  release();
   await expect.poll(() => mark(page), { timeout: 10_000 }).toBe('/schools');
   expect(released).toBe(true);
 });

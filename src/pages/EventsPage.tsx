@@ -28,6 +28,7 @@ import toast from 'react-hot-toast';
 import { useRole } from '../context/useRole';
 import { COLUMN_HELP } from '../constants/columnHelp';
 import { ScrollRegion } from '../components/common/ScrollRegion';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 
 export function EventsPage() {
   const { state, archiveEvent } = useAppContext();
@@ -186,6 +187,49 @@ export function EventsPage() {
     () => (canEdit ? columns : columns.filter((c) => c.id !== 'actions')),
     [columns, canEdit]
   );
+  // The testing-dates switch and list/calendar choice: beside the title on a wide screen,
+  // at the top of the page on a phone, so the sticky header stays short.
+  const narrow = useMediaQuery('(max-width: 639px)');
+  const viewControls = (
+    <>
+              <label className="flex items-center gap-2 px-3 py-1.5 pointer-coarse:min-h-11 text-sm text-neutral-600 border border-neutral-200 rounded-lg bg-white cursor-pointer select-none whitespace-nowrap">
+                <input
+                  type="checkbox"
+                  checked={showTesting}
+                  onChange={(e) => setTestingRaw(e.target.checked ? '1' : '')}
+                  className="accent-siue-red"
+                />
+                Show testing dates
+              </label>
+              <div className="flex rounded-lg border border-neutral-200 overflow-hidden">
+                <button
+                  onClick={() => setView('list')}
+                  aria-label="List view"
+                  title="List view"
+                  aria-pressed={view === 'list'}
+                  className={classNames(
+                    'px-3 py-1.5 pointer-coarse:min-h-11 text-sm',
+                    view === 'list' ? 'bg-siue-red text-white' : 'bg-white text-neutral-600 hover:bg-neutral-50'
+                  )}
+                >
+                  <List size={16} />
+                </button>
+                <button
+                  onClick={() => setView('calendar')}
+                  aria-label="Calendar view"
+                  title="Calendar view"
+                  aria-pressed={view === 'calendar'}
+                  className={classNames(
+                    'px-3 py-1.5 pointer-coarse:min-h-11 text-sm',
+                    view === 'calendar' ? 'bg-siue-red text-white' : 'bg-white text-neutral-600 hover:bg-neutral-50'
+                  )}
+                >
+                  <CalendarDays size={16} />
+                </button>
+              </div>
+    </>
+  );
+
   return (
     <div>
 <Header
@@ -197,41 +241,7 @@ export function EventsPage() {
         }
         actions={
           <div className="flex flex-wrap gap-2">
-            <label className="flex items-center gap-2 px-3 py-1.5 pointer-coarse:min-h-10 text-sm text-neutral-600 border border-neutral-200 rounded-lg bg-white cursor-pointer select-none whitespace-nowrap">
-              <input
-                type="checkbox"
-                checked={showTesting}
-                onChange={(e) => setTestingRaw(e.target.checked ? '1' : '')}
-                className="accent-siue-red"
-              />
-              Show testing dates
-            </label>
-            <div className="flex rounded-lg border border-neutral-200 overflow-hidden">
-              <button
-                onClick={() => setView('list')}
-                aria-label="List view"
-                title="List view"
-                aria-pressed={view === 'list'}
-                className={classNames(
-                  'px-3 py-1.5 pointer-coarse:min-h-10 text-sm',
-                  view === 'list' ? 'bg-siue-red text-white' : 'bg-white text-neutral-600 hover:bg-neutral-50'
-                )}
-              >
-                <List size={16} />
-              </button>
-              <button
-                onClick={() => setView('calendar')}
-                aria-label="Calendar view"
-                title="Calendar view"
-                aria-pressed={view === 'calendar'}
-                className={classNames(
-                  'px-3 py-1.5 pointer-coarse:min-h-10 text-sm',
-                  view === 'calendar' ? 'bg-siue-red text-white' : 'bg-white text-neutral-600 hover:bg-neutral-50'
-                )}
-              >
-                <CalendarDays size={16} />
-              </button>
-            </div>
+            {!narrow && viewControls}
             {canEdit && (
               <Button size="sm" onClick={() => setShowAddModal(true)}>
                 <Plus size={16} />
@@ -242,11 +252,12 @@ export function EventsPage() {
         }
       />
       <div className="p-4 sm:p-6 lg:p-8 space-y-6">
+        {narrow && <div className="flex flex-wrap gap-2">{viewControls}</div>}
         {view === 'list' ? (
           <>
             <FilterBar
               filters={[
-                { label: 'Source', value: sourceFilter, onChange: setSourceFilter, options: EVENT_SOURCE_OPTIONS, placeholder: 'All sources', className: 'w-48' },
+                { label: 'Source', value: sourceFilter, onChange: setSourceFilter, options: EVENT_SOURCE_OPTIONS, placeholder: 'All sources' },
               ]}
               onClear={() => setSourceFilter('')}
             />
@@ -284,6 +295,7 @@ export function EventsPage() {
                   resetKey={`${sourceFilter}|${showTesting}`}
                   onRowClick={(event) => setViewingEvent(event)}
                   emptyMessage="No events match your filter."
+                  emptyAction={sourceFilter && <Button variant="secondary" onClick={() => setSourceFilter('')}>Clear filters</Button>}
                 />
               </Card>
             )}

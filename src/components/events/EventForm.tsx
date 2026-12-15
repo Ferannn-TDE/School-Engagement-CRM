@@ -11,6 +11,7 @@ import { Input } from '../common/Input';
 import { Select } from '../common/Select';
 import { Textarea } from '../common/Textarea';
 import { Button } from '../common/Button';
+import { DialogFooter } from '../common/Modal';
 import { useAppContext } from '../../context/useAppContext';
 import { EventType, EventTypeLabels } from '../../types';
 import type { Event } from '../../types';
@@ -152,6 +153,7 @@ export function EventForm({ event, onClose, onCreated, initialDate }: EventFormP
         />
         <Input
           label="Location"
+          optional
           error={errors.location?.message}
           {...register('location')}
         />
@@ -177,14 +179,16 @@ export function EventForm({ event, onClose, onCreated, initialDate }: EventFormP
         />
         <Input
           label="End time (Central)"
+          optional
           type="time"
-          helpText="Optional. The same day as the start."
+          helpText="The same day as the start."
           error={errors.endTime?.message}
           {...register('endTime')}
         />
       </div>
       <Input
         label="Attendee Count"
+        optional
         type="text"
         inputMode="numeric"
         placeholder="Leave blank if not counted"
@@ -193,8 +197,9 @@ export function EventForm({ event, onClose, onCreated, initialDate }: EventFormP
       />
       <Textarea
         label="Notes"
+        optional
         rows={4}
-        placeholder="Optional. Everyone signed in can read them."
+        placeholder="Everyone signed in can read them."
         error={errors.notes?.message}
         {...register('notes')}
       />
@@ -215,7 +220,7 @@ export function EventForm({ event, onClose, onCreated, initialDate }: EventFormP
       <div>
         <div className="flex items-baseline justify-between mb-2">
           <label htmlFor="event-school-search" className="block text-sm font-medium text-neutral-700">
-            Participating Schools
+            Participating Schools <span className="font-normal text-supporting">(optional)</span>
           </label>
           <span className="text-xs text-neutral-500" aria-live="polite">
             {selectedSchools?.length ?? 0} selected
@@ -279,14 +284,14 @@ export function EventForm({ event, onClose, onCreated, initialDate }: EventFormP
         </div>
       </div>
 
-      <div className="flex justify-end gap-3 pt-4 border-t border-neutral-100">
+      <DialogFooter>
         <Button variant="ghost" type="button" onClick={onClose}>
           Cancel
         </Button>
-        <Button type="submit" loading={isSubmitting}>
+        <Button type="submit" loading={isSubmitting} pendingLabel="Saving…">
           {isEditing ? 'Update Event' : 'Create Event'}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

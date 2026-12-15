@@ -24,9 +24,14 @@ export async function signIn(page: Page, role: Role = 'admin') {
   await expect(page).not.toHaveURL(/\/login/);
 }
 
-/** Open a page and wait until its data has loaded (no spinner, no skeleton). */
+/**
+ * Open a page and wait until its data has loaded: the app sets data-loaded="<path>" on
+ * #main-content once the shared data and every load the page started are in
+ * (src/hooks/useLoadedMark.ts). Waiting for the network to go quiet instead could hang
+ * under load even after every response had been sent.
+ */
 export async function open(page: Page, path: string) {
-  // Track requests still in flight, so a page that never settles says which ones.
+  // Track requests still in flight, so a page that never loads says which ones.
   const inFlight = new Map<object, string>();
   const add = (r: import('@playwright/test').Request) => inFlight.set(r, `${r.method()} ${r.url()}`);
   const done = (r: import('@playwright/test').Request) => inFlight.delete(r);
@@ -36,7 +41,13 @@ export async function open(page: Page, path: string) {
   const started = new Date().toISOString();
   try {
     await page.goto(path);
-    await page.waitForLoadState('networkidle', { timeout: 30_000 }).catch(async () => {
+    // Sign-in pages sit outside the app layout and load no data: their form is enough.
+    const loaded = () => page.evaluate(() => {
+      const main = document.getElementById('main-content');
+      if (!main) return document.querySelector('form') !== null;
+      return main.getAttribute('data-loaded') === window.location.pathname;
+    });
+    await expect.poll(loaded, { timeout: 30_000, intervals: [50, 100, 250] }).toBe(true).catch(async () => {
       // What the fake backend received but never answered tells a server bug from a
       // request that never arrived.
       const all = await fetch(`${FAKE}/__fake/trace?all`).then((r) => r.json() as Promise<{ at: string; request: string; answered: boolean }[]>).catch(() => []);
@@ -46,7 +57,7 @@ export async function open(page: Page, path: string) {
         return `${r} -> ${seen.length === 0 ? 'never arrived' : seen.some((t) => !t.answered) ? 'arrived, not answered' : 'arrived and answered'}`;
       });
       const unanswered = arrived.length ? arrived : 'no fake-backend request outstanding';
-      throw new Error(`${path} never settled; the browser is still waiting on: ${[...inFlight.values()].join(' | ') || '(nothing listed)'}; the fake backend has not answered: ${JSON.stringify(unanswered)}`);
+      throw new Error(`${path} never marked itself loaded; the browser is still waiting on: ${[...inFlight.values()].join(' | ') || '(nothing listed)'}; the fake backend has not answered: ${JSON.stringify(unanswered)}`);
     });
   } finally {
     page.off('request', add);

@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, type ReactNode } from 'react';
+import { usePendingLoad } from '../hooks/useLoadedMark';
 import { useParams, Link, Navigate } from 'react-router-dom';
 import { MapPin, School, Users, Calendar, BookOpen, ChevronUp, ChevronDown, ChevronsUpDown, ArrowLeft } from 'lucide-react';
 import { format } from 'date-fns';
@@ -207,6 +208,8 @@ export function CountyDetailPage() {
   const [batchNames, setBatchNames] = useState<Record<string, string>>({});
   const [namesError, setNamesError] = useState<string | null>(null);
   const [namesTry, setNamesTry] = useState(0);
+  // Marks the page loaded for automated checks once this data is in (hooks/useLoadedMark).
+  usePendingLoad(namesError === null && countyImports.some((i) => !!i.batchId && !(i.batchId in batchNames)));
   useEffect(() => {
     const missing = countyImports.map((i) => i.batchId).filter((id): id is string => !!id && !(id in batchNames));
     if (!missing.length) return;

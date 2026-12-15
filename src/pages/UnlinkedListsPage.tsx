@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { usePendingLoad } from '../hooks/useLoadedMark';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Header } from '../components/layout/Header';
@@ -23,6 +24,8 @@ export function UnlinkedListsPage() {
   const [show, setShow] = useUrlState('show', 'open');
   const [lists, setLists] = useState<ImportBatch[] | null>(null);
   const [error, setError] = useState('');
+  // Marks the page loaded for automated checks once this data is in (hooks/useLoadedMark).
+  usePendingLoad(lists === null && !error);
   const [open, setOpen] = useState<{ batch: ImportBatch; startNew: boolean } | null>(null);
   const [busy, setBusy] = useState('');
 

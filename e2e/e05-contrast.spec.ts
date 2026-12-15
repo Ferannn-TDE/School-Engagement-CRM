@@ -34,7 +34,8 @@ for (const width of [1440, 375]) {
     test(`text contrast is AA: ${path} @${width}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(path);
-      await page.waitForLoadState('networkidle');
+      // Sign-in pages load no data: wait for the form itself.
+      await expect(page.getByRole('button', { name: /sign in|sign up|create account/i }).first()).toBeVisible();
       expect(await contrastProblems(page)).toEqual([]);
     });
   }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { usePendingLoad } from '../hooks/useLoadedMark';
 import { Archive, RotateCcw } from 'lucide-react';
 import { format } from 'date-fns';
 import { Header } from '../components/layout/Header';
@@ -39,6 +40,8 @@ export function ArchivedPage() {
   const columns = canEdit ? COLUMNS : COLUMNS.slice(0, 3);
   const [items, setItems] = useState<ArchivedItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Marks the page loaded for automated checks once this data is in (hooks/useLoadedMark).
+  usePendingLoad(items === null && error === null);
   const [restoring, setRestoring] = useState<string | null>(null);
 
   const load = useCallback(async () => {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { usePendingLoad } from '../hooks/useLoadedMark';
 import { Archive, Bug, CheckCircle, ChevronDown, ChevronRight, RotateCcw } from 'lucide-react';
 import { format } from 'date-fns';
 import { Header } from '../components/layout/Header';
@@ -84,6 +85,8 @@ export function BugReportsPage() {
 function ReportList({ admin }: { admin: boolean }) {
   const [reports, setReports] = useState<BugReport[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Marks the page loaded for automated checks once this data is in (hooks/useLoadedMark).
+  usePendingLoad(reports === null && error === null);
   const [view, setView] = useState<View>('open');
   const [busy, setBusy] = useState<string | null>(null);
   const { confirm, dialog } = useConfirm();

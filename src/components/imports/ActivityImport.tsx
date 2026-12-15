@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { usePendingLoad } from '../../hooks/useLoadedMark';
 import { Link } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
 import * as XLSX from 'xlsx';
@@ -95,6 +96,8 @@ export function ActivityImport() {
   const [replaceId, setReplaceId] = useUrlState('replace');
   const [replacing, setReplacing] = useState<ImportBatch | null>(null);
   const [replaceError, setReplaceError] = useState('');
+  // Marks the page loaded for automated checks once this data is in (hooks/useLoadedMark).
+  usePendingLoad(!!replaceId && replacing?.id !== replaceId && !replaceError);
   const [replaceTry, setReplaceTry] = useState(0);
   useEffect(() => {
     if (!replaceId) return;

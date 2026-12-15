@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { usePendingLoad } from '../../hooks/useLoadedMark';
 import { useDropzone } from 'react-dropzone';
 import * as XLSX from 'xlsx';
 import { format } from 'date-fns';
@@ -111,6 +112,8 @@ function RecentUploads({ refreshKey, onChanged }: { refreshKey: number; onChange
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  // Marks the page loaded for automated checks once this data is in (hooks/useLoadedMark).
+  usePendingLoad(batches === null && error === null);
   const [confirm, setConfirm] = useState<SiueStudentBatch | null>(null);
   const currentByTerm = useMemo(() => new Map((data?.uploads ?? []).map((u) => [u.term, u])), [data]);
 

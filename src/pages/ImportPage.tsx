@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useId, useMemo } from 'react';
+import { usePendingLoad } from '../hooks/useLoadedMark';
 import { Navigate } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
 import Papa from 'papaparse';
@@ -160,6 +161,8 @@ export function ImportPage() {
   // add an archived school or contact a second time, so the import buttons wait.
   const [archivedDirectory, setArchivedDirectory] = useState<Directory | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
+  // Marks the page loaded for automated checks once this data is in (hooks/useLoadedMark).
+  usePendingLoad(archivedDirectory === null && lookupError === null);
   const [archivedDecisions, setArchivedDecisions] = useState<Record<string, ArchivedDecision>>({});
   const refreshArchivedDirectory = useCallback(async () => {
     try {

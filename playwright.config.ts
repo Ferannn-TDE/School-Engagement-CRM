@@ -19,7 +19,10 @@ export default defineConfig({
   // Generous: the first page of each worker waits for Vite to compile the app.
   timeout: 60_000,
   workers: process.env.CI ? 2 : 4,
-  reporter: process.env.CI ? [['list'], ['github']] : 'list',
+  // In CI a JSON report too, for the flaky-check summary (scripts/flaky-summary.mjs).
+  reporter: process.env.CI
+    ? [['list'], ['github'], ['json', { outputFile: 'node_modules/.cache/playwright-report.json' }]]
+    : 'list',
   use: {
     baseURL: `http://127.0.0.1:${APP_PORT}`,
     trace: 'retain-on-failure',

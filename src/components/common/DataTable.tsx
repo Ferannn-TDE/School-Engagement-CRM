@@ -45,11 +45,14 @@ interface DataTableProps<T> {
   onRowsShownChange?: (rows: T[]) => void;
   /** What the table lists ("Schools"), naming it when it scrolls sideways. */
   label?: string;
+  /** What the rows are, for "1–25 of 1,824 schools". Defaults to a one-word label, lower-cased. */
+  noun?: string;
   /** Below 768 px, show each row as a card instead of the table (audit E06). */
   cardsOnPhone?: boolean;
 }
 
-const PAGE_SIZES = [25, 50, 100];
+// Design system "Pagination": 10, 25 (the default), 50 or 100 rows.
+const PAGE_SIZES = [10, 25, 50, 100];
 
 function parseSort(value: string): SortingState {
   if (!value) return [];
@@ -75,6 +78,7 @@ export function DataTable<T>({
   exportCsv,
   onRowsShownChange,
   label = 'Table',
+  noun,
   cardsOnPhone = false,
 }: DataTableProps<T>) {
   // Both stores always exist (hooks can't be conditional); urlState picks one.
@@ -346,6 +350,7 @@ export function DataTable<T>({
         onPageChange={(i) => table.setPageIndex(i)}
         onPageSizeChange={(size) => table.setPageSize(size)}
         pageSizes={PAGE_SIZES}
+        noun={noun ?? (/^\w+$/.test(label) ? label.toLowerCase() : undefined)}
       />
     </div>
   );

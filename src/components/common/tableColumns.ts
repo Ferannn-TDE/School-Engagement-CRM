@@ -15,7 +15,8 @@ export { ColGroup } from './ColGroup';
  * - badge:   a status pill.
  * - actions: the row's buttons, 128px, on the right.
  *
- * Everything is left-aligned except actions. A column can ask for its own width
+ * Everything is left-aligned except actions, numbers included: the Nov 19 client
+ * round asked for it (PR #16), so the design system's right-aligned numbers don't apply. A column can ask for its own width
  * (`{ kind: 'text', width: '14rem' }`) when its values are known to be longer; on a
  * primary column the width is only its narrowest (it still takes what's left).
  */
@@ -113,7 +114,8 @@ export function tableMinWidth(specs: ColumnSpec[]): string {
 /** Header cell classes for a column type. */
 export function headClass(spec: ColumnSpec): string {
   return classNames(
-    'px-4 py-3 text-xs font-semibold text-neutral-500 uppercase tracking-wider align-bottom',
+    // Design system "Data table": headers at least 44 px.
+    'h-11 px-4 py-3 text-xs font-semibold text-neutral-500 uppercase tracking-wider align-bottom',
     specKind(spec) === 'actions' ? 'text-right' : 'text-left',
   );
 }
@@ -122,7 +124,8 @@ export function headClass(spec: ColumnSpec): string {
 export function cellClass(spec: ColumnSpec): string {
   const kind = specKind(spec);
   return classNames(
-    'px-4 py-2',
+    // Design system "Data table": rows at least 52 px on screen (not stretched in print).
+    'h-13 print:h-auto px-4 py-2',
     // The name wraps to two lines (then …); small grey sub-lines stay on one.
     kind === 'primary' && '[&_.truncate:not(.text-xs)]:whitespace-normal [&_.truncate:not(.text-xs)]:line-clamp-2 [&_.truncate:not(.text-xs)]:break-words',
     // Actions aren't clipped: an IconButton opens out over the column to its left.

@@ -7,7 +7,10 @@ type Size = 'sm' | 'md' | 'lg';
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
   size?: Size;
+  /** An action is running: the button is disabled and busy, so it can't be sent twice. */
   loading?: boolean;
+  /** What the button says while loading, e.g. "Saving…" (design system: pending says what is happening). */
+  pendingLabel?: string;
 }
 
 const variantStyles: Record<Variant, string> = {
@@ -21,21 +24,22 @@ const variantStyles: Record<Variant, string> = {
     'bg-transparent text-neutral-600 hover:bg-neutral-100 focus-visible:ring-neutral-400',
 };
 
+// Design system "Command": compact 36 px on desktop, large 48 px; on a touch screen
+// every button is at least 44 px tall, so it's easy to tap.
 const sizeStyles: Record<Size, string> = {
-  // On touch screens every button is at least 40px tall, so it's easy to tap.
-  sm: 'px-3 py-1.5 text-sm pointer-coarse:min-h-10',
-  md: 'px-4 py-2 text-sm pointer-coarse:min-h-10',
-  lg: 'px-6 py-3 text-base',
+  sm: 'min-h-9 px-3 py-1.5 text-sm pointer-coarse:min-h-11',
+  md: 'min-h-9 px-4 py-2 text-sm pointer-coarse:min-h-11',
+  lg: 'min-h-12 px-6 py-3 text-base',
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ variant = 'primary', size = 'md', loading, className, disabled, children, ...props }, ref) => (
+  ({ variant = 'primary', size = 'md', loading, pendingLabel, className, disabled, children, ...props }, ref) => (
     <button
       ref={ref}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={classNames(
-        'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors',
+        'inline-flex items-center justify-center gap-2 rounded-control font-medium transition-colors',
         'active:scale-95 transition-transform duration-100',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
         // Explicit colours, not opacity, so a disabled label stays readable (audit E05).
@@ -52,7 +56,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
         </svg>
       )}
-      {children}
+      {loading && pendingLabel ? pendingLabel : children}
     </button>
   )
 );

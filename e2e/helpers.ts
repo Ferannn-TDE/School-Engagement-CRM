@@ -78,3 +78,9 @@ export async function expectNothingRefused() {
   const refused = await unhandledRequests();
   expect(refused, `The fake backend refused:\n${JSON.stringify(refused, null, 2)}`).toEqual([]);
 }
+
+/** The dev-only component gallery (src/dev/ComponentGallery.tsx), once it has drawn: it loads after the page's mark. */
+export async function openGallery(page: Page) {
+  await open(page, '/dev/components');
+  await expect(page.getByRole('heading', { name: 'Empty and error states' })).toBeVisible();
+}

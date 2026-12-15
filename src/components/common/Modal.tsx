@@ -52,6 +52,19 @@ const valueOf = (el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement)
 export function Modal({ open, onClose, title, children, size = 'md', describedBy, busy = false, skipDiscardCheck = false, footer }: ModalProps) {
   const [overlay, setOverlay] = useState<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  // The body, when it is taller than its space: a keyboard user must be able to reach
+  // it to scroll it (the buttons sit in the footer, outside it).
+  const [body, setBody] = useState<HTMLDivElement | null>(null);
+  const [bodyScrolls, setBodyScrolls] = useState(false);
+  useEffect(() => {
+    if (!body) return;
+    const measure = () => setBodyScrolls(body.scrollHeight > body.clientHeight + 1);
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(body);
+    for (const child of body.children) watch.observe(child);
+    return () => watch.disconnect();
+  }, [body]);
   const titleId = useId();
   const original = useRef(new Map<Element, string>());
   const [asking, setAsking] = useState(false);
@@ -144,7 +157,13 @@ export function Modal({ open, onClose, title, children, size = 'md', describedBy
             <X size={20} />
           </button>
         </div>
-        <div className="px-4 sm:px-6 py-4 overflow-y-auto overscroll-contain flex-1 min-h-0">{children}</div>
+        <div
+          ref={setBody}
+          className="px-4 sm:px-6 py-4 overflow-y-auto overscroll-contain flex-1 min-h-0"
+          {...(bodyScrolls ? { tabIndex: 0, role: 'region', 'aria-labelledby': titleId } : {})}
+        >
+          {children}
+        </div>
         {footer && (
           <div className="shrink-0 flex flex-wrap justify-end gap-3 px-4 sm:px-6 py-3 border-t border-neutral-100">{footer}</div>
         )}

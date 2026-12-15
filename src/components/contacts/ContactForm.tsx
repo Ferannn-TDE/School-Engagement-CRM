@@ -8,6 +8,7 @@ import { Input } from '../common/Input';
 import { Select } from '../common/Select';
 import { Textarea } from '../common/Textarea';
 import { Button } from '../common/Button';
+import { DialogFooter } from '../common/Modal';
 import { useAppContext } from '../../context/useAppContext';
 import { ContactRoleLabels } from '../../types';
 import type { Contact } from '../../types';
@@ -117,6 +118,7 @@ export function ContactForm({ contact, onClose }: ContactFormProps) {
         />
         <Input
           label="Last Name"
+          optional
           error={errors.lastName?.message}
           {...register('lastName')}
         />
@@ -124,12 +126,14 @@ export function ContactForm({ contact, onClose }: ContactFormProps) {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Input
           label="Email"
+          optional
           type="email"
           error={errors.email?.message}
           {...register('email')}
         />
         <Input
           label="Phone"
+          optional
           type="tel"
           error={errors.phone?.message}
           {...register('phone')}
@@ -138,6 +142,7 @@ export function ContactForm({ contact, onClose }: ContactFormProps) {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Input
           label="Job title"
+          optional
           placeholder="e.g. School Counselor"
           helpText={`Category: ${ContactRoleLabels[category]}`}
           error={errors.title?.message}
@@ -154,18 +159,19 @@ export function ContactForm({ contact, onClose }: ContactFormProps) {
       </div>
       <Textarea
         label="Notes"
+        optional
         rows={3}
         error={errors.notes?.message}
         {...register('notes')}
       />
-      <div className="flex justify-end gap-3 pt-4 border-t border-neutral-100">
+      <DialogFooter>
         <Button variant="ghost" type="button" onClick={onClose}>
           Cancel
         </Button>
-        <Button type="submit" loading={isSubmitting}>
+        <Button type="submit" loading={isSubmitting} pendingLabel="Saving…">
           {isEditing ? 'Update Contact' : 'Add Contact'}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

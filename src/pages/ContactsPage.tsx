@@ -35,6 +35,14 @@ export function ContactsPage() {
   const [schoolFilter, setSchoolFilter] = useUrlState('school');
   const [activeFilter, setActiveFilter] = useUrlState('status');
   const [tabRaw, setVerifiedTab] = useUrlState('tab', 'all');
+  // A filter (not the search) is set: an empty list means "nothing matches", not "none yet".
+  const filtered = !!(roleFilter || schoolFilter || activeFilter);
+  const clearFilters = () => {
+    setRoleFilter('');
+    setSchoolFilter('');
+    setActiveFilter('');
+    setSearch('');
+  };
   const verifiedTab = (['all', 'verified', 'unverified'].includes(tabRaw) ? tabRaw : 'all') as VerifiedTab;
   const [showAddModal, setShowAddModal] = useState(false);
   const { menuItems, dialogs } = useContactActions();
@@ -217,8 +225,8 @@ export function ContactsPage() {
           onSearchChange={setSearch}
           searchPlaceholder="Search contacts..."
           filters={[
-            { label: 'Role', value: roleFilter, onChange: setRoleFilter, options: roleOptions, placeholder: 'All Roles', className: 'w-48' },
-            { label: 'School', value: schoolFilter, onChange: setSchoolFilter, options: schoolOptions, placeholder: 'All Schools', className: 'w-48' },
+            { label: 'Role', value: roleFilter, onChange: setRoleFilter, options: roleOptions, placeholder: 'All Roles' },
+            { label: 'School', value: schoolFilter, onChange: setSchoolFilter, options: schoolOptions, placeholder: 'All Schools' },
             {
               label: 'Status',
               value: activeFilter,
@@ -228,14 +236,9 @@ export function ContactsPage() {
                 { value: 'inactive', label: 'Inactive' },
               ],
               placeholder: 'All Status',
-              className: 'w-36',
             },
           ]}
-          onClear={() => {
-            setRoleFilter('');
-            setSchoolFilter('');
-            setActiveFilter('');
-          }}
+          onClear={clearFilters}
         />
 
         {state.contacts.length === 0 ? (
@@ -250,13 +253,13 @@ export function ContactsPage() {
               </Button>
             }
           />
-        ) : verifiedTab === 'verified' && filteredContacts.length === 0 ? (
+        ) : verifiedTab === 'verified' && filteredContacts.length === 0 && !filtered ? (
           <EmptyState
             icon={<ShieldCheck size={32} />}
             title="No verified contacts yet"
             description="Switch to the Unverified tab to review and verify contacts."
           />
-        ) : verifiedTab === 'unverified' && filteredContacts.length === 0 ? (
+        ) : verifiedTab === 'unverified' && filteredContacts.length === 0 && !filtered ? (
           <EmptyState
             icon={<ShieldCheck size={32} />}
             title="All contacts are verified"
@@ -288,6 +291,7 @@ export function ContactsPage() {
               urlState
               resetKey={[verifiedTab, roleFilter, schoolFilter, activeFilter].join('|')}
               emptyMessage="No contacts match your filters."
+              emptyAction={(filtered || search) && <Button variant="secondary" onClick={clearFilters}>Clear filters</Button>}
             />
           </Card>
           <FreshnessLegend />

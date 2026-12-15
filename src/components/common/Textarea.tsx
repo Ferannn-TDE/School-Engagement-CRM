@@ -1,39 +1,27 @@
 import { type TextareaHTMLAttributes, forwardRef } from 'react';
 import { classNames } from '../../utils/helpers';
+import { fieldClass, useField } from './Field';
 
 interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label?: string;
   error?: string;
+  helpText?: string;
 }
 
+/** A labelled text area. A `placeholder` hint shows as help text under it (Field.tsx). */
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
-  ({ label, error, className, id, required, ...props }, ref) => {
-    const textareaId = id || label?.toLowerCase().replace(/\s+/g, '-');
+  ({ label, error, helpText, placeholder, className, id, required, ...props }, ref) => {
+    const { controlProps, labelEl, below } = useField({ id, label, help: [placeholder, helpText], error, required });
     return (
       <div className="w-full">
-        {label && (
-          <label htmlFor={textareaId} className="block text-sm font-medium text-neutral-700 mb-1">
-            {label}
-            {required && <span className="text-error ml-0.5">*</span>}
-          </label>
-        )}
+        {labelEl}
         <textarea
           ref={ref}
-          id={textareaId}
-          className={classNames(
-            'w-full rounded-lg border px-3 py-2 text-sm transition-colors resize-y min-h-[80px]',
-            'placeholder:text-neutral-400',
-            'focus:outline-none focus:ring-2 focus:ring-offset-0',
-            error
-              ? 'border-error focus:ring-error/30'
-              : 'border-control-border focus:border-siue-red focus:ring-siue-red/30',
-            className
-          )}
+          className={classNames(fieldClass(error), 'resize-y min-h-[80px]', className)}
+          {...controlProps}
           {...props}
         />
-        {error && (
-          <p className="mt-1 text-sm text-error" role="alert">{error}</p>
-        )}
+        {below}
       </div>
     );
   }

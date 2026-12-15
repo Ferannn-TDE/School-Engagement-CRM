@@ -228,9 +228,11 @@ and the test that caused it fails.
 - `SCREENS_DIR=$PWD/audit/phase5-screens/<name> npm run screens` saves screenshots at
   1440 and 375 px from the fake data.
 
-The first time: `npx playwright install chromium`. Sign in to the fake by hand with
+The fake backend listens on port 54400 (kept clear of 54321–54329, which local
+Supabase and Postgres stacks use; set `FAKE_SUPABASE_PORT` to change it). The first
+time: `npx playwright install chromium`. Sign in to the fake by hand with
 `node e2e/fake-supabase/server.mjs`, then
-`VITE_SUPABASE_URL=http://127.0.0.1:54329 VITE_SUPABASE_ANON_KEY=fake npx vite --port 5190`,
+`VITE_SUPABASE_URL=http://127.0.0.1:54400 VITE_SUPABASE_ANON_KEY=fake npx vite --port 5190`,
 as `admin@example.test` (or `editor@`, `viewer@`) with the password `fake-password`.
 
 Run all the CI checks locally before opening a pull request:

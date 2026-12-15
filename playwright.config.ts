@@ -4,7 +4,7 @@ import { defineConfig, devices } from '@playwright/test';
 // this machine with the fake backend in e2e/fake-supabase: invented data only, and no
 // request can reach the real Supabase project, because Vite is started with the fake's
 // address (variables set here win over .env).
-const FAKE_PORT = 54329;
+const FAKE_PORT = 54400;
 const APP_PORT = 5190;
 
 export default defineConfig({

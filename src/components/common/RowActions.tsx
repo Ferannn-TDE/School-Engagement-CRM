@@ -59,7 +59,10 @@ export interface RowMenuItem {
  * An "Actions" button that opens the row's actions as a labeled list: for rows with
  * three or more actions, so the column keeps one fixed width at every screen size.
  * The list is drawn over the page (not inside the table), so a scrolling table never
- * clips it; it closes on a choice, Escape, a click elsewhere, scrolling or resizing.
+ * clips it; it closes on a choice, Escape or a click elsewhere. While the page or table
+ * scrolls it stays beside its button, and closes once the button is out of view: a
+ * scroll still settling as the menu opens (a click that first brought the button into
+ * view, a trackpad's glide) no longer shuts it straight away.
  */
 export function RowMenu({ items, label = 'Actions', name }: { items: RowMenuItem[]; label?: string; name?: string }) {
   const [open, setOpen] = useState(false);
@@ -76,25 +79,54 @@ export function RowMenu({ items, label = 'Actions', name }: { items: RowMenuItem
 
   useEffect(() => {
     if (!open) return;
-    const close = () => setOpen(false);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { e.preventDefault(); setOpen(false); button.current?.focus(); }
     };
     const onDown = (e: MouseEvent) => {
       if (!menu.current?.contains(e.target as Node) && !button.current?.contains(e.target as Node)) setOpen(false);
     };
+    // Follow the button; close once it is out of view (scrolled off the page, or out of
+    // the table's own scrolling area).
+    const follow = () => {
+      const el = button.current;
+      if (!el) return setOpen(false);
+      const r = el.getBoundingClientRect();
+      let visible = r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
+      for (let p = el.parentElement; visible && p; p = p.parentElement) {
+        const style = getComputedStyle(p);
+        if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
+        const box = p.getBoundingClientRect();
+        visible = r.bottom > box.top && r.top < box.bottom && r.right > box.left && r.left < box.right;
+      }
+      if (!visible) {
+        // Keyboard focus was in the list: back to the button, without scrolling to it.
+        if (menu.current?.contains(document.activeElement)) el.focus({ preventScroll: true });
+        return setOpen(false);
+      }
+      setPos((old) => {
+        const top = old?.up ? r.top - 4 : r.bottom + 4;
+        const right = window.innerWidth - r.right;
+        return old && old.top === top && old.right === right ? old : { top, right, up: old?.up ?? false };
+      });
+    };
     document.addEventListener('keydown', onKey);
     document.addEventListener('mousedown', onDown);
-    window.addEventListener('scroll', close, true);
-    window.addEventListener('resize', close);
-    menu.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+    window.addEventListener('scroll', follow, true);
+    window.addEventListener('resize', follow);
     return () => {
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('mousedown', onDown);
-      window.removeEventListener('scroll', close, true);
-      window.removeEventListener('resize', close);
+      window.removeEventListener('scroll', follow, true);
+      window.removeEventListener('resize', follow);
     };
-  }, [open, pos]);
+  }, [open]);
+
+  // Into the list once it is drawn. preventScroll: focusing must not scroll the page
+  // (the list is fixed over it).
+  const shown = open && pos !== null;
+  useEffect(() => {
+    if (shown) menu.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true });
+  }, [shown]);
 
   return (
     <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>

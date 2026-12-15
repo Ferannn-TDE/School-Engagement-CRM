@@ -54,7 +54,7 @@ export function SignUpPage() {
           <div className="w-9 h-9 bg-siue-red rounded-lg flex items-center justify-center shrink-0 mx-auto mb-4">
             <span className="text-white font-bold text-sm">SoE</span>
           </div>
-          <h2 className="text-xl font-bold text-neutral-800 mb-2">Check your email</h2>
+          <h1 className="text-xl font-bold text-neutral-800 mb-2">Check your email</h1>
           <p className="text-sm text-neutral-400 mb-3">
             We sent a confirmation link to <span className="font-medium text-neutral-700">{email}</span>. Click it
             to activate your account, then sign in.
@@ -84,7 +84,7 @@ export function SignUpPage() {
           </div>
         </div>
 
-        <h2 className="text-xl font-bold text-neutral-800 mb-6">Create an account</h2>
+        <h1 className="text-xl font-bold text-neutral-800 mb-6">Create an account</h1>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -136,7 +136,7 @@ export function SignUpPage() {
             </p>
           )}
 
-          <Button type="submit" className="w-full" loading={loading}>
+          <Button type="submit" className="w-full" loading={loading} pendingLabel="Creating account…">
             Create account
           </Button>
         </form>

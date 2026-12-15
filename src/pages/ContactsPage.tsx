@@ -129,7 +129,7 @@ export function ContactsPage() {
       {
         accessorKey: 'isActive',
         header: 'Status',
-        meta: { kind: 'badge' },
+        meta: { kind: 'badge', card: 'corner', sortLabels: ['inactive first', 'active first'] },
         cell: ({ getValue }) => (
           <Badge variant={getValue() ? 'success' : 'default'}>
             {getValue() ? 'Active' : 'Inactive'}
@@ -265,7 +265,7 @@ export function ContactsPage() {
         ) : (
           <>
           <Card padding={false}>
-            <DataTable label="Contacts"
+            <DataTable label="Contacts" cardsOnPhone
               data={filteredContacts}
               exportCsv={{
                 name: 'contacts',

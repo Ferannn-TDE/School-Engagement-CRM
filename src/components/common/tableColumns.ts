@@ -31,6 +31,11 @@ declare module '@tanstack/react-table' {
     width?: string;
     /** A plain-language explanation shown from an (i) next to the header. */
     info?: string;
+    /** On a phone card: 'corner' puts the value beside the title (status). Default: a labelled line. */
+    card?: 'corner';
+    /** The phone "Sort by" wording, low then high, e.g. ['oldest first', 'newest first'].
+     *  Defaults to A to Z for text and low to high for numbers. */
+    sortLabels?: [string, string];
   }
 }
 

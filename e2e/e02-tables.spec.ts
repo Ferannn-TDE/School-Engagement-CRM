@@ -87,7 +87,8 @@ for (const path of ['/schools', '/events', '/contacts']) {
   });
 }
 
-for (const path of ['/events?view=calendar', '/settings/team', '/schools']) {
+// Schools was the third example until it got phone cards (E06); the Events list still scrolls.
+for (const path of ['/events?view=calendar', '/settings/team', '/events']) {
   test(`a table wider than a phone can be reached and scrolled with the keyboard: ${path}`, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await signIn(page);

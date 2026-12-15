@@ -192,7 +192,7 @@ export function SchoolsPage() {
         // schools with none go last.
         id: 'activity',
         header: 'Activity',
-        meta: { kind: 'text', width: '13rem', info: COLUMN_HELP.schoolActivity },
+        meta: { kind: 'text', width: '13rem', info: COLUMN_HELP.schoolActivity, sortLabels: ['oldest first', 'most recent first'] },
         accessorFn: (s) => {
           const a = activityStats.get(s.id);
           return a ? `${a.last}|${String(a.count).padStart(5, '0')}` : undefined;
@@ -213,7 +213,7 @@ export function SchoolsPage() {
       {
         accessorKey: 'isActive',
         header: 'Status',
-        meta: { kind: 'badge' },
+        meta: { kind: 'badge', card: 'corner', sortLabels: ['inactive first', 'active first'] },
         cell: ({ getValue }) => (
           <Badge variant={getValue() ? 'success' : 'default'}>
             {getValue() ? 'Active' : 'Inactive'}
@@ -375,7 +375,7 @@ export function SchoolsPage() {
         ) : (
           <>
           <Card padding={false}>
-            <DataTable label="Schools"
+            <DataTable label="Schools" cardsOnPhone
               data={filteredSchools}
               exportCsv={{
                 name: 'schools',

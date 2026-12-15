@@ -13,7 +13,12 @@ const activeInside = (dialog: Locator) => dialog.evaluate((d) => d.contains(docu
 /** Tab and Shift+Tab many times around the dialog: focus never leaves it. */
 async function expectFocusTrapped(page: Page, dialog: Locator) {
   await expect.poll(() => activeInside(dialog), { message: 'focus moves into the dialog when it opens' }).toBe(true);
-  const steps = 40;
+  // One full trip round the dialog's controls plus two, each way: enough to show focus
+  // wraps at both ends. (A fixed 40 each way took over a minute under a 4x CPU slowdown.)
+  const tabbable = await dialog.evaluate((d) => [...d.querySelectorAll<HTMLElement>(
+    'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])',
+  )].filter((el) => !(el as HTMLButtonElement).disabled && el.getClientRects().length > 0).length);
+  const steps = tabbable + 2;
   for (let i = 0; i < steps; i++) {
     await page.keyboard.press('Shift+Tab');
     expect(await activeInside(dialog), `Shift+Tab #${i + 1} left the dialog`).toBe(true);

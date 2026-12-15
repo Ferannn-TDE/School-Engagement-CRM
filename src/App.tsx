@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { Toaster } from 'react-hot-toast';
@@ -29,6 +30,9 @@ import { TeamPage } from './pages/TeamPage';
 import { CountiesPage } from './pages/CountiesPage';
 import { CountyDetailPage } from './pages/CountyDetailPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+
+// Shared components for the browser checks: development builds only, never in production.
+const ComponentGallery = import.meta.env.DEV ? lazy(() => import('./dev/ComponentGallery')) : null;
 
 
 function AuthGuard() {
@@ -84,6 +88,7 @@ function App() {
               <Route path="/settings/archived" element={<ArchivedPage />} />
               <Route path="/settings/problem-reports" element={<BugReportsPage />} />
               <Route path="/settings/team" element={<TeamPage />} />
+              {ComponentGallery && <Route path="/dev/components" element={<Suspense fallback={null}><ComponentGallery /></Suspense>} />}
               <Route path="/counties/:state/:countyName" element={<CountyDetailPage />} />
               {/* Older links without a state: redirects, or asks when both states have the name. */}
               <Route path="/counties/:countyName" element={<CountyDetailPage />} />

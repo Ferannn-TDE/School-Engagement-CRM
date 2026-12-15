@@ -60,7 +60,7 @@ export function IconButton({ icon, label, onClick, tone = 'default', disabled, c
       className={classNames(
         'group/ib relative z-0 inline-flex min-h-9 min-w-9 items-center justify-center rounded-md border border-transparent px-2 text-xs font-medium text-neutral-600',
         'hover:z-20 focus-visible:z-20 focus-visible:outline-none',
-        'pointer-coarse:min-h-10 pointer-coarse:min-w-10',
+        'pointer-coarse:min-h-11 pointer-coarse:min-w-11',
         'disabled:cursor-default disabled:text-neutral-400',
         // Touch screens: no layer, so the button shows its own focus ring.
         '[@media(hover:none)]:focus-visible:ring-2 [@media(hover:none)]:focus-visible:ring-siue-red',

@@ -21,7 +21,7 @@ const TAILWIND = {
   'amber-50': '#fffbeb', 'amber-100': '#fef3c6', 'green-100': '#dcfce7', 'red-50': '#fef2f2',
   'red-100': '#ffe2e2', 'blue-50': '#eff6ff', 'blue-100': '#dbeafe', white: '#ffffff',
 };
-const color = (name) => palette[name] ?? TAILWIND[name] ?? (() => { throw new Error(`Unknown colour "${name}": not in index.css :root or the Tailwind list`); })();
+const color = (name) => palette[name] ?? TAILWIND[name] ?? null;
 
 /** [text, surface, minimum ratio, where it's used] */
 const PAIRS = [
@@ -48,6 +48,26 @@ const PAIRS = [
   ['focus', 'white', 3, 'keyboard focus ring'], ['focus', 'neutral-50', 3, 'keyboard focus ring on the page'],
 ];
 
+/**
+ * The design system's colour roles (audit/design-system.md "Proposed tokens"): each
+ * ink on its own surface and on white. Each role is also a Tailwind utility through
+ * @theme (text-positive, bg-positive-surface, border-control, ...), checked below.
+ */
+const ROLES = [
+  ['brand', 'white'], ['brand-pressed', 'brand-pressed-surface'], ['ink', 'white'],
+  ['supporting', 'supporting-surface'], ['link', 'white'], ['positive', 'positive-surface'],
+  ['attention', 'attention-surface'], ['destructive', 'destructive-surface'],
+  ['informational', 'informational-surface'], ['neutral-ink', 'neutral-surface'],
+];
+for (const [ink, surface] of ROLES) {
+  PAIRS.push([ink, surface, 4.5, `${ink} role on its surface`]);
+  if (surface !== 'white') PAIRS.push([ink, 'white', 4.5, `${ink} role on white`]);
+}
+PAIRS.push(['control', 'white', 3, 'border role: control edges']);
+const theme = css.slice(css.indexOf('@theme inline {'), css.indexOf('}', css.indexOf('@theme inline {')));
+const missingUtilities = [...new Set([...ROLES.flat(), 'control', 'separator', 'focus'])]
+  .filter((name) => name !== 'white' && !theme.includes(`--color-${name}: var(--palette-${name});`));
+
 const channel = (v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
 const luminance = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => channel(parseInt(hex.slice(i, i + 2), 16)));
@@ -56,7 +76,16 @@ const luminance = (hex) => {
 const ratio = (a, b) => { const [l1, l2] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (l1 + 0.05) / (l2 + 0.05); };
 
 let failed = 0;
+for (const name of missingUtilities) {
+  failed++;
+  console.log(`FAIL  no Tailwind utility for the ${name} role: add --color-${name}: var(--palette-${name}); to @theme inline`);
+}
 for (const [text, surface, min, use] of PAIRS) {
+  if (!color(text) || !color(surface)) {
+    failed++;
+    console.log(`FAIL  unknown colour: ${[text, surface].filter((n) => !color(n)).join(' and ')} (not in index.css :root or the Tailwind list)  ${use}`);
+    continue;
+  }
   const r = ratio(color(text), color(surface));
   const ok = r >= min;
   if (!ok) failed++;

@@ -60,16 +60,24 @@ export function ConfirmDialog({
 
   return (
     // Cancel takes focus first: Enter on a consequential confirm never acts by accident.
-    <Modal open={open} onClose={handleClose} title={title} size="sm" describedBy={messageId} busy={pending} skipDiscardCheck>
-      <p id={messageId} className="text-sm text-neutral-600 mb-6">{message}</p>
-      <div className="flex justify-end gap-3">
+    <Modal
+      open={open}
+      onClose={handleClose}
+      title={title}
+      size="sm"
+      describedBy={messageId}
+      busy={pending}
+      skipDiscardCheck
+      footer={<>
         <Button variant="ghost" onClick={handleClose} disabled={pending} data-autofocus>
           Cancel
         </Button>
         <Button variant={variant} onClick={() => void handleConfirm()} loading={pending}>
           {confirmLabel}
         </Button>
-      </div>
+      </>}
+    >
+      <p id={messageId} className="text-sm text-neutral-600">{message}</p>
     </Modal>
   );
 }

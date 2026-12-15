@@ -36,6 +36,25 @@ const SHOTS: { name: string; path: string; act?: (page: Page) => Promise<void>; 
     await page.getByRole('dialog').waitFor();
   } },
   { name: 'import', path: '/import' },
+  // 5c-1: the shared components, on the dev-only gallery and on real pages.
+  { name: 'gallery', path: '/dev/components', full: true, act: async (page) => {
+    await page.getByRole('heading', { name: 'Empty and error states' }).waitFor();
+  } },
+  { name: 'gallery-long-confirm', path: '/dev/components', act: async (page) => {
+    await page.getByRole('button', { name: 'Open long confirm' }).click();
+    await page.getByRole('dialog').waitFor();
+  } },
+  { name: 'gallery-form-dialog', path: '/dev/components', act: async (page) => {
+    await page.getByRole('button', { name: 'Open form dialog' }).click();
+    await page.getByRole('dialog').waitFor();
+  } },
+  { name: 'schools-page-of-10', path: '/schools?size=10', full: true },
+  { name: 'school-detail', path: '/schools/FAKE-002' },
+  { name: 'edit-contact-dialog', path: '/contacts', act: async (page) => {
+    await page.getByRole('button', { name: /^Actions for/ }).first().click();
+    await page.getByRole('menuitem', { name: /edit/i }).click();
+    await page.getByRole('dialog').waitFor();
+  } },
   { name: 'generate', path: '/generate' },
 ];
 

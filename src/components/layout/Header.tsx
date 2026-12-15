@@ -181,15 +181,16 @@ export function Header({ title, subtitle, actions }: HeaderProps) {
         <div className="flex min-w-0 items-center gap-3">
           <button
             onClick={toggleSidebar}
-            className="lg:hidden p-2.5 -ml-2 rounded-lg hover:bg-neutral-50 text-neutral-500 hover:text-neutral-700 transition-colors"
+            className="lg:hidden p-2.5 -ml-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11 inline-flex items-center justify-center rounded-control hover:bg-neutral-50 text-neutral-500 hover:text-neutral-700 transition-colors"
             aria-label="Open menu"
             aria-expanded={sidebarOpen}
           >
             <Menu size={20} />
           </button>
           <div className="min-w-0">
-            <h1 className="text-xl font-bold text-neutral-800 break-words">{title}</h1>
-            {subtitle && <p className="text-sm text-neutral-500 mt-0.5">{subtitle}</p>}
+            {/* Design system page title: 28/36 bold from 640 px; smaller on phones, where the header is tight. */}
+            <h1 className="text-xl font-bold sm:text-page-title text-ink break-words">{title}</h1>
+            {subtitle && <p className="text-sm text-supporting mt-0.5">{subtitle}</p>}
           </div>
         </div>
 
@@ -202,7 +203,7 @@ export function Header({ title, subtitle, actions }: HeaderProps) {
               ref={searchButton}
               type="button"
               onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
-              className="p-2.5 rounded-lg hover:bg-neutral-50 text-neutral-600 hover:text-neutral-800 transition-colors"
+              className="p-2.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 inline-flex items-center justify-center rounded-control hover:bg-neutral-50 text-neutral-600 hover:text-neutral-800 transition-colors"
               aria-label="Search"
               aria-expanded={searchOpen}
             >

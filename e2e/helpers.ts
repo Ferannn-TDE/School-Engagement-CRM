@@ -30,7 +30,7 @@ export async function signIn(page: Page, role: Role = 'admin') {
  * (src/hooks/useLoadedMark.ts). Waiting for the network to go quiet instead could hang
  * under load even after every response had been sent.
  */
-export async function open(page: Page, path: string) {
+export async function open(page: Page, path: string, { allowBusy = false } = {}) {
   // Track requests still in flight, so a page that never loads says which ones.
   const inFlight = new Map<object, string>();
   const add = (r: import('@playwright/test').Request) => inFlight.set(r, `${r.method()} ${r.url()}`);
@@ -64,7 +64,7 @@ export async function open(page: Page, path: string) {
     page.off('requestfinished', done);
     page.off('requestfailed', done);
   }
-  await expect(page.locator('[aria-busy="true"], .animate-pulse')).toHaveCount(0, { timeout: 10_000 });
+  if (!allowBusy) await expect(page.locator('[aria-busy="true"], .animate-pulse')).toHaveCount(0, { timeout: 10_000 });
 }
 
 /** Every request the fake backend refused since the last reset. */
@@ -77,4 +77,13 @@ export async function unhandledRequests(): Promise<{ request: string; why: strin
 export async function expectNothingRefused() {
   const refused = await unhandledRequests();
   expect(refused, `The fake backend refused:\n${JSON.stringify(refused, null, 2)}`).toEqual([]);
+}
+
+/**
+ * The dev-only component gallery (src/dev/ComponentGallery.tsx), once it has drawn: it
+ * loads after the page's mark. It shows a pending (busy) button on purpose.
+ */
+export async function openGallery(page: Page) {
+  await open(page, '/dev/components', { allowBusy: true });
+  await expect(page.getByRole('heading', { name: 'Empty and error states' })).toBeVisible();
 }

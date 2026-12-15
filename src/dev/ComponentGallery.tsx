@@ -102,7 +102,7 @@ export default function ComponentGallery() {
             <EmptyState icon={<Inbox size={32} />} title="No contacts yet" description="Add the first contact, or import a staff directory." action={<Button>Add contact</Button>} />
           </div>
           <div data-gallery="error" className="rounded-xl border border-neutral-200 bg-white">
-            <ErrorBanner title="Schools didn't load" message={`The server didn't answer. ${'Check the connection and try again. '.repeat(8)}`} onRetry={() => undefined} />
+            <ErrorBanner title="Schools didn't load" message={`The server didn't answer. ${'Check the connection and try again. '.repeat(16)}`} onRetry={() => undefined} />
           </div>
           <LoadError title="The imports' file names couldn't be loaded" message="The server didn't answer." onRetry={() => undefined} />
         </section>

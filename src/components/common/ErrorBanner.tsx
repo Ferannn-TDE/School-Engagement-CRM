@@ -10,20 +10,21 @@ interface ErrorBannerProps {
 
 export function ErrorBanner({ message, title = 'Failed to load data', onRetry }: ErrorBannerProps) {
   return (
-    <div role="alert" className="flex flex-col items-center justify-center h-64 gap-4 px-8 text-center">
-      <div className="w-12 h-12 rounded-full bg-error/10 flex items-center justify-center">
-        <AlertTriangle size={24} className="text-error" />
+    // Grows with a long reason (no fixed height), so Retry is never pushed out of its box.
+    <div role="alert" className="flex flex-col items-center justify-center min-h-64 gap-4 px-4 sm:px-8 py-8 text-center">
+      <div className="w-12 h-12 rounded-full bg-destructive-surface flex items-center justify-center" aria-hidden="true">
+        <AlertTriangle size={24} className="text-destructive" />
       </div>
-      <div>
-        <p className="text-sm font-medium text-neutral-800 mb-1">{title}</p>
-        <p className="text-xs text-neutral-500 max-w-sm">{message}</p>
+      <div className="min-w-0 max-w-full">
+        <p className="text-sm font-medium text-ink mb-1">{title}</p>
+        <p className="text-xs text-supporting max-w-sm break-words">{message}</p>
       </div>
       <Button
         size="sm"
         variant="secondary"
         onClick={onRetry ?? (() => window.location.reload())}
       >
-        <RefreshCw size={14} />
+        <RefreshCw size={14} aria-hidden="true" />
         {onRetry ? 'Retry' : 'Refresh page'}
       </Button>
     </div>
@@ -45,7 +46,7 @@ export function LoadError({ title, message, onRetry }: { title: string; message:
         </div>
       </div>
       <Button size="sm" variant="secondary" onClick={onRetry}>
-        <RefreshCw size={14} /> Retry
+        <RefreshCw size={14} aria-hidden="true" /> Retry
       </Button>
     </div>
   );

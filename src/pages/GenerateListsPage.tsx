@@ -79,6 +79,14 @@ export function GenerateListsPage() {
   const [roleFilter, setRoleFilter] = useUrlState('role');
   const [schoolTypeFilter, setSchoolTypeFilter] = useUrlState('type');
   const [eventFilter, setEventFilter] = useUrlState('event');
+  const filtered = !!(countyFilter || roleFilter || schoolTypeFilter || eventFilter);
+  // The same four filters the side panel's button always cleared; the checkboxes stay.
+  const clearFilters = () => {
+    setCountyFilter('');
+    setRoleFilter('');
+    setSchoolTypeFilter('');
+    setEventFilter('');
+  };
   const [activeRaw, setActiveRaw] = useUrlState('active', '1');
   const activeOnly = activeRaw !== '0';
   const setActiveOnly = (on: boolean) => setActiveRaw(on ? '1' : '0');
@@ -270,19 +278,9 @@ export function GenerateListsPage() {
                   : 'Download Labels'}
               </Button>
 
-              {(countyFilter || roleFilter || schoolTypeFilter || eventFilter) && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="w-full"
-                  onClick={() => {
-                    setCountyFilter('');
-                    setRoleFilter('');
-                    setSchoolTypeFilter('');
-                    setEventFilter('');
-                  }}
-                >
-                  Clear All Filters
+              {filtered && (
+                <Button variant="ghost" size="sm" className="w-full" onClick={clearFilters}>
+                  Clear filters
                 </Button>
               )}
             </div>
@@ -329,10 +327,11 @@ export function GenerateListsPage() {
                 </div>
               )}
             </div>
-            <DataTable label="List preview"
+            <DataTable label="List preview" noun="contacts"
               data={filteredContacts}
               columns={previewColumns}
               emptyMessage="No contacts match your filters. Adjust them to find contacts."
+              emptyAction={filtered && <Button variant="secondary" onClick={clearFilters}>Clear filters</Button>}
             />
           </Card>
         </div>

@@ -270,7 +270,7 @@ export function ContactsPage() {
         ) : (
           <>
           <Card padding={false}>
-            <DataTable label="Contacts" cardsOnPhone
+            <DataTable label="Contacts" cardsOnPhone exportCount={['contact', 'contacts']}
               data={filteredContacts}
               exportCsv={{
                 name: 'contacts',

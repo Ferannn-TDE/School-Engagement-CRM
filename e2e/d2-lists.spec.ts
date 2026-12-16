@@ -16,3 +16,12 @@ test('the Schools activity column shows each date whole, not cut off', async ({ 
       .map((el) => el.textContent));
   expect(cut).toEqual([]);
 });
+
+for (const [path, noun] of [['/schools', 'schools'], ['/contacts', 'contacts']] as const) {
+  test(`${path} names how many rows Export CSV gets, beside the button`, async ({ page }) => {
+    await signIn(page);
+    await open(page, path);
+    const bar = page.locator('main').getByRole('button', { name: 'Export CSV' }).locator('..').locator('..');
+    await expect(bar.getByText(new RegExp(`^\\d[\\d,]* ${noun}$`))).toBeVisible();
+  });
+}

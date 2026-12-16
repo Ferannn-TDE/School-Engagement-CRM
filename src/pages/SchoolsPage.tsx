@@ -382,7 +382,7 @@ export function SchoolsPage() {
         ) : (
           <>
           <Card padding={false}>
-            <DataTable label="Schools" cardsOnPhone
+            <DataTable label="Schools" cardsOnPhone exportCount={['school', 'schools']}
               data={filteredSchools}
               exportCsv={{
                 name: 'schools',

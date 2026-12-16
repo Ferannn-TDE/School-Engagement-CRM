@@ -182,7 +182,7 @@ export function ContactsPage() {
     <div>
 <Header
         title="Contacts"
-        subtitle={`${formatCount(state.contacts.length)} contacts in database`}
+        subtitle={`${formatCount(state.contacts.length)} contacts on file · ${formatCount(state.contacts.filter((c) => c.isActive).length)} active`}
         actions={
           canEdit &&
           <Button size="sm" onClick={() => setShowAddModal(true)}>
@@ -227,8 +227,8 @@ export function ContactsPage() {
           onSearchChange={setSearch}
           searchPlaceholder="Search contacts..."
           filters={[
-            { label: 'Role', value: roleFilter, onChange: setRoleFilter, options: roleOptions, placeholder: 'All Roles' },
-            { label: 'School', value: schoolFilter, onChange: setSchoolFilter, options: schoolOptions, placeholder: 'All Schools' },
+            { label: 'Role', value: roleFilter, onChange: setRoleFilter, options: roleOptions, placeholder: 'All roles' },
+            { label: 'School', value: schoolFilter, onChange: setSchoolFilter, options: schoolOptions, placeholder: 'All schools' },
             {
               label: 'Status',
               value: activeFilter,
@@ -237,7 +237,7 @@ export function ContactsPage() {
                 { value: 'active', label: 'Active' },
                 { value: 'inactive', label: 'Inactive' },
               ],
-              placeholder: 'All Status',
+              placeholder: 'All statuses',
             },
           ]}
           onClear={clearFilters}
@@ -270,7 +270,7 @@ export function ContactsPage() {
         ) : (
           <>
           <Card padding={false}>
-            <DataTable label="Contacts" cardsOnPhone
+            <DataTable label="Contacts" cardsOnPhone exportCount={['contact', 'contacts']}
               data={filteredContacts}
               exportCsv={{
                 name: 'contacts',

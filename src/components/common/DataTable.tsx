@@ -13,6 +13,7 @@ import {
 } from '@tanstack/react-table';
 import { ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react';
 import { classNames } from '../../utils/helpers';
+import { countNoun } from '../../utils/numbers';
 import { Pagination } from './Pagination';
 import { useUrlState, useUrlStateBatch } from '../../hooks/useUrlState';
 import { ExportCsvButton } from './ExportCsvButton';
@@ -49,6 +50,8 @@ interface DataTableProps<T> {
   noun?: string;
   /** Below 768 px, show each row as a card instead of the table (audit E06). */
   cardsOnPhone?: boolean;
+  /** Beside Export CSV, how many rows it gets: ["school", "schools"] reads "24 schools". */
+  exportCount?: [one: string, many: string];
 }
 
 // Design system "Pagination": 10, 25 (the default), 50 or 100 rows.
@@ -80,6 +83,7 @@ export function DataTable<T>({
   label = 'Table',
   noun,
   cardsOnPhone = false,
+  exportCount,
 }: DataTableProps<T>) {
   // Both stores always exist (hooks can't be conditional); urlState picks one.
   const [localSorting, setLocalSorting] = useState<SortingState>([]);
@@ -189,7 +193,12 @@ export function DataTable<T>({
   return (
     <div className="pb-4">
       {exportCsv && (
-        <div className="flex justify-end px-4 pt-4 pb-3 print:hidden">
+        <div className={classNames('flex items-center gap-3 px-4 pt-4 pb-3 print:hidden', exportCount ? 'justify-between' : 'justify-end')}>
+          {exportCount && (
+            <p className="text-sm font-medium text-neutral-700">
+              {countNoun(table.getPrePaginationRowModel().rows.length, exportCount[0], exportCount[1])}
+            </p>
+          )}
           <ExportCsvButton name={exportCsv.name} columns={exportCsv.columns}
             rows={table.getPrePaginationRowModel().rows.map((r) => r.original)} />
         </div>

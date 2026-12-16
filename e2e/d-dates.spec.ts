@@ -11,7 +11,7 @@ test.use({ timezoneId: 'Asia/Tokyo' });
 test('the Schools activity column gives the last date with its year', async ({ page }) => {
   await signIn(page);
   await open(page, '/schools');
-  await expect(page.locator('main table').getByText(/· last [A-Z][a-z]{2} \d{1,2}, \d{4}$/).first()).toBeVisible();
+  await expect(page.locator('main table').getByText(/^last [A-Z][a-z]{2} \d{1,2}, \d{4}$/).first()).toBeVisible();
 });
 
 test('an activity\'s last edit is a Chicago time marked CT, not the browser\'s', async ({ page }) => {

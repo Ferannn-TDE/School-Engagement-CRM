@@ -3,7 +3,7 @@ import * as XLSX from 'xlsx';
 import { signIn, open, expectNothingRefused } from './helpers';
 
 // Generate lists and Import (design gap D3): the preview fits its card, and the import
-// page shows its steps.
+// page shows its steps and says nothing is saved before you confirm.
 
 test.afterEach(expectNothingRefused);
 
@@ -53,4 +53,15 @@ test('a schools-only file has a Match columns step', async ({ page }) => {
   const steps = page.getByRole('list', { name: 'Import steps' });
   await expect(steps.getByRole('listitem')).toHaveText([/Choose a file/, /Match columns/, /Review and confirm/, /Done/]);
   await expect(steps.locator('[aria-current="step"]')).toHaveText(/Choose a file/);
+});
+
+test('the import says nothing is saved before you confirm, and saves nothing while you review', async ({ page }) => {
+  await signIn(page, 'admin');
+  await open(page, '/import');
+  await expect(page.locator('main').getByText('Nothing is saved until you confirm on the review step.')).toBeVisible();
+  const writes: string[] = [];
+  page.on('request', (r) => { if (r.method() !== 'GET' && r.url().includes('/rest/v1/')) writes.push(`${r.method()} ${r.url()}`); });
+  await chooseWorkbook(page);
+  await expect(page.getByRole('list', { name: 'Import steps' }).locator('[aria-current="step"]')).toHaveText(/Review and confirm/);
+  expect(writes).toEqual([]);
 });

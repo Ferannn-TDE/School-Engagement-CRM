@@ -615,6 +615,9 @@ export function ImportPage() {
           <ImportSteps steps={['Choose a file', 'Match columns', 'Review and confirm', 'Done']}
             current={['upload', 'mapping', 'preview', 'done'].indexOf(step)} />
         )}
+        {(activeTab === 'combined' ? combinedStep : activeTab === 'schools' || activeTab === 'contacts' ? step : 'done') !== 'done' && (
+          <p className="text-sm text-neutral-600">Nothing is saved until you confirm on the review step.</p>
+        )}
 
         {lookupError && activeTab !== 'activities' && activeTab !== 'students' && (
           <LoadError

@@ -5,7 +5,7 @@ import { eventDateText } from '../utils/eventTime';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   School, Users, Calendar, TrendingUp, Upload, ArrowRight,
-  List, Activity,
+  List, Activity, Plus,
 } from 'lucide-react';
 import { Header } from '../components/layout/Header';
 import { MetricCard, Card } from '../components/common/Card';
@@ -41,9 +41,11 @@ export function DashboardPage() {
         subtitle="Overview of your engagement program"
         actions={
           canEdit && (
-            <Button size="sm" variant="secondary" onClick={() => navigate('/import')}>
-              <Upload size={16} />
-              {ACTIONS.importData}
+            // The page's main command (design gap D4). Like the quick action, it opens
+            // Schools to pick the school; Import data stays in Quick actions.
+            <Button size="sm" variant="primary" onClick={() => navigate('/schools')}>
+              <Plus size={16} />
+              {ACTIONS.logActivity}
             </Button>
           )
         }
@@ -51,31 +53,34 @@ export function DashboardPage() {
       <div className="p-4 sm:p-6 lg:p-8 space-y-8">
 
         {/* ── Metric Cards ──────────────────────────────────────────────────── */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <section aria-label="Key figures" className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
           <MetricCard
             title="Active Schools"
             value={figures.activeSchools}
-            subtitle={`${formatCount(figures.totalSchools)} total`}
+            subtitle={`of ${formatCount(figures.totalSchools)} listed`}
             icon={<School size={20} />}
+            compactOnPhone
           />
           <MetricCard
             title="Active Contacts"
             value={figures.activeContacts}
-            subtitle={`${formatCount(figures.totalContacts)} total`}
+            subtitle={`of ${formatCount(figures.totalContacts)} on file`}
             icon={<Users size={20} />}
+            compactOnPhone
           />
           <MetricCard
             title="Upcoming Events"
             value={figures.upcomingEvents}
-            subtitle={`${formatCount(figures.totalEvents)} total`}
+            subtitle={`of ${formatCount(figures.totalEvents)} events`}
             icon={<Calendar size={20} />}
+            compactOnPhone
           />
           {/* Activities — CTA when empty */}
           {figures.activities12 === 0 ? (
             <Card>
               <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-sm font-medium text-neutral-500">Activities (12 mo)</p>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-neutral-500">Activities</p>
                   <p className="mt-1 text-3xl font-bold text-neutral-800">0</p>
                   <Link
                     to="/schools"
@@ -84,20 +89,21 @@ export function DashboardPage() {
                     Log your first activity <ArrowRight size={13} />
                   </Link>
                 </div>
-                <div className="p-3 rounded-lg bg-siue-red/10 text-siue-red shrink-0">
+                <div className="p-3 rounded-lg bg-siue-red/10 text-siue-red shrink-0 hidden sm:block">
                   <TrendingUp size={20} />
                 </div>
               </div>
             </Card>
           ) : (
             <MetricCard
-              title="Activities (12 mo)"
+              title="Activities"
               value={figures.activities12}
-              subtitle={`${formatCount(figures.activitiesAllTime)} all time`}
+              subtitle={`in the past 12 months · ${formatCount(figures.activitiesAllTime)} in all`}
               icon={<TrendingUp size={20} />}
+              compactOnPhone
             />
           )}
-        </div>
+        </section>
 
         {/* ── Engagement Overview ───────────────────────────────────────────── */}
         <Card>

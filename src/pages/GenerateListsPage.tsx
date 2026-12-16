@@ -27,47 +27,44 @@ import { buildEmailList } from '../utils/emailList';
 import { useToday } from '../hooks/useToday';
 import { formatCount } from '../utils/numbers';
 
+// Three columns so the preview fits its card at 1440 (design gap D3): the person with their
+// role beneath, the school with its county beneath, and the email. The files are unchanged.
 function previewColumnsFor(getSchoolById: (id: string) => School | undefined): ColumnDef<Contact, unknown>[] {
   return [
     {
       id: 'name',
-      header: 'Name',
-      meta: { kind: 'primary', width: '10rem' },
+      header: 'Person',
+      meta: { kind: 'primary', width: '9rem' },
       accessorFn: (c) => `${c.firstName} ${c.lastName}`.trim(),
-      cell: ({ getValue }) => <OneLine className="font-medium text-neutral-800">{getValue() as string}</OneLine>,
-    },
-    {
-      accessorKey: 'email',
-      header: 'Email',
-      meta: { kind: 'text', width: '13rem' },
-      cell: ({ row }) => row.original.email
-        ? <OneLine className="text-neutral-700">{row.original.email}</OneLine>
-        : <Missing label="No email" />,
-    },
-    {
-      id: 'role',
-      header: 'Role',
-      meta: { kind: 'badge', width: '9rem' },
-      accessorFn: (c) => contactRoleLabel(c),
-      cell: ({ getValue }) => <Badge variant="info">{getValue() as string}</Badge>,
+      cell: ({ row, getValue }) => (
+        <div className="min-w-0">
+          <OneLine className="font-medium text-neutral-800">{getValue() as string}</OneLine>
+          <OneLine className="text-xs text-neutral-500">{contactRoleLabel(row.original)}</OneLine>
+        </div>
+      ),
     },
     {
       id: 'school',
       header: 'School',
       meta: { kind: 'text', width: '12rem' },
       accessorFn: (c) => getSchoolById(c.schoolId)?.name ?? '',
-      cell: ({ getValue }) => (getValue() as string)
-        ? <OneLine className="text-neutral-700">{getValue() as string}</OneLine>
-        : <Missing label="No school" />,
+      cell: ({ row, getValue }) => {
+        const county = getSchoolById(row.original.schoolId)?.county;
+        return (getValue() as string) ? (
+          <div className="min-w-0">
+            <OneLine className="text-neutral-700">{getValue() as string}</OneLine>
+            {county && <OneLine className="text-xs text-neutral-500">{county}</OneLine>}
+          </div>
+        ) : <Missing label="No school" />;
+      },
     },
     {
-      id: 'county',
-      header: 'County',
-      meta: { kind: 'text', width: '8rem' },
-      accessorFn: (c) => getSchoolById(c.schoolId)?.county ?? '',
-      cell: ({ getValue }) => (getValue() as string)
-        ? <OneLine className="text-neutral-600">{getValue() as string}</OneLine>
-        : <Missing label="No county" />,
+      accessorKey: 'email',
+      header: 'Email',
+      meta: { kind: 'text', width: '14rem' },
+      cell: ({ row }) => row.original.email
+        ? <OneLine className="text-neutral-700">{row.original.email}</OneLine>
+        : <Missing label="No email" />,
     },
   ];
 }

@@ -29,6 +29,7 @@ import { fetchArchivedDirectory, saveDirectoryImport } from '../services/directo
 import { fileHash } from '../utils/activityImportFile';
 import { planDirectoryImport, summarizeDirectoryImport, type Directory, type DirectorySummary, type FileContact, type FileSchool } from '../utils/directoryImport';
 import { DirectoryImportDone, ProblemRows, RowStatusBadge } from '../components/imports/DirectoryImportPanels';
+import { ImportSteps, MatchRules } from '../components/imports/ImportSteps';
 import { districtProblem, matchDistrict } from '../utils/districts';
 import { ArchivedMatchesPanel } from '../components/imports/ArchivedMatchesPanel';
 import { ActivityImport } from '../components/imports/ActivityImport';
@@ -605,6 +606,19 @@ export function ImportPage() {
             ))}
           </fieldset>
         )}
+
+        {activeTab === 'combined' && (
+          <ImportSteps steps={['Choose a file', 'Review and confirm', 'Done']}
+            current={['upload', 'preview', 'done'].indexOf(combinedStep)} />
+        )}
+        {(activeTab === 'schools' || activeTab === 'contacts') && (
+          <ImportSteps steps={['Choose a file', 'Match columns', 'Review and confirm', 'Done']}
+            current={['upload', 'mapping', 'preview', 'done'].indexOf(step)} />
+        )}
+        {(activeTab === 'combined' ? combinedStep : activeTab === 'schools' || activeTab === 'contacts' ? step : 'done') !== 'done' && (
+          <p className="text-sm text-neutral-600">Nothing is saved until you confirm on the review step.</p>
+        )}
+        {(activeTab === 'combined' ? combinedStep : activeTab === 'schools' || activeTab === 'contacts' ? step : 'done') === 'upload' && <MatchRules />}
 
         {lookupError && activeTab !== 'activities' && activeTab !== 'students' && (
           <LoadError

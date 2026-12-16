@@ -27,49 +27,87 @@ import { buildEmailList } from '../utils/emailList';
 import { useToday } from '../hooks/useToday';
 import { formatCount } from '../utils/numbers';
 
+// Three columns so the preview fits its card at 1440 (design gap D3): the person with their
+// role beneath, the school with its county beneath, and the email. The files are unchanged.
 function previewColumnsFor(getSchoolById: (id: string) => School | undefined): ColumnDef<Contact, unknown>[] {
   return [
     {
       id: 'name',
-      header: 'Name',
-      meta: { kind: 'primary', width: '10rem' },
+      header: 'Person',
+      enableSorting: false,
+      meta: { kind: 'primary', width: '9rem' },
       accessorFn: (c) => `${c.firstName} ${c.lastName}`.trim(),
-      cell: ({ getValue }) => <OneLine className="font-medium text-neutral-800">{getValue() as string}</OneLine>,
-    },
-    {
-      accessorKey: 'email',
-      header: 'Email',
-      meta: { kind: 'text', width: '13rem' },
-      cell: ({ row }) => row.original.email
-        ? <OneLine className="text-neutral-700">{row.original.email}</OneLine>
-        : <Missing label="No email" />,
-    },
-    {
-      id: 'role',
-      header: 'Role',
-      meta: { kind: 'badge', width: '9rem' },
-      accessorFn: (c) => contactRoleLabel(c),
-      cell: ({ getValue }) => <Badge variant="info">{getValue() as string}</Badge>,
+      cell: ({ row, getValue }) => (
+        <div className="min-w-0">
+          <OneLine className="font-medium text-neutral-800">{getValue() as string}</OneLine>
+          <OneLine className="text-xs text-neutral-500">{contactRoleLabel(row.original)}</OneLine>
+        </div>
+      ),
     },
     {
       id: 'school',
       header: 'School',
+      enableSorting: false,
       meta: { kind: 'text', width: '12rem' },
       accessorFn: (c) => getSchoolById(c.schoolId)?.name ?? '',
-      cell: ({ getValue }) => (getValue() as string)
-        ? <OneLine className="text-neutral-700">{getValue() as string}</OneLine>
-        : <Missing label="No school" />,
+      cell: ({ row, getValue }) => {
+        const county = getSchoolById(row.original.schoolId)?.county;
+        return (getValue() as string) ? (
+          <div className="min-w-0">
+            <OneLine className="text-neutral-700">{getValue() as string}</OneLine>
+            {county && <OneLine className="text-xs text-neutral-500">{county}</OneLine>}
+          </div>
+        ) : <Missing label="No school" />;
+      },
     },
     {
-      id: 'county',
-      header: 'County',
-      meta: { kind: 'text', width: '8rem' },
-      accessorFn: (c) => getSchoolById(c.schoolId)?.county ?? '',
-      cell: ({ getValue }) => (getValue() as string)
-        ? <OneLine className="text-neutral-600">{getValue() as string}</OneLine>
-        : <Missing label="No county" />,
+      accessorKey: 'email',
+      header: 'Email',
+      enableSorting: false,
+      meta: { kind: 'text', width: '14rem' },
+      cell: ({ row }) => row.original.email
+        ? <OneLine className="text-neutral-700">{row.original.email}</OneLine>
+        : <Missing label="No email" />,
     },
   ];
+}
+
+/**
+ * The preview's one sort control (design gap D3): role and county sit under the name and
+ * school, so they can't be column headers. Blanks go last either way. Only the preview's
+ * order changes: the copied text and files come from the list itself.
+ */
+const PREVIEW_SORTS = [
+  { value: 'person', label: 'Person' },
+  { value: 'school', label: 'School' },
+  { value: 'role', label: 'Role' },
+  { value: 'county', label: 'County' },
+] as const;
+const SORT_OPTIONS = PREVIEW_SORTS.flatMap(({ value, label }) => [
+  { value: `${value}-asc`, label: `${label}, A to Z` },
+  { value: `${value}-desc`, label: `${label}, Z to A` },
+]);
+
+const NATURAL: Intl.CollatorOptions = { numeric: true, sensitivity: 'base' };
+
+function sortPreview(contacts: Contact[], sort: string, getSchoolById: (id: string) => School | undefined): Contact[] {
+  const [key, dir] = sort.split('-');
+  const person = (c: Contact) => `${c.firstName} ${c.lastName}`.trim();
+  const valueOf: Record<string, (c: Contact) => string> = {
+    person,
+    school: (c) => getSchoolById(c.schoolId)?.name ?? '',
+    role: (c) => contactRoleLabel(c),
+    county: (c) => getSchoolById(c.schoolId)?.county ?? '',
+  };
+  const get = valueOf[key] ?? person;
+  const sign = dir === 'desc' ? -1 : 1;
+  return [...contacts].sort((a, b) => {
+    const x = get(a).trim();
+    const y = get(b).trim();
+    if (!x !== !y) return x ? -1 : 1;
+    // Natural order: "Person 2" before "Person 11", as the column headers sorted.
+    return sign * x.localeCompare(y, 'en', NATURAL) || person(a).localeCompare(person(b), 'en', NATURAL);
+  });
 }
 
 export function GenerateListsPage() {
@@ -132,6 +170,9 @@ export function GenerateListsPage() {
   // The copy and the CSV count addresses, not people (audit B11): no blank, repeated or
   // malformed address. Mailing labels are postal and keep every contact.
   const emailList = useMemo(() => buildEmailList(filteredContacts), [filteredContacts]);
+  const [sortRaw, setSort] = useUrlState('sort', 'person-asc');
+  const sort = SORT_OPTIONS.some((o) => o.value === sortRaw) ? sortRaw : 'person-asc';
+  const previewRows = useMemo(() => sortPreview(filteredContacts, sort, getSchoolById), [filteredContacts, sort, getSchoolById]);
   const byEmail = exportFormat !== 'mailing';
 
   const handleCopyEmails = () => {
@@ -313,6 +354,9 @@ export function GenerateListsPage() {
                   {exportFormat === 'email' ? 'Copies' : 'Exports'} {emailList.summary}
                 </p>
               )}
+              <div className="mt-3 max-w-xs">
+                <Select label="Sort by" options={SORT_OPTIONS} value={sort} onChange={(e) => setSort(e.target.value)} />
+              </div>
               {byEmail && emailList.invalid.length > 0 && !list.blocked && (
                 <div role="status" className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
                   <p>{emailList.invalidSummary} They’re left out.</p>
@@ -330,7 +374,7 @@ export function GenerateListsPage() {
               )}
             </div>
             <DataTable label="List preview" noun="contacts"
-              data={filteredContacts}
+              data={previewRows}
               columns={previewColumns}
               emptyMessage="No contacts match your filters. Adjust them to find contacts."
               emptyAction={filtered && <Button variant="secondary" onClick={clearFilters}>Clear filters</Button>}

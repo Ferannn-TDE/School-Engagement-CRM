@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Globe } from 'lucide-react';
-import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 import { Button } from '../common/Button';
 import { useAppContext } from '../../context/useAppContext';
@@ -12,6 +11,7 @@ import type { Contact, School } from '../../types';
 import { useRole } from '../../context/useRole';
 import { writeErrorMessage } from '../../utils/writeErrors';
 import { useConfirm } from '../../hooks/useConfirm';
+import { formatDate } from '../../utils/dates';
 
 /** The value the client has now, for "(you have …)". */
 function schoolValue(s: School, column: string): unknown {
@@ -113,7 +113,7 @@ export function WebsiteUpdates({ school, contacts }: { school: School; contacts:
                 The website now says <strong>{displayValue(item.pending.value)}</strong> — keep yours or use this?
               </p>
               <p className="text-xs text-neutral-500">
-                You have {displayValue(item.current)} · found {format(new Date(item.pending.seenAt), 'MMM d, yyyy')}
+                You have {displayValue(item.current)} · found {formatDate(item.pending.seenAt)}
               </p>
             </div>
             {canEdit ? (

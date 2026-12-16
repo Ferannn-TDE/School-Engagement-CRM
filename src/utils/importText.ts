@@ -1,11 +1,11 @@
 // How an import is described in lists and at the top of its page.
-import { format } from 'date-fns';
 import { activityTypeLabel } from './reportLists';
 import type { ImportListItem } from '../services/importBatchesService';
+import { formatDate, formatDateTime } from './dates';
 
 const n = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString('en-US')} ${count === 1 ? one : many}`;
-export const dayText = (day: string) => format(new Date(`${day.slice(0, 10)}T12:00:00`), 'MMM d, yyyy');
-export const stampText = (iso: string) => format(new Date(iso), 'MMM d, yyyy h:mm a');
+export const dayText = (day: string) => formatDate(day.slice(0, 10));
+export const stampText = (iso: string) => formatDateTime(iso);
 
 /** "Imported Nov 2, 2026 3:15 PM by someone@siue.edu" */
 export const importedStamp = (what: string, at: string, by?: string) => `${what} ${stampText(at)}${by ? ` by ${by}` : ''}`;

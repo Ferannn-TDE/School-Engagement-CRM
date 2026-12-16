@@ -2,7 +2,8 @@ import type { Contact, School } from '../types';
 import { UPDATED_RECENT_MONTHS } from '../constants/reportSettings';
 import { todayDay } from './activityDates';
 import { chicagoParts } from './eventTime';
-import { formatDay, monthsBack } from './reports';
+import { monthsBack } from './reports';
+import { formatDate } from './dates';
 
 // Plain-language freshness labels (db/011, db/027). Verified has no time limit: it's an
 // on/off switch. What ages is the record itself: "Last updated <date> by <who>",
@@ -17,7 +18,7 @@ export interface FreshnessFlag {
   explain: string;
 }
 
-const day = (iso: string) => formatDay(chicagoParts(iso).date);
+const day = (iso: string) => formatDate(iso);
 
 /** Who made a change, as people say it: an email, or "the scraper or database" for the owner connection. */
 export function whoLabel(by: string | undefined): string | undefined {

@@ -1,7 +1,6 @@
 import { eventDateText } from '../../utils/eventTime';
 import { useEffect, useState, type ReactNode } from 'react';
 import { usePendingLoad } from '../../hooks/useLoadedMark';
-import { format } from 'date-fns';
 import { Archive, Pencil } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { focusFirstProblem, MAX, textProblem } from '../../utils/formRules';
@@ -23,6 +22,7 @@ import { activityDateError, EARLIEST_DAY, futureDateNote, hasHappened, latestAct
 import { loadErrorReason, writeErrorMessage } from '../../utils/writeErrors';
 import { fetchImportBatch, fetchVisitorNames, type ImportBatch } from '../../services/importBatchesService';
 import { EventPicker } from '../events/EventPicker';
+import { formatDate, formatDateTime } from '../../utils/dates';
 
 /** Every type an activity can have: the three Log contact methods and imported attendance. */
 const ACTIVITY_TYPES = ['call', 'email', 'visit', 'event_participation', 'other'];
@@ -34,7 +34,7 @@ interface ActivityDetailsProps {
   onArchive: (id: string) => void;
 }
 
-const stamp = (iso: string) => format(new Date(iso), 'MMM d, yyyy h:mm a');
+const stamp = (iso: string) => formatDateTime(iso);
 
 /**
  * One logged activity, from a school's Activity History: everything about it, who
@@ -86,7 +86,7 @@ export function ActivityDetails({ activity, onClose, onArchive }: ActivityDetail
           {activityTypeLabel(activity.activityType, activity.activityTypeOther)}
           {upcoming && <Badge variant="info" className="ml-2 align-middle">Upcoming</Badge>}
         </Field>
-        <Field label="Date">{format(new Date(activity.date), 'EEEE, MMM d, yyyy')}</Field>
+        <Field label="Date">{formatDate(activity.date, { weekday: true })}</Field>
         {/* Calls and emails have no visitors: the row only shows for in-person types. */}
         {IN_PERSON_ACTIVITY_TYPES.includes(activity.activityType) && (
           <Field label="Number of visitors">

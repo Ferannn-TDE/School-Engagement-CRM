@@ -3,7 +3,6 @@ import { usePendingLoad } from '../../hooks/useLoadedMark';
 import { Link } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
 import * as XLSX from 'xlsx';
-import { format } from 'date-fns';
 import { AlertTriangle, CheckCircle, Download, Upload } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Card } from '../common/Card';
@@ -45,6 +44,7 @@ import {
 import { isNoAnswer, loadErrorReason, writeErrorMessage } from '../../utils/writeErrors';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../common/tableColumns';
 import { ScrollRegion } from '../common/ScrollRegion';
+import { formatDate } from '../../utils/dates';
 
 /** Use, Row, In the file, School. */
 const MATCH_COLUMNS: ColumnSpec[] = [{ kind: 'text', width: '4.5rem' }, { kind: 'number', width: '4.5rem' }, { kind: 'text', width: '20rem' }, 'primary'];
@@ -395,7 +395,7 @@ export function ActivityImport() {
             <div className="mb-4"><LoadError title="The import to replace couldn’t be opened" message={replaceError} onRetry={() => setReplaceTry((n) => n + 1)} /></div>
           ) : replacing && (
             <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-neutral-800">
-              <p>You’re replacing <strong>{replacing.fileName}</strong>, imported {format(new Date(replacing.createdAt), 'MMM d, yyyy')}. Check the details, upload the corrected file and save: the old import is rolled back in the same step.</p>
+              <p>You’re replacing <strong>{replacing.fileName}</strong>, imported {formatDate(replacing.createdAt)}. Check the details, upload the corrected file and save: the old import is rolled back in the same step.</p>
               <Button size="sm" variant="ghost" onClick={() => { setReplacing(null); setReplaceId(''); }}>Import as a new list instead</Button>
             </div>
           ))}
@@ -471,7 +471,7 @@ export function ActivityImport() {
                 label="New event name"
                 required
                 placeholder="e.g. Alumni panel"
-                helpText={`Saved with the import as an event on ${details.date ? format(new Date(`${details.date}T12:00:00`), 'MMM d, yyyy') : 'the batch date'}, type Not set, marked “Added from an import”.`}
+                helpText={`Saved with the import as an event on ${details.date ? formatDate(details.date) : 'the batch date'}, type Not set, marked “Added from an import”.`}
                 value={details.newEventName}
                 error={details.newEventName ? newEventError || undefined : undefined}
                 onChange={(e) => setDetails((d) => ({ ...d, newEventName: e.target.value }))}
@@ -527,7 +527,7 @@ export function ActivityImport() {
             <div>
               <h2 className="text-lg font-semibold text-neutral-800">Preview: {preview.fileName}</h2>
               <p className="text-sm text-neutral-500 mt-1">
-                {details.activityType === 'other' ? details.activityTypeOther.trim() : IMPORT_ACTIVITY_TYPES[details.activityType]} on {format(new Date(`${details.date}T12:00:00`), 'MMM d, yyyy')}
+                {details.activityType === 'other' ? details.activityTypeOther.trim() : IMPORT_ACTIVITY_TYPES[details.activityType]} on {formatDate(details.date)}
                 {details.eventId && ` · ${typingEvent ? `${details.newEventName.trim()} (new event)` : state.events.find((e) => e.id === details.eventId)?.name ?? ''}`}. Nothing is saved until you choose Save.
               </p>
             </div>
@@ -538,7 +538,7 @@ export function ActivityImport() {
             <div role="alert" className="mb-4 p-3 rounded-lg border border-error/30 bg-error/5 text-sm text-neutral-800">
               <p className="font-medium flex items-center gap-2"><AlertTriangle size={16} className="text-error" /> This file is already imported</p>
               <p className="mt-1">
-                {alreadyLive.createdBy ?? 'Someone'} imported it on {format(new Date(alreadyLive.createdAt), 'MMM d, yyyy')}, dated {format(new Date(`${alreadyLive.activityDate}T12:00:00`), 'MMM d, yyyy')}. A file can only count once:{' '}
+                {alreadyLive.createdBy ?? 'Someone'} imported it on {formatDate(alreadyLive.createdAt)}, dated {formatDate(alreadyLive.activityDate)}. A file can only count once:{' '}
                 <Link to={`/imports/${alreadyLive.id}`} className="font-medium text-siue-red hover:underline">open that import</Link> to edit it, replace it or roll it back.
               </p>
             </div>

@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { type ColumnDef } from '@tanstack/react-table';
 import { Plus, Calendar, CalendarDays, CalendarX, List, MapPin, Users, Pencil, Archive, Eye } from 'lucide-react';
 import { RowMenu } from '../components/common/RowActions';
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, addMonths, subMonths } from 'date-fns';
+import { startOfMonth, endOfMonth, eachDayOfInterval, getDay, addMonths, subMonths } from 'date-fns';
 import { useToday } from '../hooks/useToday';
 import { eventDateText, newestEventFirst } from '../utils/eventTime';
 import { countText } from '../utils/reportLists';
@@ -29,6 +29,7 @@ import { useRole } from '../context/useRole';
 import { COLUMN_HELP } from '../constants/columnHelp';
 import { ScrollRegion } from '../components/common/ScrollRegion';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { formatMonth, localDayKey, localMonthKey } from '../utils/dates';
 import { ACTIONS } from '../constants/actions';
 
 export function EventsPage() {
@@ -51,7 +52,7 @@ export function EventsPage() {
     const parsed = /^\d{4}-\d{2}$/.test(monthRaw) ? new Date(`${monthRaw}-01T12:00:00`) : null;
     return parsed && !Number.isNaN(parsed.getTime()) ? parsed : new Date(`${today}T12:00:00`);
   }, [monthRaw, today]);
-  const setCalendarMonth = (d: Date) => setMonthRaw(format(d, 'yyyy-MM'));
+  const setCalendarMonth = (d: Date) => setMonthRaw(localMonthKey(d));
 
   const visibleEvents = useMemo(
     () => (showTesting ? state.events : state.events.filter((e) => !isTestingDate(e))),
@@ -178,7 +179,7 @@ export function EventsPage() {
 
   const eventsInMonth = useMemo(
     () =>
-      visibleEvents.filter((e) => e.date?.slice(0, 7) === format(calendarMonth, 'yyyy-MM')),
+      visibleEvents.filter((e) => e.date?.slice(0, 7) === localMonthKey(calendarMonth)),
     [visibleEvents, calendarMonth]
   );
 
@@ -309,7 +310,7 @@ export function EventsPage() {
                 Previous
               </Button>
               <h3 className="text-lg font-semibold text-neutral-800">
-                {format(calendarMonth, 'MMMM yyyy')}
+                {formatMonth(localMonthKey(calendarMonth))}
               </h3>
               <Button variant="ghost" size="sm" onClick={() => setCalendarMonth(addMonths(calendarMonth, 1))}>
                 Next
@@ -328,9 +329,9 @@ export function EventsPage() {
               ))}
               {calendarDays.map((day) => {
                 const dayEvents = eventsInMonth.filter(
-                  (e) => e.date?.slice(0, 10) === format(day, 'yyyy-MM-dd')
+                  (e) => e.date?.slice(0, 10) === localDayKey(day)
                 );
-                const isToday = format(day, 'yyyy-MM-dd') === today;
+                const isToday = localDayKey(day) === today;
                 return (
                   <div
                     key={day.toISOString()}
@@ -345,7 +346,7 @@ export function EventsPage() {
                         isToday ? 'font-bold text-info' : 'text-neutral-500'
                       )}
                     >
-                      {format(day, 'd')}
+                      {day.getDate()}
                     </span>
                     {isToday && (
                       <span className="block text-xs text-info leading-none mt-0.5">Today</span>

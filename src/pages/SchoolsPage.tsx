@@ -3,7 +3,6 @@ import { useState, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { type ColumnDef } from '@tanstack/react-table';
 import { Plus, School, MapPin, ShieldCheck, ShieldOff, CheckCircle } from 'lucide-react';
-import { format } from 'date-fns';
 import { Header } from '../components/layout/Header';
 import { StudentsLoadError } from '../components/siueStudents/StudentsLoadError';
 import { RowAction, RowActions } from '../components/common/RowActions';
@@ -34,6 +33,7 @@ import { contactCountsBySchool, contactCountsOf, hasNoContact } from '../utils/s
 import { useSiueStudents } from '../context/useSiueStudents';
 import { latestStudentTerm, sortableCount, studentCountText, studentsBySchool } from '../utils/siueStudents';
 import { ACTIONS } from '../constants/actions';
+import { formatDate } from '../utils/dates';
 
 type VerifiedTab = 'all' | 'verified' | 'unverified';
 
@@ -214,7 +214,7 @@ export function SchoolsPage() {
           return (
             <OneLine className="text-neutral-700">
               {a.count} {a.count === 1 ? 'activity' : 'activities'}
-              <span className="text-neutral-500"> · last {format(new Date(`${a.last}T12:00:00`), 'MMM d')}</span>
+              <span className="text-neutral-500"> · last {formatDate(a.last)}</span>
             </OneLine>
           );
         },

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { usePendingLoad } from '../../hooks/useLoadedMark';
 import { useDropzone } from 'react-dropzone';
 import * as XLSX from 'xlsx';
-import { format } from 'date-fns';
 import { todayDay } from '../../utils/activityDates';
 import { AlertTriangle, Archive, CheckCircle, Download, Info, RotateCcw, Upload } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -49,6 +48,7 @@ import type { SiueStudentBatch, SiueStudentTermUpload } from '../../types/siueSt
 import { loadErrorReason, writeErrorMessage } from '../../utils/writeErrors';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../common/tableColumns';
 import { ScrollRegion } from '../common/ScrollRegion';
+import { formatDate, formatDateTime } from '../../utils/dates';
 
 // Import → SIUE students: counts of current SIUE students by the high school they came
 // from, for one term (db/033). An upload is the term's complete snapshot and replaces the
@@ -89,7 +89,7 @@ interface Preview {
 }
 
 const placeLabel = (s: { city: string; state: string }) => [s.city, s.state].filter(Boolean).join(', ');
-const when = (iso: string) => format(new Date(iso), 'MMM d, yyyy');
+const when = (iso: string) => formatDate(iso);
 
 function ReplacesNote({ upload }: { upload: SiueStudentTermUpload }) {
   return (
@@ -173,7 +173,7 @@ function RecentUploads({ refreshKey, onChanged }: { refreshKey: number; onChange
                     {b.term} · {b.fileName} <span className="ml-1 inline-block">{s.badge}</span>
                   </p>
                   <p className="text-xs text-neutral-500">
-                    {b.rowCount} row{b.rowCount === 1 ? '' : 's'} · uploaded {format(new Date(b.createdAt), 'MMM d, yyyy h:mm a')}{b.createdBy ? ` by ${b.createdBy}` : ''}
+                    {b.rowCount} row{b.rowCount === 1 ? '' : 's'} · uploaded {formatDateTime(b.createdAt)}{b.createdBy ? ` by ${b.createdBy}` : ''}
                     {s.note ? ` · ${s.note}` : ''}
                   </p>
                 </div>

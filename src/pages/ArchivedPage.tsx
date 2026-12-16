@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePendingLoad } from '../hooks/useLoadedMark';
 import { Archive, RotateCcw } from 'lucide-react';
-import { format } from 'date-fns';
 import { Header } from '../components/layout/Header';
 import { Breadcrumb } from '../components/common/Breadcrumb';
 import { Card } from '../components/common/Card';
@@ -18,6 +17,7 @@ import { useRole } from '../context/useRole';
 import { loadErrorReason, writeErrorMessage } from '../utils/writeErrors';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../components/common/tableColumns';
 import { ScrollRegion } from '../components/common/ScrollRegion';
+import { formatDateTime } from '../utils/dates';
 
 /** Name, Archived (date and time), By, Actions. */
 const COLUMNS: ColumnSpec[] = ['primary', { kind: 'date', width: '12rem' }, { kind: 'text', width: '16rem' }, 'actions'];
@@ -127,7 +127,7 @@ export function ArchivedPage() {
                           {item.detail && <p className="truncate text-xs text-neutral-500" title={item.detail}>{item.detail}</p>}
                         </td>
                         <td className={`${cellClass(COLUMNS[1])} text-neutral-600`}>
-                          {item.archivedAt ? format(new Date(item.archivedAt), 'MMM d, yyyy h:mm a') : <Missing label="Not recorded" />}
+                          {item.archivedAt ? formatDateTime(item.archivedAt) : <Missing label="Not recorded" />}
                         </td>
                         <td className={`${cellClass(COLUMNS[2])} truncate text-neutral-600`} title={item.archivedBy ?? undefined}>{item.archivedBy ?? <Missing label="Not recorded" />}</td>
                         {canEdit && (

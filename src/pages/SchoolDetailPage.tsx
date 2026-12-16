@@ -2,7 +2,6 @@ import { useState, useMemo } from 'react';
 import { createSaveGuard } from '../utils/saveGuard';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Edit, MapPin, Users, Calendar, CalendarX, Archive, School, ArrowLeft, Plus, BookOpen, TrendingUp, ShieldCheck, ShieldOff, Phone, Globe } from 'lucide-react';
-import { format } from 'date-fns';
 import { Header } from '../components/layout/Header';
 import { Card } from '../components/common/Card';
 import { Button } from '../components/common/Button';
@@ -43,6 +42,7 @@ import { RowMenu } from '../components/common/RowActions';
 import { useContactActions } from '../components/contacts/useContactActions';
 import { SchoolStudentsCard } from '../components/siueStudents/SchoolStudentsCard';
 import { ACTIONS } from '../constants/actions';
+import { formatDate } from '../utils/dates';
 
 export function SchoolDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -288,7 +288,7 @@ export function SchoolDetailPage() {
               {busyDates.map((e) => (
                 <li key={e.id} className="flex items-center justify-between gap-4 py-2 text-sm">
                   <span className="text-neutral-700">{e.name}</span>
-                  <span className="text-neutral-500 whitespace-nowrap">{eventDateText(e, 'EEE, MMM d, yyyy')}</span>
+                  <span className="text-neutral-500 whitespace-nowrap">{eventDateText(e)}</span>
                 </li>
               ))}
             </ul>
@@ -479,7 +479,7 @@ export function SchoolDetailPage() {
                   const person = contacts.find((c) => c.id === activity.contactId);
                   const upcoming = !hasHappened(activity, today);
                   const typeLabel = activityTypeLabel(activity.activityType, activity.activityTypeOther);
-                  const day = format(new Date(activity.date), 'MMM d, yyyy');
+                  const day = formatDate(activity.date);
                   return (
                   <li key={activity.id} className="flex items-start gap-2 border-b border-neutral-50 last:border-0">
                     <button

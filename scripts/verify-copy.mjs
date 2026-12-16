@@ -32,6 +32,12 @@ const RULES = [
     // Not part of a longer word: "Generate List" must not match "Generate Lists".
     pattern: new RegExp(`(?<![A-Za-z])(?:${OLD_NAMES.map(escape).join('|')})(?![A-Za-z])`, 'g'),
   },
+  {
+    name: 'date formatted outside src/utils/dates.ts (use formatDate, formatDateTime, formatTime, formatRange or formatMonth)',
+    // date-fns format(), and the browser's own date formatting.
+    pattern: /(?<![\w.])format\(|\.toLocaleDateString\(|\.toLocaleTimeString\(|\bIntl\.DateTimeFormat\b/g,
+    allow: ['src/utils/dates.ts'],
+  },
 ];
 
 function* sourceFiles(dir) {
@@ -69,4 +75,4 @@ if (found.length) {
   for (const f of found) console.error(`  ${f}`);
   process.exit(1);
 }
-console.log('verify:copy: action names come from one list');
+console.log('verify:copy: action names come from one list; dates and numbers go through the shared helpers');

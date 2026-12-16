@@ -40,7 +40,7 @@ export function EventDetails({ event, onEdit }: { event: Event; onEdit?: () => v
         <div className="flex items-start gap-3">
           <dt className="sr-only">Date</dt>
           <Calendar size={16} className="text-neutral-400 mt-0.5 shrink-0" aria-hidden="true" />
-          <dd className="text-neutral-800">{eventDateText(event, 'EEEE, MMMM d, yyyy')}</dd>
+          <dd className="text-neutral-800">{eventDateText(event, { weekday: true })}</dd>
         </div>
         <div className="flex items-start gap-3">
           <dt className="sr-only">Time</dt>

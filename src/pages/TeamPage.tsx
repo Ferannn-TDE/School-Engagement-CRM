@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { usePendingLoad } from '../hooks/useLoadedMark';
-import { format } from 'date-fns';
 import { UserMinus, UserPlus, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Header } from '../components/layout/Header';
@@ -28,6 +27,7 @@ import { IconButton } from '../components/common/IconButton';
 import { Missing } from '../components/common/Missing';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../components/common/tableColumns';
 import { ScrollRegion } from '../components/common/ScrollRegion';
+import { formatDate, formatDateTime } from '../utils/dates';
 
 /** Account, Role, Last change, Actions. */
 const ACCOUNT_COLUMNS: ColumnSpec[] = ['primary', { kind: 'text', width: '19rem' }, { kind: 'text', width: '16rem' }, 'actions'];
@@ -164,7 +164,7 @@ function TeamTables() {
             )}
           </td>
           <td className={`${cellClass(ACCOUNT_COLUMNS[2])} text-neutral-600`}>
-            {m.updatedAt ? `${format(new Date(m.updatedAt), 'MMM d, yyyy')}${m.updatedBy ? ` by ${m.updatedBy}` : ''}` : `Joined ${format(new Date(m.createdAt), 'MMM d, yyyy')}`}
+            {m.updatedAt ? `${formatDate(m.updatedAt)}${m.updatedBy ? ` by ${m.updatedBy}` : ''}` : `Joined ${formatDate(m.createdAt)}`}
           </td>
           <td className={cellClass(ACCOUNT_COLUMNS[3])}>
             <RowActions>
@@ -243,7 +243,7 @@ function TeamTables() {
               <tbody className="divide-y divide-neutral-100">
                 {log.map((c) => (
                   <tr key={c.id} style={{ height: '4rem' }}>
-                    <td className={`${cellClass(LOG_COLUMNS[0])} pl-6 text-neutral-600`}>{format(new Date(c.changedAt), 'MMM d, yyyy h:mm a')}</td>
+                    <td className={`${cellClass(LOG_COLUMNS[0])} pl-6 text-neutral-600`}>{formatDateTime(c.changedAt)}</td>
                     <td className={`${cellClass(LOG_COLUMNS[1])} truncate text-neutral-600`} title={c.changedByEmail}>{c.changedByEmail ?? <Missing label="Not recorded" />}</td>
                     <td className={`${cellClass(LOG_COLUMNS[2])} truncate`} title={c.email ?? c.userId}>{c.email ?? c.userId}</td>
                     <td className={cellClass(LOG_COLUMNS[3])}>{describeChange(c)}</td>

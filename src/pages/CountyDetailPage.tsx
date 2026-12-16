@@ -2,7 +2,6 @@ import { useState, useMemo, useEffect, type ReactNode } from 'react';
 import { usePendingLoad } from '../hooks/useLoadedMark';
 import { useParams, Link, Navigate } from 'react-router-dom';
 import { MapPin, School, Users, Calendar, BookOpen, ChevronUp, ChevronDown, ChevronsUpDown, ArrowLeft } from 'lucide-react';
-import { format } from 'date-fns';
 import { Header } from '../components/layout/Header';
 import { Breadcrumb } from '../components/common/Breadcrumb';
 import { Card, MetricCard } from '../components/common/Card';
@@ -32,6 +31,7 @@ import { programCoverage as programCoverageOf } from '../utils/programCoverage';
 import { useToday } from '../hooks/useToday';
 import { ScrollRegion } from '../components/common/ScrollRegion';
 import { scrollBehavior } from '../hooks/useReducedMotion';
+import { formatDate } from '../utils/dates';
 
 /** School, Type, Contacts, Score, Engagement (the score's band, not the priority tier). */
 const SCHOOL_COLUMNS: ColumnSpec[] = ['primary', { kind: 'badge', width: '9.5rem' }, 'number', 'number', 'badge'];
@@ -464,7 +464,7 @@ export function CountyDetailPage() {
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-neutral-700 truncate">{label}</p>
                       <p className="text-xs text-neutral-500 mt-0.5">
-                        {format(new Date(`${imp.day}T12:00:00`), 'MMM d, yyyy')} · {n} school{n !== 1 ? 's' : ''} from this county
+                        {formatDate(imp.day)} · {n} school{n !== 1 ? 's' : ''} from this county
                         {name && name !== label ? ` · ${name}` : ''}
                       </p>
                     </div>

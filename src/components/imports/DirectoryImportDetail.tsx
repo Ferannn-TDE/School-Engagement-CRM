@@ -7,7 +7,7 @@ import { Badge } from '../common/Badge';
 import { Button } from '../common/Button';
 import { Card } from '../common/Card';
 import { LoadError } from '../common/ErrorBanner';
-import { Modal } from '../common/Modal';
+import { DialogFooter, Modal } from '../common/Modal';
 import { Pagination } from '../common/Pagination';
 import { useAppContext } from '../../context/useAppContext';
 import { useRole } from '../../context/useRole';
@@ -171,10 +171,10 @@ function RollbackDialog({ upload, restore, onClose, onChanged }: { upload: Direc
             {list(leaving)}
           </div>
         )}
-        <div className="flex justify-end gap-3">
+        <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
-          <Button onClick={() => void go()} loading={busy} disabled={!notes || blocking.length > 0}>{restore ? 'Restore' : 'Roll back'}</Button>
-        </div>
+          <Button onClick={() => void go()} loading={busy} pendingLabel={restore ? 'Restoring…' : 'Rolling back…'} disabled={!notes || blocking.length > 0}>{restore ? 'Restore' : 'Roll back'}</Button>
+        </DialogFooter>
       </div>
     </Modal>
   );

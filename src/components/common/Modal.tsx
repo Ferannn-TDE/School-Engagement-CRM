@@ -200,3 +200,15 @@ function DiscardChanges({ onKeep, onDiscard }: { onKeep: () => void; onDiscard: 
     </Modal>
   );
 }
+
+/**
+ * A form's buttons at the foot of its dialog: they stay in view while the form scrolls,
+ * and stay inside the <form>, so Enter and the submit button still work.
+ */
+export function DialogFooter({ children }: { children: ReactNode }) {
+  return (
+    <div className="sticky -bottom-4 z-10 -mx-4 sm:-mx-6 -mb-4 mt-6 flex flex-wrap justify-end gap-3 border-t border-neutral-100 bg-white px-4 sm:px-6 py-3">
+      {children}
+    </div>
+  );
+}

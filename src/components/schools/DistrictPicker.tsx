@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Search } from 'lucide-react';
 import { getDistricts } from '../../services/schoolsService';
 import { classNames } from '../../utils/helpers';
+import { fieldClass } from '../common/Field';
 
 /**
  * A searchable pick from the existing districts in the school's state (the district
@@ -40,10 +41,10 @@ export function DistrictPicker({ value, state, onChange }: {
 
   return (
     <div className="w-full" ref={box}>
-      <label htmlFor="school-district" className="block text-sm font-medium text-neutral-700 mb-1">District</label>
+      <label htmlFor="school-district" className="block text-label text-neutral-700 mb-1">District<span className="font-normal text-supporting"> (optional)</span></label>
       <div className="relative">
         <button id="school-district" type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((o) => !o)}
-          className="flex w-full items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-left text-sm focus:outline-none focus:ring-2 focus:border-siue-red focus:ring-siue-red/30">
+          className={`${fieldClass(undefined)} flex items-center justify-between gap-2 text-left`}>
           <span className={classNames('truncate', !chosen && 'text-neutral-500')}>
             {chosen ? chosen.name : value != null ? 'A district that is no longer listed' : 'No district'}
           </span>

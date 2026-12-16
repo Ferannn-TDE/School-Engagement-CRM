@@ -38,7 +38,7 @@ export function LoginPage() {
           </div>
         </div>
 
-        <h2 className="text-xl font-bold text-neutral-800 mb-1">Sign in</h2>
+        <h1 className="text-xl font-bold text-neutral-800 mb-1">Sign in</h1>
         <p className="text-sm text-neutral-500 mb-6">Access the K-12 outreach dashboard</p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -77,7 +77,7 @@ export function LoginPage() {
             </p>
           )}
 
-          <Button type="submit" className="w-full" loading={loading}>
+          <Button type="submit" className="w-full" loading={loading} pendingLabel="Signing in…">
             Sign in
           </Button>
         </form>

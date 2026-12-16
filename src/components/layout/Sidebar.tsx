@@ -1,5 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
+import { Bug } from 'lucide-react';
 import { classNames } from '../../utils/helpers';
 import { useLayout } from '../../context/useLayout';
 import { rememberedUrl } from '../../hooks/usePlaceMemory';
@@ -31,7 +32,7 @@ function linkFor(path: string, region: Region): string {
 }
 
 export function Sidebar() {
-  const { sidebarOpen, closeSidebar } = useLayout();
+  const { sidebarOpen, closeSidebar, setReportOpen } = useLayout();
   const { canEdit } = useRole();
   // Re-render on every navigation so each link points at that page's last address.
   const location = useLocation();
@@ -98,7 +99,8 @@ export function Sidebar() {
               <span className="text-white font-bold text-sm">SoE</span>
             </div>
             <div>
-              <h1 className="text-sm font-bold text-neutral-800 leading-tight">SIUE Engineering</h1>
+              {/* Not a heading: each page's title is its one main heading. */}
+              <p className="text-sm font-bold text-neutral-800 leading-tight">SIUE Engineering</p>
               <p className="text-xs text-neutral-500">Engagement CRM</p>
             </div>
           </div>
@@ -135,6 +137,18 @@ export function Sidebar() {
             </div>
           ))}
         </nav>
+
+        {/* On a phone "Report a problem" is here, not floating over the page. */}
+        <div className="px-3 pb-2 sm:hidden">
+          <button
+            type="button"
+            onClick={() => { closeSidebar(); setReportOpen(true); }}
+            className="flex w-full items-center gap-3 px-3 py-2.5 min-h-11 rounded-lg text-sm font-medium text-neutral-500 hover:bg-neutral-50 hover:text-neutral-700"
+          >
+            <Bug size={20} aria-hidden="true" />
+            Report a problem
+          </button>
+        </div>
 
         {/* Footer */}
         <div className="px-6 py-4 border-t border-neutral-100">

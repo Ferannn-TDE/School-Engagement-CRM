@@ -7,12 +7,14 @@ import { useId, type ReactNode } from 'react';
  * placeholder is as dark as typed text, so "Leave blank if not counted" could read as
  * a value.
  */
-export function useField({ id, label, help, error, required }: {
+export function useField({ id, label, help, error, required, optional }: {
   id?: string;
   label?: string;
   help: (string | undefined)[];
   error?: string;
   required?: boolean;
+  /** Say "(optional)" after the label (design system "Field": mark optional fields). */
+  optional?: boolean;
 }) {
   const auto = useId();
   const fieldId = id || auto;
@@ -30,6 +32,7 @@ export function useField({ id, label, help, error, required }: {
     <label htmlFor={fieldId} className="block text-label text-neutral-700 mb-1">
       {label}
       {required && <span className="text-error ml-0.5" aria-hidden="true">*</span>}
+      {optional && !required && <span className="font-normal text-supporting"> (optional)</span>}
     </label>
   ) : null;
   const below: ReactNode = (

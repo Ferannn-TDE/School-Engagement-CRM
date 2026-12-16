@@ -10,6 +10,8 @@ interface SelectOption {
 interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label?: string;
   error?: string;
+  /** Say "(optional)" after the label. */
+  optional?: boolean;
   options: SelectOption[];
   /** The empty first choice, e.g. "Choose a school" (a choice, not a hint). */
   placeholder?: string;
@@ -17,8 +19,8 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
 }
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
-  ({ label, error, helpText, options, placeholder, className, id, required, ...props }, ref) => {
-    const { controlProps, labelEl, below } = useField({ id, label, help: [helpText], error, required });
+  ({ label, error, optional, helpText, options, placeholder, className, id, required, ...props }, ref) => {
+    const { controlProps, labelEl, below } = useField({ id, label, help: [helpText], error, required, optional });
     return (
       <div className="w-full">
         {labelEl}

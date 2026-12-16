@@ -428,7 +428,8 @@ export function ActivityImport() {
             />
             <EventPicker
               id="activity-import-event"
-              label={attendance ? 'Which event is this list from?' : 'Linked event (optional)'}
+              label={attendance ? 'Which event is this list from?' : 'Linked event'}
+              optional={!attendance}
               value={details.eventId}
               near={details.date}
               placeholder={attendance && !details.eventAnswered ? 'Choose an event, or “No event”' : undefined}
@@ -442,6 +443,7 @@ export function ActivityImport() {
             />
             <Input
               label="Description"
+              optional
               value={details.description}
               error={descriptionError || undefined}
               onChange={(e) => setDetails((d) => ({ ...d, description: e.target.value }))}
@@ -697,7 +699,7 @@ export function ActivityImport() {
             )}
             <div className="flex gap-2">
               <Button variant="ghost" onClick={reset} disabled={saving}>Cancel</Button>
-              <Button onClick={() => void save()} loading={saving} disabled={saving || plan.length === 0 || !!alreadyLive || visitorErrorRows.length > 0}>
+              <Button onClick={() => void save()} loading={saving} pendingLabel="Saving…" disabled={saving || plan.length === 0 || !!alreadyLive || visitorErrorRows.length > 0}>
                 {replacing ? 'Replace with' : 'Save'} {plan.length} activit{plan.length === 1 ? 'y' : 'ies'}
               </Button>
             </div>

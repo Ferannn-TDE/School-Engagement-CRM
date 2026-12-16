@@ -685,6 +685,7 @@ export function SiueStudentImport() {
               <Button
                 onClick={() => void save()}
                 loading={saving}
+                pendingLabel="Saving…"
                 // Without the current uploads it couldn't say that this one replaces another.
                 disabled={saving || !data || plan.savedTotal === 0 || plan.problems.length > 0 || repeatBlocked}
               >

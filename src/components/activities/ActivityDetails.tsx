@@ -9,6 +9,7 @@ import { Input } from '../common/Input';
 import { Select } from '../common/Select';
 import { Textarea } from '../common/Textarea';
 import { Button } from '../common/Button';
+import { DialogFooter } from '../common/Modal';
 import { Badge } from '../common/Badge';
 import { LoadError } from '../common/ErrorBanner';
 import { useAppContext } from '../../context/useAppContext';
@@ -133,21 +134,19 @@ export function ActivityDetails({ activity, onClose, onArchive }: ActivityDetail
         )}
       </dl>
 
-      <div className="flex flex-wrap justify-between gap-3 pt-4 border-t border-neutral-100">
-        {canEdit ? (
-          <Button variant="ghost" type="button" onClick={() => onArchive(activity.id)} className="text-neutral-700 hover:text-error">
+      <DialogFooter>
+        {canEdit && (
+          <Button variant="ghost" type="button" onClick={() => onArchive(activity.id)} className="mr-auto text-neutral-700 hover:text-error">
             <Archive size={14} /> Archive
           </Button>
-        ) : <span />}
-        <div className="flex gap-3">
-          <Button variant="ghost" type="button" onClick={onClose}>Close</Button>
-          {canEdit && (
-            <Button type="button" onClick={() => setEditing(true)}>
-              <Pencil size={14} /> Edit
-            </Button>
-          )}
-        </div>
-      </div>
+        )}
+        <Button variant="ghost" type="button" onClick={onClose}>Close</Button>
+        {canEdit && (
+          <Button type="button" onClick={() => setEditing(true)}>
+            <Pencil size={14} /> Edit
+          </Button>
+        )}
+      </DialogFooter>
     </div>
   );
 }
@@ -298,6 +297,7 @@ function ActivityEditForm({ activity, onCancel, onSaved, save }: {
         <Input
           id="activity-edit-visitors"
           label="Number of visitors"
+          optional
           type="text"
           inputMode="numeric"
           placeholder="Leave blank if not counted"
@@ -311,6 +311,7 @@ function ActivityEditForm({ activity, onCancel, onSaved, save }: {
         <Select
           id="activity-edit-contact"
           label="Who you spoke to"
+          optional
           placeholder={contactOptions.length ? 'Not a specific person' : 'No contacts on file for this school'}
           options={contactOptions}
           value={contactId}
@@ -319,23 +320,24 @@ function ActivityEditForm({ activity, onCancel, onSaved, save }: {
         <EventPicker
           id="activity-edit-event"
           label="Event"
+          optional
           value={eventId}
           near={date}
           allowCreate
           onChange={(id) => setEventId(id)}
         />
       </div>
-      <Textarea id="activity-edit-notes" label="Description" rows={3} value={notes} error={notesError || undefined} onChange={(e) => setNotes(e.target.value)} />
+      <Textarea id="activity-edit-notes" label="Description" optional rows={3} value={notes} error={notesError || undefined} onChange={(e) => setNotes(e.target.value)} />
       {activity.importBatchId && (
         <p className="text-xs text-neutral-500">
           This activity came from an import. Editing it changes only this activity; archiving the import still includes it.
         </p>
       )}
       {error && <p role="alert" className="text-sm text-error">{error}</p>}
-      <div className="flex justify-end gap-3 pt-4 border-t border-neutral-100">
+      <DialogFooter>
         <Button variant="ghost" type="button" onClick={onCancel} disabled={saving}>Cancel</Button>
-        <Button type="submit" loading={saving}>Save changes</Button>
-      </div>
+        <Button type="submit" loading={saving} pendingLabel="Saving…">Save changes</Button>
+      </DialogFooter>
     </form>
   );
 }

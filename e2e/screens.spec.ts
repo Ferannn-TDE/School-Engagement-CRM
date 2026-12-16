@@ -9,7 +9,7 @@ import { signIn, open } from './helpers';
 const DIR = process.env.SCREENS_DIR ?? 'audit/phase5-screens/latest';
 test.skip(!process.env.SCREENS, 'screenshots only on request');
 
-const SHOTS: { name: string; path: string; act?: (page: Page) => Promise<void>; full?: boolean }[] = [
+const SHOTS: { name: string; path: string; act?: (page: Page) => Promise<void>; full?: boolean; signedOut?: boolean }[] = [
   { name: 'dashboard', path: '/' },
   { name: 'schools', path: '/schools' },
   {
@@ -50,6 +50,33 @@ const SHOTS: { name: string; path: string; act?: (page: Page) => Promise<void>; 
   } },
   { name: 'schools-page-of-10', path: '/schools?size=10', full: true },
   { name: 'school-detail', path: '/schools/FAKE-002' },
+  // 5c-2: every screen, and the form dialogs whose buttons move to a footer.
+  { name: 'import-activities', path: '/import?tab=activities' },
+  { name: 'imports', path: '/imports' },
+  { name: 'import-detail', path: '/imports/20000000-0000-4000-8000-000000000001' },
+  { name: 'reports', path: '/reports' },
+  { name: 'meeting-summary', path: '/reports/summary' },
+  { name: 'priorities', path: '/priorities' },
+  { name: 'counties', path: '/counties' },
+  { name: 'county-detail', path: '/counties/IL/Madison' },
+  { name: 'team', path: '/settings/team' },
+  { name: 'settings', path: '/settings' },
+  { name: 'archived', path: '/settings/archived' },
+  { name: 'login', path: '/login', signedOut: true },
+  { name: 'signup', path: '/signup', signedOut: true },
+  { name: 'schools-no-match', path: '/schools?q=zzzz' },
+  { name: 'add-school-dialog', path: '/schools', act: async (page) => {
+    await page.getByRole('button', { name: /Add School/i }).first().click();
+    await page.getByRole('dialog').waitFor();
+  } },
+  { name: 'log-contact-dialog', path: '/schools/FAKE-002', act: async (page) => {
+    await page.getByRole('button', { name: /Log contact/i }).first().click();
+    await page.getByRole('dialog').waitFor();
+  } },
+  { name: 'edit-import-dialog', path: '/imports/20000000-0000-4000-8000-000000000001', act: async (page) => {
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await page.getByRole('dialog').waitFor();
+  } },
   { name: 'edit-contact-dialog', path: '/contacts', act: async (page) => {
     await page.getByRole('button', { name: /^Actions for/ }).first().click();
     await page.getByRole('menuitem', { name: /edit/i }).click();
@@ -63,8 +90,11 @@ for (const width of [1440, 375]) {
     test(`${shot.name} @${width}`, async ({ page }) => {
       mkdirSync(DIR, { recursive: true });
       await page.setViewportSize({ width, height: width < 600 ? 812 : 900 });
-      await signIn(page, 'admin');
-      await open(page, shot.path);
+      if (shot.signedOut) await page.goto(shot.path);
+      else {
+        await signIn(page, 'admin');
+        await open(page, shot.path);
+      }
       if (shot.act) await shot.act(page);
       await page.waitForTimeout(300);
       await page.screenshot({ path: `${DIR}/${shot.name}-${width}.png`, fullPage: shot.full ?? false });

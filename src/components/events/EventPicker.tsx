@@ -10,10 +10,13 @@ import { classNames } from '../../utils/helpers';
 import { Modal } from '../common/Modal';
 import { EventForm } from './EventForm';
 import type { Event } from '../../types';
+import { fieldClass } from '../common/Field';
 
 interface EventPickerProps {
   id: string;
   label: string;
+  /** Say "(optional)" after the label. */
+  optional?: boolean;
   /** The chosen event's id, or '' for none. */
   value: string;
   onChange: (eventId: string, event?: Event) => void;
@@ -43,7 +46,7 @@ export const NEW_EVENT = '__new__';
  * filtered as you type by name or place, with "No event" at the top and, for editors,
  * "Create new event" at the bottom.
  */
-export function EventPicker({ id, label, value, onChange, near, allowCreate, allowTypedName, noneLabel = 'No event', linkableOnly = true, placeholder }: EventPickerProps) {
+export function EventPicker({ id, label, optional, value, onChange, near, allowCreate, allowTypedName, noneLabel = 'No event', linkableOnly = true, placeholder }: EventPickerProps) {
   const { state } = useAppContext();
   const { canEdit } = useRole();
   const [open, setOpen] = useState(false);
@@ -90,7 +93,9 @@ export function EventPicker({ id, label, value, onChange, near, allowCreate, all
 
   return (
     <div className="w-full" ref={box}>
-      <label htmlFor={id} className="block text-sm font-medium text-neutral-700 mb-1">{label}</label>
+      <label htmlFor={id} className="block text-label text-neutral-700 mb-1">
+        {label}{optional && <span className="font-normal text-supporting"> (optional)</span>}
+      </label>
       <div className="relative">
         <button
           ref={trigger}
@@ -99,7 +104,7 @@ export function EventPicker({ id, label, value, onChange, near, allowCreate, all
           aria-haspopup="listbox"
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
-          className="flex w-full items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-left text-sm focus:outline-none focus:ring-2 focus:border-siue-red focus:ring-siue-red/30"
+          className={`${fieldClass(undefined)} flex items-center justify-between gap-2 text-left`}
         >
           <span className={classNames('truncate', !chosen && 'text-neutral-500')}>
             {chosen ? `${chosen.name} (${when(chosen)})` : value === NEW_EVENT ? 'Other: a new event (type its name below)' : value ? 'An event that is no longer listed' : placeholder ?? noneLabel}

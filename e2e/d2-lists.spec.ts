@@ -32,3 +32,9 @@ test('an unverified school is marked beside its name', async ({ page }) => {
   const firstName = page.locator('main table tbody tr').first().locator('td').first();
   await expect(firstName.getByText('Unverified', { exact: true })).toBeVisible();
 });
+
+test('the Contacts header gives the active count', async ({ page }) => {
+  await signIn(page);
+  await open(page, '/contacts');
+  await expect(page.getByText(/^\d[\d,]* contacts on file · \d[\d,]* active$/)).toBeVisible();
+});

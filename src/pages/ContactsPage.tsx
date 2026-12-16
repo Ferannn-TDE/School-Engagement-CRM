@@ -182,7 +182,7 @@ export function ContactsPage() {
     <div>
 <Header
         title="Contacts"
-        subtitle={`${formatCount(state.contacts.length)} contacts in database`}
+        subtitle={`${formatCount(state.contacts.length)} contacts on file · ${formatCount(state.contacts.filter((c) => c.isActive).length)} active`}
         actions={
           canEdit &&
           <Button size="sm" onClick={() => setShowAddModal(true)}>

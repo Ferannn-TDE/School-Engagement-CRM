@@ -27,11 +27,16 @@ for (const [path, noun] of [['/schools', 'schools'], ['/contacts', 'contacts']] 
   });
 }
 
-test('an unverified school is marked beside its name', async ({ page }) => {
+test('a verified school is marked beside its name, and an unverified one is not', async ({ page }) => {
+  // On production nearly every school is unverified, so the exception is the verified one.
   await signIn(page);
+  await open(page, '/schools?tab=verified');
+  const verifiedName = page.locator('main table tbody tr').first().locator('td').first();
+  await expect(verifiedName.getByText('Verified', { exact: true })).toBeVisible();
   await open(page, '/schools?tab=unverified');
-  const firstName = page.locator('main table tbody tr').first().locator('td').first();
-  await expect(firstName.getByText('Unverified', { exact: true })).toBeVisible();
+  const unverifiedName = page.locator('main table tbody tr').first().locator('td').first();
+  await expect(unverifiedName).toBeVisible();
+  await expect(unverifiedName.getByText(/^(Verified|Unverified)$/)).toHaveCount(0);
 });
 
 test('the Contacts header gives the active count', async ({ page }) => {

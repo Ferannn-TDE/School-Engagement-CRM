@@ -6,6 +6,7 @@ import { eventTimeText, eventDateText } from '../../utils/eventTime';
 import { eventTypeLabel } from '../../utils/labels';
 import { Button } from '../common/Button';
 import { useAppContext } from '../../context/useAppContext';
+import { formatCount } from '../../utils/numbers';
 
 /** One school on an event: its name and place, linked to its page. */
 function SchoolLine({ id }: { id: string }) {
@@ -79,7 +80,7 @@ export function EventDetails({ event, onEdit }: { event: Event; onEdit?: () => v
             {participants.length > 0 && (
               <div>
                 <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">
-                  Participating schools ({participants.length})
+                  Participating schools ({formatCount(participants.length)})
                 </p>
                 <ul className="space-y-1">
                   {participants.map((id) => <li key={id}><SchoolLine id={id} /></li>)}

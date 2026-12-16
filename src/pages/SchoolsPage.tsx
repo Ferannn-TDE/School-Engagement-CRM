@@ -34,6 +34,7 @@ import { useSiueStudents } from '../context/useSiueStudents';
 import { latestStudentTerm, sortableCount, studentCountText, studentsBySchool } from '../utils/siueStudents';
 import { ACTIONS } from '../constants/actions';
 import { formatDate } from '../utils/dates';
+import { formatCount } from '../utils/numbers';
 
 type VerifiedTab = 'all' | 'verified' | 'unverified';
 
@@ -190,7 +191,7 @@ export function SchoolsPage() {
         cell: ({ row, getValue }) => {
           const { onFile } = contactCountsOf(contactCounts, row.original.id);
           return (
-            <span className="tabular-nums" title={`${onFile.toLocaleString()} on file, active or not`}>
+            <span className="tabular-nums" title={`${formatCount(onFile)} on file, active or not`}>
               {getValue() as number}
             </span>
           );
@@ -278,7 +279,7 @@ export function SchoolsPage() {
     <div>
 <Header
         title="Schools"
-        subtitle={`${state.schools.length.toLocaleString()} schools in directory`}
+        subtitle={`${formatCount(state.schools.length)} schools in directory`}
         actions={
           canEdit && (
             <Button size="sm" onClick={() => setShowAddModal(true)}>
@@ -327,7 +328,7 @@ export function SchoolsPage() {
               title="Marks the schools shown below, with the search and filters applied"
             >
               <CheckCircle size={14} />
-              Mark All Verified ({shownPlan.ids.length})
+              {ACTIONS.verifyAll} ({formatCount(shownPlan.ids.length)})
             </Button>
           )}
           {verifyPlan && (

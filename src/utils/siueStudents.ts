@@ -6,6 +6,7 @@ import { SIUE_TERMS, type Term } from '../constants/reportSettings';
 import type { ActivityRecord, School } from '../types';
 import type { SiueStudentData, SiueStudentOther, SiueStudentType } from '../types/siueStudents';
 import { countyOf, dayOf, type Day } from './reports';
+import { formatCount } from './numbers';
 
 /** Below this, a count is shown as "fewer than 5". */
 export const SMALL_COUNT = 5;
@@ -13,12 +14,12 @@ export const FEWER_THAN = `fewer than ${SMALL_COUNT}`;
 
 /** Every displayed or exported count: "fewer than 5" under 5, else the number with commas. */
 export function studentCountText(n: number): string {
-  return n < SMALL_COUNT ? FEWER_THAN : n.toLocaleString('en-US');
+  return n < SMALL_COUNT ? FEWER_THAN : formatCount(n);
 }
 
 /** "12 students", "fewer than 5 students", "1 student" never appears. */
 export function studentsText(n: number): string {
-  return n < SMALL_COUNT ? `${FEWER_THAN} students` : `${n.toLocaleString('en-US')} students`;
+  return n < SMALL_COUNT ? `${FEWER_THAN} students` : `${formatCount(n)} students`;
 }
 
 /**

@@ -14,6 +14,7 @@ import { todayDay } from '../utils/activityDates';
 import { importSummary, importedStamp } from '../utils/importText';
 import { loadErrorReason } from '../utils/writeErrors';
 import { fetchImportPage, type ImportListItem } from '../services/importBatchesService';
+import { formatCount } from '../utils/numbers';
 
 const PER_PAGE = 25;
 const button = 'inline-flex items-center rounded-lg border px-3 py-1.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-siue-red';
@@ -48,7 +49,7 @@ export function ImportsPage() {
       <div className="p-4 sm:p-6 lg:p-8 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-neutral-600">
-            {counted.importedActivities.toLocaleString('en-US')} activit{counted.importedActivities === 1 ? 'y' : 'ies'} from {counted.importedLists.toLocaleString('en-US')} imported list{counted.importedLists === 1 ? '' : 's'} count{counted.importedLists === 1 ? 's' : ''} in the reports.
+            {formatCount(counted.importedActivities)} activit{counted.importedActivities === 1 ? 'y' : 'ies'} from {formatCount(counted.importedLists)} imported list{counted.importedLists === 1 ? '' : 's'} count{counted.importedLists === 1 ? 's' : ''} in the reports.
           </p>
           {canEdit && (
             <div className="flex flex-wrap gap-2">

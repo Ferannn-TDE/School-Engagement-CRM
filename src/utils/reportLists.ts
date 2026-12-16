@@ -11,6 +11,7 @@ import { csvField } from './spreadsheetSafe';
 import { ContactMethodLabels } from '../types';
 import { EVENT_ATTENDANCE_TYPE } from '../constants/reportSettings';
 import { dayOf, formatDay, type Day, type ReportInput } from './reports';
+import { formatCount } from './numbers';
 
 export interface ListColumn {
   key: string;
@@ -36,7 +37,7 @@ export interface ListSpec {
 /** "1 phone call", "3 visits", "2 attendance rows". */
 export function activityCount(type: string, n: number): string {
   const label = type === EVENT_ATTENDANCE_TYPE ? 'attendance row' : activityTypeLabel(type).toLowerCase();
-  return `${n.toLocaleString('en-US')} ${label}${n === 1 ? '' : 's'}`;
+  return `${formatCount(n)} ${label}${n === 1 ? '' : 's'}`;
 }
 
 /** An activity type as people say it; with `other`, the "Please specify" text for Other (db/028). */
@@ -46,9 +47,8 @@ export function activityTypeLabel(type: string, other?: string): string {
   return ContactMethodLabels[type] ?? type.replace(/_/g, ' ');
 }
 
-export const fmt = (n: number) => n.toLocaleString('en-US');
 /** A count that may not be recorded: a dash when blank, never 0 (docs/numbers.md R15). */
-export const countText = (n: number | null | undefined) => (n == null ? '—' : fmt(n));
+export const countText = (n: number | null | undefined) => (n == null ? '—' : formatCount(n));
 export const pct = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : 0);
 /** A share as text: "92%", or "under 1%" when it's more than nothing but rounds to 0. */
 export const pctText = (part: number, whole: number) => (part > 0 && pct(part, whole) === 0 ? 'under 1%' : `${pct(part, whole)}%`);

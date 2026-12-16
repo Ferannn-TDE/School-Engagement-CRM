@@ -49,6 +49,7 @@ import { loadErrorReason, writeErrorMessage } from '../../utils/writeErrors';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../common/tableColumns';
 import { ScrollRegion } from '../common/ScrollRegion';
 import { formatDate, formatDateTime } from '../../utils/dates';
+import { formatCount } from '../../utils/numbers';
 
 // Import → SIUE students: counts of current SIUE students by the high school they came
 // from, for one term (db/033). An upload is the term's complete snapshot and replaces the
@@ -553,7 +554,7 @@ export function SiueStudentImport() {
           <div className="flex flex-wrap gap-2 mb-6 text-sm">
             {groups.map((g) => (
               <a key={g.outcome} href={`#ss-${g.outcome}`} className="px-3 py-1.5 rounded-full bg-neutral-100 text-neutral-700 hover:bg-neutral-200">
-                {GROUP_LABELS[g.outcome]} <strong>{g.rows.length}</strong>
+                {GROUP_LABELS[g.outcome]} <strong>{formatCount(g.rows.length)}</strong>
               </a>
             ))}
           </div>
@@ -564,7 +565,7 @@ export function SiueStudentImport() {
             rows.length === 0 ? null : (
               <section key={outcome} id={`ss-${outcome}`} className="mb-6" aria-label={GROUP_LABELS[outcome]}>
                 <h3 className="text-sm font-semibold text-neutral-800 mb-1">
-                  {GROUP_LABELS[outcome]} <span className="font-normal text-neutral-500">({rows.length} {rows.length === 1 ? 'row' : 'rows'})</span>
+                  {GROUP_LABELS[outcome]} <span className="font-normal text-neutral-500">({formatCount(rows.length)} {rows.length === 1 ? 'row' : 'rows'})</span>
                 </h3>
                 <p className="text-xs text-neutral-500 mb-2">{GROUP_HELP[outcome]}</p>
                 <ScrollRegion label={GROUP_LABELS[outcome]}>
@@ -669,7 +670,7 @@ export function SiueStudentImport() {
           <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-neutral-200">
             <p className="text-sm text-neutral-700">
               <strong>{studentsText(plan.savedTotal)}</strong> in {preview.term}: {studentCountText(atSchools)} from {schoolCount} school{schoolCount === 1 ? '' : 's'} in our list,
-              {' '}{studentCountText(elsewhere)} from {plan.other.length} other{plan.other.length === 1 ? '' : 's'} kept by name.
+              {' '}{studentCountText(elsewhere)} from {formatCount(plan.other.length)} other{plan.other.length === 1 ? '' : 's'} kept by name.
             </p>
             {plan.problems.length > 0 && (
               <div role="alert" className="w-full text-sm text-error">

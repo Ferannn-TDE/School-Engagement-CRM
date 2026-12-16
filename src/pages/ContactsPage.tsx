@@ -24,6 +24,7 @@ import { RowMenu } from '../components/common/RowActions';
 import { Missing } from '../components/common/Missing';
 import { useContactActions } from '../components/contacts/useContactActions';
 import { ACTIONS } from '../constants/actions';
+import { formatCount } from '../utils/numbers';
 
 type VerifiedTab = 'all' | 'verified' | 'unverified';
 
@@ -181,7 +182,7 @@ export function ContactsPage() {
     <div>
 <Header
         title="Contacts"
-        subtitle={`${state.contacts.length.toLocaleString()} contacts in database`}
+        subtitle={`${formatCount(state.contacts.length)} contacts in database`}
         actions={
           canEdit &&
           <Button size="sm" onClick={() => setShowAddModal(true)}>

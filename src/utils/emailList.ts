@@ -4,6 +4,7 @@
  * spaces) is kept once, the first contact's, and an address that fails a basic format
  * check is left out and listed to fix on the contact. Contact data is never changed.
  */
+import { formatCount } from './numbers';
 
 // A basic format check, not proof the mailbox exists. The part before @ is dot-separated
 // words with no leading, trailing or doubled dot; the domain is two or more labels, each
@@ -32,7 +33,7 @@ export interface EmailList<T> {
   invalidSummary: string;
 }
 
-const count = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+const count = (n: number, one: string, many: string) => `${formatCount(n)} ${n === 1 ? one : many}`;
 
 export function buildEmailList<T extends { email?: string | null }>(list: T[]): EmailList<T> {
   const seen = new Set<string>();
@@ -58,6 +59,6 @@ export function buildEmailList<T extends { email?: string | null }>(list: T[]): 
   const summary = `${count(addresses.length, 'address', 'addresses')}${left.length ? ` (${left.join(', ')})` : ''}`;
   const invalidSummary = invalid.length === 0 ? ''
     : invalid.length === 1 ? '1 address looks invalid. Fix it on the contact.'
-    : `${invalid.length.toLocaleString()} addresses look invalid. Fix them on the contact.`;
+    : `${formatCount(invalid.length)} addresses look invalid. Fix them on the contact.`;
   return { addresses, contacts, noEmail, duplicates, invalid, summary, invalidSummary };
 }

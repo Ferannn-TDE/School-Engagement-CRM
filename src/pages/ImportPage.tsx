@@ -39,6 +39,7 @@ import { useRole } from '../context/useRole';
 import { isNoAnswer, loadErrorReason, NO_EDIT_ACCESS, writeErrorMessage } from '../utils/writeErrors';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../components/common/tableColumns';
 import { ScrollRegion } from '../components/common/ScrollRegion';
+import { formatCount } from '../utils/numbers';
 
 /** Name, County, City, Type, Status. */
 const SCHOOL_PREVIEW: ColumnSpec[] = ['primary', 'text', 'text', { kind: 'text', width: '9rem' }, { kind: 'badge', width: '11rem' }];
@@ -139,7 +140,7 @@ function DistrictWarnings({ rows }: { rows: { row: number; school: string; distr
   return (
     <div role="status" className="mb-4 p-4 rounded-lg border border-warning/30 bg-warning/10 text-sm">
       <p className="font-medium text-neutral-800 mb-1">
-        {problems.length} district name{problems.length === 1 ? '' : 's'} not matched. Those schools are saved without a district; no district is created.
+        {formatCount(problems.length)} district name{problems.length === 1 ? '' : 's'} not matched. Those schools are saved without a district; no district is created.
       </p>
       <ul className="list-disc ml-5 text-neutral-700 space-y-0.5">
         {problems.slice(0, 20).map((p) => (
@@ -280,7 +281,7 @@ export function ImportPage() {
       setStep('done');
       setCombinedStep('done');
       const added = summary.schoolsCreated + summary.contactsCreated;
-      if (summary.problems.length) toast.error(`Imported, but ${summary.problems.length} row${summary.problems.length === 1 ? '' : 's'} couldn’t be saved. See the summary.`);
+      if (summary.problems.length) toast.error(`Imported, but ${formatCount(summary.problems.length)} row${summary.problems.length === 1 ? '' : 's'} couldn’t be saved. See the summary.`);
       else toast.success(`Import complete: ${added} new, ${summary.contactsUpdated} updated`);
     } catch (err) {
       console.error('Import failed:', err);
@@ -705,14 +706,14 @@ export function ImportPage() {
                       <SchoolIcon size={16} className="text-siue-red" />
                       <p className="text-base font-semibold text-neutral-800">Schools</p>
                     </div>
-                    <p className="text-2xl font-bold text-neutral-800">{combinedPreview.schoolRows.length}</p>
+                    <p className="text-2xl font-bold text-neutral-800">{formatCount(combinedPreview.schoolRows.length)}</p>
                     {existingSchools > 0 && (
                       <p className="text-xs text-warning mt-1">
                         {existingSchools} already exist{existingSchools === 1 ? 's' : ''} and won’t be changed. Updating existing schools from a combined file is turned off for now; contacts in the file are still added to them.
                       </p>
                     )}
                     <p className="text-xs text-neutral-500 mt-1">
-                      {plan.schools.length} new school{plan.schools.length === 1 ? '' : 's'}
+                      {formatCount(plan.schools.length)} new school{plan.schools.length === 1 ? '' : 's'}
                     </p>
                   </div>
                   <div className="p-4 bg-neutral-50 rounded-lg">
@@ -720,7 +721,7 @@ export function ImportPage() {
                       <Users size={16} className="text-siue-red" />
                       <p className="text-base font-semibold text-neutral-800">Contacts</p>
                     </div>
-                    <p className="text-2xl font-bold text-neutral-800">{combinedPreview.contactRows.length}</p>
+                    <p className="text-2xl font-bold text-neutral-800">{formatCount(combinedPreview.contactRows.length)}</p>
                     <p className="text-xs text-neutral-500 mt-1">linked by school name, with its city and state when the file gives them</p>
                   </div>
                 </div>
@@ -775,7 +776,7 @@ export function ImportPage() {
                       </table>
                       {combinedPreview.schoolRows.length > 8 && (
                         <p className="text-xs text-neutral-500 p-3 text-center bg-neutral-50">
-                          Showing first 8 of {combinedPreview.schoolRows.length} schools
+                          Showing first 8 of {formatCount(combinedPreview.schoolRows.length)} schools
                         </p>
                       )}
                     </ScrollRegion>
@@ -812,7 +813,7 @@ export function ImportPage() {
                       </table>
                       {combinedPreview.contactRows.length > 8 && (
                         <p className="text-xs text-neutral-500 p-3 text-center bg-neutral-50">
-                          Showing first 8 of {combinedPreview.contactRows.length} contacts
+                          Showing first 8 of {formatCount(combinedPreview.contactRows.length)} contacts
                         </p>
                       )}
                     </ScrollRegion>
@@ -833,7 +834,7 @@ export function ImportPage() {
                     ) : toSave === 0 ? (
                       <>Nothing new to import</>
                     ) : (
-                      <>Import {plan.schools.length} school{plan.schools.length === 1 ? '' : 's'} and {plan.contacts.length} contact{plan.contacts.length === 1 ? '' : 's'}</>
+                      <>Import {formatCount(plan.schools.length)} school{plan.schools.length === 1 ? '' : 's'} and {formatCount(plan.contacts.length)} contact{plan.contacts.length === 1 ? '' : 's'}</>
                     )}
                   </Button>
                 </div>
@@ -894,7 +895,7 @@ export function ImportPage() {
                     <h2 className="text-lg font-semibold text-neutral-800">Map Columns</h2>
                     <p className="text-sm text-neutral-500 flex items-center gap-2 mt-1">
                       <FileSpreadsheet size={16} />
-                      {fileName} - {parsedData.length} rows found
+                      {fileName} - {formatCount(parsedData.length)} rows found
                     </p>
                   </div>
                   <Button variant="ghost" size="sm" onClick={reset}>
@@ -934,7 +935,7 @@ export function ImportPage() {
                   <div>
                     <h2 className="text-lg font-semibold text-neutral-800">Import Preview</h2>
                     <div className="flex gap-4 mt-1">
-                      <span className="text-sm text-neutral-500">{parsedData.length} total rows</span>
+                      <span className="text-sm text-neutral-500">{formatCount(parsedData.length)} total rows</span>
                     </div>
                   </div>
                   <Button variant="ghost" size="sm" onClick={reset}>
@@ -997,7 +998,7 @@ export function ImportPage() {
                   </table>
                   {parsedData.length > 10 && (
                     <p className="text-xs text-neutral-500 p-3 text-center bg-neutral-50">
-                      Showing first 10 of {parsedData.length} rows
+                      Showing first 10 of {formatCount(parsedData.length)} rows
                     </p>
                   )}
                 </ScrollRegion>

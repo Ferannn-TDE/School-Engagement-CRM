@@ -22,7 +22,7 @@ const OLD_NAMES = [
   'Edit School', 'Edit Contact', 'Edit Event',
   'Archive School', 'Archive Contact', 'Archive Event', 'Archive Logged Contact',
   'Clear Filters', 'Clear All Filters', 'Import Contacts', 'Generate List', 'View Details',
-  'Mark as verified', 'Mark verified', 'Activity History',
+  'Mark as verified', 'Mark verified', 'Mark All Verified', 'Activity History', 'Copy Emails', 'Download Labels',
 ];
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -37,6 +37,19 @@ const RULES = [
     // date-fns format(), and the browser's own date formatting.
     pattern: /(?<![\w.])format\(|\.toLocaleDateString\(|\.toLocaleTimeString\(|\bIntl\.DateTimeFormat\b/g,
     allow: ['src/utils/dates.ts'],
+  },
+  {
+    name: 'number formatted outside src/utils/numbers.ts (use formatCount or countNoun)',
+    pattern: /\.toLocaleString\(|\bIntl\.NumberFormat\b/g,
+    allow: ['src/utils/numbers.ts'],
+  },
+  {
+    name: 'raw count printed (use formatCount or countNoun)',
+    // {rows.length} as JSX text, or ${rows.length} in a template: shown without separators.
+    pattern: /(?<![=\w])\{[A-Za-z_][\w.?!()]*\.(?:length|size)\}|\$\{[A-Za-z_][\w.?!()]*\.(?:length|size)\}/g,
+    // counties.ts: a Map key, not text. formRules.ts: the length-limit message keeps
+    // "2000 characters" unformatted because verify:event-end-notes asserts that text.
+    allow: ['src/utils/counties.ts', 'src/utils/formRules.ts'],
   },
 ];
 

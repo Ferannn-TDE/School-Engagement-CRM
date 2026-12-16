@@ -32,6 +32,7 @@ import { useToday } from '../hooks/useToday';
 import { ScrollRegion } from '../components/common/ScrollRegion';
 import { scrollBehavior } from '../hooks/useReducedMotion';
 import { formatDate } from '../utils/dates';
+import { formatCount } from '../utils/numbers';
 
 /** School, Type, Contacts, Score, Engagement (the score's band, not the priority tier). */
 const SCHOOL_COLUMNS: ColumnSpec[] = ['primary', { kind: 'badge', width: '9.5rem' }, 'number', 'number', 'badge'];
@@ -314,7 +315,7 @@ export function CountyDetailPage() {
       />
       <Header
         title={title}
-        subtitle={`${countySchools.length.toLocaleString()} schools · ${engagementPct}% engagement rate`}
+        subtitle={`${formatCount(countySchools.length)} schools · ${engagementPct}% engagement rate`}
       />
 
       <div className="p-4 sm:p-6 lg:p-8 space-y-6">
@@ -367,7 +368,7 @@ export function CountyDetailPage() {
             </div>
             <div>
               <h2 className="text-base font-semibold text-neutral-800">Schools</h2>
-              <p className="text-xs text-neutral-500">{countySchools.length} schools in {title}</p>
+              <p className="text-xs text-neutral-500">{formatCount(countySchools.length)} schools in {title}</p>
             </div>
           </div>
           <ScrollRegion label="Schools in this county">
@@ -483,7 +484,7 @@ export function CountyDetailPage() {
               })}
               {eventItems.length > 20 && (
                 <p className="text-xs text-neutral-500 pt-3 text-center">
-                  Showing 20 of {eventItems.length}
+                  Showing 20 of {formatCount(eventItems.length)}
                 </p>
               )}
             </div>

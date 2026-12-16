@@ -2,8 +2,9 @@
 import { activityTypeLabel } from './reportLists';
 import type { ImportListItem } from '../services/importBatchesService';
 import { formatDate, formatDateTime } from './dates';
+import { formatCount } from './numbers';
 
-const n = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString('en-US')} ${count === 1 ? one : many}`;
+const n = (count: number, one: string, many = `${one}s`) => `${formatCount(count)} ${count === 1 ? one : many}`;
 export const dayText = (day: string) => formatDate(day.slice(0, 10));
 export const stampText = (iso: string) => formatDateTime(iso);
 

@@ -45,6 +45,7 @@ import { isNoAnswer, loadErrorReason, writeErrorMessage } from '../../utils/writ
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../common/tableColumns';
 import { ScrollRegion } from '../common/ScrollRegion';
 import { formatDate } from '../../utils/dates';
+import { formatCount } from '../../utils/numbers';
 
 /** Use, Row, In the file, School. */
 const MATCH_COLUMNS: ColumnSpec[] = [{ kind: 'text', width: '4.5rem' }, { kind: 'number', width: '4.5rem' }, { kind: 'text', width: '20rem' }, 'primary'];
@@ -337,7 +338,7 @@ export function ActivityImport() {
       setDetails((d) => ({ ...d, eventId: '', eventAnswered: false, newEventName: '' }));
       setReplacing(null);
       setReplaceId('');
-      toast.success(`Saved ${plan.length} activit${plan.length === 1 ? 'y' : 'ies'}`);
+      toast.success(`Saved ${formatCount(plan.length)} activit${plan.length === 1 ? 'y' : 'ies'}`);
       reset();
       await reload();
     } catch (err) {
@@ -549,10 +550,10 @@ export function ActivityImport() {
           <div className="flex flex-wrap gap-2 mb-6 text-sm">
             {groups.map((g) => (
               <a key={g.outcome} href={`#ai-${g.outcome}`} className="px-3 py-1.5 rounded-full bg-neutral-100 text-neutral-700 hover:bg-neutral-200">
-                {OUTCOME_LABELS[g.outcome]} <strong>{g.rows.length}</strong>
+                {OUTCOME_LABELS[g.outcome]} <strong>{formatCount(g.rows.length)}</strong>
               </a>
             ))}
-            <span className="px-3 py-1.5 rounded-full bg-neutral-100 text-neutral-500">Skipped rows {skippedRows.length}</span>
+            <span className="px-3 py-1.5 rounded-full bg-neutral-100 text-neutral-500">Skipped rows {formatCount(skippedRows.length)}</span>
           </div>
 
           <ArchivedMatchesPanel matches={archivedMatches} decisions={archivedDecisions} onChange={setArchivedDecisions} disabled={saving} />
@@ -561,7 +562,7 @@ export function ActivityImport() {
             rows.length === 0 ? null : (
               <section key={outcome} id={`ai-${outcome}`} className="mb-6" aria-label={OUTCOME_LABELS[outcome]}>
                 <h3 className="text-sm font-semibold text-neutral-800 mb-1">
-                  {OUTCOME_LABELS[outcome]} <span className="font-normal text-neutral-500">({rows.length} rows)</span>
+                  {OUTCOME_LABELS[outcome]} <span className="font-normal text-neutral-500">({formatCount(rows.length)} rows)</span>
                 </h3>
                 <p className="text-xs text-neutral-500 mb-2">
                   {outcome === 'matched' && 'Ticked. Untick any that are wrong. "Worded differently" means the file\'s name isn\'t the database name; check those.'}
@@ -677,7 +678,7 @@ export function ActivityImport() {
 
           {skippedRows.length > 0 && (
             <details className="mb-6 text-sm">
-              <summary className="cursor-pointer text-neutral-700">Skipped rows ({skippedRows.length}): headers and placeholders such as “None”</summary>
+              <summary className="cursor-pointer text-neutral-700">Skipped rows ({formatCount(skippedRows.length)}): headers and placeholders such as “None”</summary>
               <ul className="mt-2 ml-4 list-disc text-neutral-600">
                 {skippedRows.map((r) => (
                   <li key={r.row}>Row {r.row}: {r.name || '(empty)'} {r.outcome === 'header' ? '(header row)' : '(not a school)'}</li>
@@ -688,7 +689,7 @@ export function ActivityImport() {
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-neutral-200">
             <p className="text-sm text-neutral-700">
-              <strong>{plan.length}</strong> activit{plan.length === 1 ? 'y' : 'ies'} from {usedRows} row{usedRows === 1 ? '' : 's'}
+              <strong>{formatCount(plan.length)}</strong> activit{plan.length === 1 ? 'y' : 'ies'} from {usedRows} row{usedRows === 1 ? '' : 's'}
               , {visitorsLabel(totalVisitors)} in total.
             </p>
             {visitorErrorRows.length > 0 && (
@@ -700,7 +701,7 @@ export function ActivityImport() {
             <div className="flex gap-2">
               <Button variant="ghost" onClick={reset} disabled={saving}>Cancel</Button>
               <Button onClick={() => void save()} loading={saving} pendingLabel="Saving…" disabled={saving || plan.length === 0 || !!alreadyLive || visitorErrorRows.length > 0}>
-                {replacing ? 'Replace with' : 'Save'} {plan.length} activit{plan.length === 1 ? 'y' : 'ies'}
+                {replacing ? 'Replace with' : 'Save'} {formatCount(plan.length)} activit{plan.length === 1 ? 'y' : 'ies'}
               </Button>
             </div>
           </div>

@@ -31,6 +31,7 @@ import { useSiueStudents } from '../context/useSiueStudents';
 import { latestStudentTerm, sendsNeverReached, studentsBySchool, studentsText } from '../utils/siueStudents';
 import { ScrollRegion } from '../components/common/ScrollRegion';
 import { ACTIONS } from '../constants/actions';
+import { formatCount } from '../utils/numbers';
 
 /** How overdue something is, used to colour the left edge of a row.
  *  Deliberately distinct from SIUE red, which means "brand", not "urgent". */
@@ -100,7 +101,7 @@ function ListTile({ icon, title, description, count, selected, onSelect }: {
             <p className="text-sm text-neutral-500 mt-0.5">{description}</p>
           </div>
         </div>
-        <Badge variant={count === 0 ? 'success' : 'info'}>{count.toLocaleString()}</Badge>
+        <Badge variant={count === 0 ? 'success' : 'info'}>{formatCount(count)}</Badge>
       </div>
     </button>
   );
@@ -321,7 +322,7 @@ export function PrioritiesPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-neutral-100">
             <div>
               <h2 className="text-base font-semibold text-neutral-800">{chosen.title}</h2>
-              <p className="text-sm text-neutral-500">{chosen.count.toLocaleString()} {list === 'counties' ? 'counties' : 'schools'}</p>
+              <p className="text-sm text-neutral-500">{formatCount(chosen.count)} {list === 'counties' ? 'counties' : 'schools'}</p>
             </div>
             <div className="flex flex-wrap gap-2 print:hidden">
               {exportable && exportable.length > 0 && (
@@ -402,7 +403,7 @@ export function PrioritiesPage() {
               </div>
               {gaps.length > 12 && (
                 <div className="px-6 py-3 text-xs text-neutral-500 border-t border-neutral-100">
-                  Showing the 12 widest gaps of {gaps.length.toLocaleString()} counties.
+                  Showing the 12 widest gaps of {formatCount(gaps.length)} counties.
                 </div>
               )}
             </>

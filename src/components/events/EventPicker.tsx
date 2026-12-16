@@ -12,6 +12,7 @@ import { EventForm } from './EventForm';
 import type { Event } from '../../types';
 import { fieldClass } from '../common/Field';
 import { ACTIONS } from '../../constants/actions';
+import { formatCount } from '../../utils/numbers';
 
 interface EventPickerProps {
   id: string;
@@ -153,7 +154,7 @@ export function EventPicker({ id, label, optional, value, onChange, near, allowC
               ))}
               {options.length === 0 && <li className="px-3 py-2 text-sm text-neutral-500">No events match “{query.trim()}”.</li>}
               {options.length > MAX_SHOWN && (
-                <li className="px-3 py-2 text-xs text-neutral-500">Showing the {MAX_SHOWN} nearest of {options.length}. Type to narrow it down.</li>
+                <li className="px-3 py-2 text-xs text-neutral-500">Showing the {MAX_SHOWN} nearest of {formatCount(options.length)}. Type to narrow it down.</li>
               )}
               {allowCreate && canEdit && (
                 <li className="border-t border-neutral-100 mt-1 pt-1">

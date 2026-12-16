@@ -12,7 +12,7 @@ import {
   activitySummary, comparisonFor, contactCoverage, countedActivities, dataHealth, eventImpact, eventSummary, formatDay, formatRange,
   gaps, monthly, noImpactText, reach, resolveRange, type RangePreset,
 } from '../utils/reports';
-import { fmt, listBuilders, type ListSpec } from '../utils/reportLists';
+import { listBuilders, type ListSpec } from '../utils/reportLists';
 import { setupStatus, type SetupStatus } from '../utils/setupStatus';
 import { useToday } from '../hooks/useToday';
 import { classNames } from '../utils/helpers';
@@ -22,6 +22,7 @@ import {
   UpcomingSection, type ReportModel,
 } from '../components/reports/ReportSections';
 import { StudentReportSections } from '../components/siueStudents/StudentReportSections';
+import { formatCount } from '../utils/numbers';
 
 const PRESETS: { value: RangePreset; label: string }[] = [
   { value: 'month', label: 'This month' },
@@ -78,7 +79,7 @@ export function ReportsPage() {
   const steps = [
     {
       title: 'Log activity as it happens',
-      status: logging.start ? `${fmt(logging.total)} logged so far, since ${formatDay(logging.start)}.` : 'Nothing logged yet.',
+      status: logging.start ? `${formatCount(logging.total)} logged so far, since ${formatDay(logging.start)}.` : 'Nothing logged yet.',
       link: { to: '/schools', label: 'Open a school to log activity' },
       done: logging.monthsWithData >= MIN_MONTHS_FOR_TREND,
     },

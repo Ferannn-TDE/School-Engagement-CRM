@@ -31,6 +31,7 @@ import { CountyStudentsLine } from '../components/siueStudents/CountyStudents';
 import type { School as SchoolRecord } from '../types';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { ACTIONS } from '../constants/actions';
+import { formatCount } from '../utils/numbers';
 
 /** Collapsible wrapper for the county-level charts below the directory. */
 function AnalysisSection({
@@ -309,7 +310,7 @@ export function CountiesPage() {
               icon={<BarChart3 size={18} />}
               title="Engagement rate"
               description="Share of each county's schools that have appeared at an event. Lowest first."
-              badge={`${engagementRateByCounty.length} counties`}
+              badge={`${formatCount(engagementRateByCounty.length)} counties`}
               defaultOpen
             >
               {engagementRateByCounty.length > 0 ? (
@@ -343,7 +344,7 @@ export function CountiesPage() {
               icon={<School size={18} />}
               title="Schools reached"
               description="Total schools against schools that have appeared at an event, per county."
-              badge={`${countyComparisonData.length} counties`}
+              badge={`${formatCount(countyComparisonData.length)} counties`}
             >
               {countyComparisonData.length > 0 ? (
                 <ResponsiveContainer width="100%" height={320}>
@@ -366,7 +367,7 @@ export function CountiesPage() {
               icon={<BookOpen size={18} />}
               title="Programs by category"
               description="Schools with an active program of each kind, by county. Top 10 counties."
-              badge={`${programCoverageByCounty.length} counties`}
+              badge={`${formatCount(programCoverageByCounty.length)} counties`}
             >
               {programCoverageByCounty.length > 0 ? (
                 <ResponsiveContainer width="100%" height={320}>

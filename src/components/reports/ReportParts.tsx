@@ -10,9 +10,10 @@ import { Button } from '../common/Button';
 import { TOOLTIP_CLS } from '../../constants/charts';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { downloadFile, classNames } from '../../utils/helpers';
-import { fmt, listToCsv, pct, type ListSpec } from '../../utils/reportLists';
+import { listToCsv, pct, type ListSpec } from '../../utils/reportLists';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../common/tableColumns';
 import { ScrollRegion } from '../common/ScrollRegion';
+import { formatCount } from '../../utils/numbers';
 
 export function ReportSection({ label, question, takeaway, children, source }: {
   label: string;
@@ -44,7 +45,7 @@ export function Figure({ value, list, onOpen }: { value: number | string; list: 
       className="inline-flex min-h-6 min-w-6 items-center justify-center underline decoration-dotted decoration-neutral-400 underline-offset-[5px] decoration-1 hover:decoration-siue-red rounded-sm"
       title="Show the list behind this number"
     >
-      {typeof value === 'number' ? fmt(value) : value}
+      {typeof value === 'number' ? formatCount(value) : value}
     </button>
   );
 }
@@ -130,7 +131,7 @@ export function Columns({ rows, xKey, series, colorFor, onPick, ariaLabel, heigh
                 {payload.map((p) => (
                   <p key={String(p.dataKey)} className="flex justify-between gap-4">
                     <span>{series.find((s) => s.key === p.dataKey)?.label}</span>
-                    <b className="tabular-nums">{fmt(Number(p.value))}</b>
+                    <b className="tabular-nums">{formatCount(Number(p.value))}</b>
                   </p>
                 ))}
                 {onPick && <p className="text-neutral-400 mt-1">Click to see the list</p>}
@@ -150,7 +151,7 @@ export function Columns({ rows, xKey, series, colorFor, onPick, ariaLabel, heigh
               style={onPick ? { cursor: 'pointer' } : undefined}
             >
               {!stacked && colorFor && rows.map((_, i) => <Cell key={i} fill={colorFor(i)} />)}
-              {!stacked && <LabelList dataKey={s.key} position="top" style={{ fontSize: 11, fill: '#54585A', fontWeight: 600 }} formatter={(v: unknown) => (Number(v) ? fmt(Number(v)) : '')} />}
+              {!stacked && <LabelList dataKey={s.key} position="top" style={{ fontSize: 11, fill: '#54585A', fontWeight: 600 }} formatter={(v: unknown) => (Number(v) ? formatCount(Number(v)) : '')} />}
             </Bar>
           ))}
         </BarChart>
@@ -183,7 +184,7 @@ export function ListModal({ list, onClose }: { list: ListSpec | null; onClose: (
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-neutral-600">
-            {list.subtitle} · {fmt(list.rows.length)} row{list.rows.length === 1 ? '' : 's'}
+            {list.subtitle} · {formatCount(list.rows.length)} row{list.rows.length === 1 ? '' : 's'}
           </p>
           <Button size="sm" variant="secondary" disabled={!list.rows.length}
             onClick={() => downloadFile(listToCsv(list), `${list.filename}.csv`)}>
@@ -220,7 +221,7 @@ export function ListModal({ list, onClose }: { list: ListSpec | null; onClose: (
           </ScrollRegion>
         )}
         {list.rows.length > SHOWN_ROWS && (
-          <p className="text-xs text-neutral-500">Showing the first {SHOWN_ROWS}; the CSV has all {fmt(list.rows.length)}.</p>
+          <p className="text-xs text-neutral-500">Showing the first {SHOWN_ROWS}; the CSV has all {formatCount(list.rows.length)}.</p>
         )}
       </div>
     </Modal>

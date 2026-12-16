@@ -11,6 +11,7 @@ import { useAppContext } from '../context/useAppContext';
 import { useRole } from '../context/useRole';
 import { EventPicker } from '../components/events/EventPicker';
 import { useUrlState } from '../hooks/useUrlState';
+import { ACTIONS } from '../constants/actions';
 import { countyChoiceLabel, countyOptions } from '../utils/counties';
 import { ContactRole, ContactRoleLabels } from '../types';
 import { contactRoleLabel } from '../utils/contactRoles';
@@ -24,6 +25,7 @@ import type { Contact, School } from '../types';
 import { buildContactList } from '../utils/generateList';
 import { buildEmailList } from '../utils/emailList';
 import { useToday } from '../hooks/useToday';
+import { formatCount } from '../utils/numbers';
 
 function previewColumnsFor(getSchoolById: (id: string) => School | undefined): ColumnDef<Contact, unknown>[] {
   return [
@@ -176,7 +178,7 @@ export function GenerateListsPage() {
       ].join('\n');
     });
     downloadFile(labels.join('\n\n---\n\n'), 'mailing-labels.txt');
-    toast.success(`Generated ${labels.length} mailing labels`);
+    toast.success(`Generated ${formatCount(labels.length)} mailing labels`);
   };
 
   const handleExport = () => {
@@ -272,10 +274,10 @@ export function GenerateListsPage() {
               <Button className="w-full" onClick={handleExport} disabled={!!list.blocked || filteredContacts.length === 0 || (byEmail && emailList.addresses.length === 0)}>
                 {exportFormat === 'email' ? <Copy size={16} /> : <Download size={16} />}
                 {exportFormat === 'email'
-                  ? 'Copy Emails'
+                  ? ACTIONS.copyEmails
                   : exportFormat === 'csv'
-                  ? 'Download CSV'
-                  : 'Download Labels'}
+                  ? ACTIONS.downloadCsv
+                  : ACTIONS.downloadLabels}
               </Button>
 
               {filtered && (
@@ -291,12 +293,12 @@ export function GenerateListsPage() {
             <div className="px-6 py-4 border-b border-neutral-100">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-base font-semibold text-neutral-800">
-                  Preview ({filteredContacts.length.toLocaleString()} contacts)
+                  Preview ({formatCount(filteredContacts.length)} contacts)
                 </h3>
                 <div className="flex flex-wrap gap-2">
                   {limitIds && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-siue-red/10 pl-2.5 pr-1 py-0.5 text-xs font-medium text-siue-red">
-                      From Priorities: {limit?.label} ({limitIds.size.toLocaleString()} schools)
+                      From Priorities: {limit?.label} ({formatCount(limitIds.size)} schools)
                       <button type="button" onClick={clearLimit} aria-label="Remove the Priorities limit" className="rounded-full p-0.5 hover:bg-siue-red/20">
                         <X size={12} />
                       </button>

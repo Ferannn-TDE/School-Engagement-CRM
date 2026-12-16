@@ -12,6 +12,7 @@ import { useRole } from '../../context/useRole';
 import { writeErrorMessage } from '../../utils/writeErrors';
 import { useConfirm } from '../../hooks/useConfirm';
 import { formatDate } from '../../utils/dates';
+import { formatCount } from '../../utils/numbers';
 
 /** The value the client has now, for "(you have …)". */
 function schoolValue(s: School, column: string): unknown {
@@ -96,7 +97,7 @@ export function WebsiteUpdates({ school, contacts }: { school: School; contacts:
       <div className="flex items-center gap-2 mb-1">
         <Globe size={18} className="text-info" />
         <h3 className="text-base font-semibold text-neutral-800">
-          Updates from the website ({items.length})
+          Updates from the website ({formatCount(items.length)})
         </h3>
       </div>
       <p className="text-xs text-neutral-500 mb-3">

@@ -13,6 +13,7 @@ import { useAppContext } from '../../context/useAppContext';
 import { useRole } from '../../context/useRole';
 import { importedStamp, KIND_LABELS } from '../../utils/importText';
 import { loadErrorReason, writeErrorMessage } from '../../utils/writeErrors';
+import { formatCount } from '../../utils/numbers';
 import {
   fetchDirectoryImportItems, fetchRollbackNotes, restoreDirectoryImport, rollBackDirectoryImport,
   type ContactValues, type DirectoryImport, type DirectoryImportItem, type RollbackNote,
@@ -20,7 +21,7 @@ import {
 
 const PAGE = 25;
 const OUTCOMES = { created: 'added', updated: 'updated', restored: 'restored from the archive' } as const;
-const some = (n: number, one: string) => `${n.toLocaleString('en-US')} ${one}${n === 1 ? '' : 's'}`;
+const some = (n: number, one: string) => `${formatCount(n)} ${one}${n === 1 ? '' : 's'}`;
 
 /** One school or contact upload (db/042): what it added and changed, with roll back and restore. */
 export function DirectoryImportDetail({ upload, version, onChanged }: { upload: DirectoryImport; version: number; onChanged: () => void }) {
@@ -64,7 +65,7 @@ export function DirectoryImportDetail({ upload, version, onChanged }: { upload: 
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <h2 className="text-lg font-semibold text-neutral-800 break-words">{upload.fileName}{upload.archived && <Badge className="ml-2">Rolled back</Badge>}</h2>
-            <p className="text-sm text-neutral-600 mt-1">{KIND_LABELS[upload.kind]}, {upload.rowCount.toLocaleString('en-US')} row{upload.rowCount === 1 ? '' : 's'}</p>
+            <p className="text-sm text-neutral-600 mt-1">{KIND_LABELS[upload.kind]}, {formatCount(upload.rowCount)} row{upload.rowCount === 1 ? '' : 's'}</p>
             <p className="text-sm text-neutral-500">{importedStamp('Imported', upload.createdAt, upload.createdBy)}</p>
             {upload.archived && upload.archivedAt && <p className="text-sm text-neutral-500">{importedStamp('Rolled back', upload.archivedAt, upload.archivedBy)}</p>}
             {!upload.archived && upload.restoredAt && <p className="text-sm text-neutral-500">{importedStamp('Restored', upload.restoredAt, upload.restoredBy)}</p>}
@@ -80,7 +81,7 @@ export function DirectoryImportDetail({ upload, version, onChanged }: { upload: 
         )}
         {skipped.length > 0 && (
           <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-neutral-800">
-            <p className="font-medium">{skipped.length} contact{skipped.length === 1 ? ' was' : 's were'} left as {skipped.length === 1 ? 'it is' : 'they are'}:</p>
+            <p className="font-medium">{formatCount(skipped.length)} contact{skipped.length === 1 ? ' was' : 's were'} left as {skipped.length === 1 ? 'it is' : 'they are'}:</p>
             <ul className="mt-1 space-y-0.5">{skipped.map((i) => <li key={i.id}>{i.name}: {i.skippedReason}</li>)}</ul>
           </div>
         )}
@@ -139,7 +140,7 @@ function RollbackDialog({ upload, restore, onClose, onChanged }: { upload: Direc
     setBusy(true);
     try {
       const r = await (restore ? restoreDirectoryImport(upload.id) : rollBackDirectoryImport(upload.id));
-      toast.success(`${restore ? 'Restored' : 'Rolled back'}: ${r.schools} school${r.schools === 1 ? '' : 's'} and ${r.contacts} contact${r.contacts === 1 ? '' : 's'}, ${r.put_back} contact${r.put_back === 1 ? '' : 's'} ${restore ? 'updated again' : 'put back'}${r.skipped.length ? `, ${r.skipped.length} left alone` : ''}`, { duration: 7000 });
+      toast.success(`${restore ? 'Restored' : 'Rolled back'}: ${r.schools} school${r.schools === 1 ? '' : 's'} and ${r.contacts} contact${r.contacts === 1 ? '' : 's'}, ${r.put_back} contact${r.put_back === 1 ? '' : 's'} ${restore ? 'updated again' : 'put back'}${r.skipped.length ? `, ${formatCount(r.skipped.length)} left alone` : ''}`, { duration: 7000 });
       onChanged();
       onClose();
     } catch (err) {

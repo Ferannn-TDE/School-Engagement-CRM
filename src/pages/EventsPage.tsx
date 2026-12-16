@@ -31,6 +31,7 @@ import { ScrollRegion } from '../components/common/ScrollRegion';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { formatMonth, localDayKey, localMonthKey } from '../utils/dates';
 import { ACTIONS } from '../constants/actions';
+import { formatCount } from '../utils/numbers';
 
 export function EventsPage() {
   const { state, archiveEvent } = useAppContext();
@@ -138,7 +139,7 @@ export function EventsPage() {
         cell: ({ row }) => (
           <div className="flex items-center gap-1">
             <Users size={14} className="text-neutral-400" />
-            <span>{eventSchoolIds(row.original).length}</span>
+            <span>{formatCount(eventSchoolIds(row.original).length)}</span>
           </div>
         ),
       },

@@ -38,6 +38,7 @@ export const ACTIONS = {
 
   // Verification
   verify: 'Verify',
+  verifyAll: 'Verify all',
   unverify: 'Unverify',
 
   // Lists and pages
@@ -45,6 +46,9 @@ export const ACTIONS = {
   importData: 'Import data',
   generateLists: 'Generate lists',
   viewDetails: 'View details',
+  copyEmails: 'Copy emails',
+  downloadCsv: 'Download CSV',
+  downloadLabels: 'Download labels',
 } as const;
 
 export type ActionName = (typeof ACTIONS)[keyof typeof ACTIONS];

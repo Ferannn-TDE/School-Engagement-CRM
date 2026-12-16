@@ -1,4 +1,5 @@
 /** The most visitors one activity can record: a typo guard, not a real-world limit. */
+import { formatCount } from './numbers';
 export const MAX_VISITORS = 10000;
 
 /**
@@ -15,12 +16,12 @@ export function parseVisitors(text: string): { value: number | null; error: stri
   }
   const n = Number(typed.replace(/,/g, ''));
   if (n < 1) return { value: null, error: 'Enter at least 1, or leave it blank' };
-  if (n > MAX_VISITORS) return { value: null, error: `Enter ${MAX_VISITORS.toLocaleString()} or fewer` };
+  if (n > MAX_VISITORS) return { value: null, error: `Enter ${formatCount(MAX_VISITORS)} or fewer` };
   return { value: n, error: '' };
 }
 
 export function visitorsLabel(n: number): string {
-  return `${n.toLocaleString()} visitor${n === 1 ? '' : 's'}`;
+  return `${formatCount(n)} visitor${n === 1 ? '' : 's'}`;
 }
 
 

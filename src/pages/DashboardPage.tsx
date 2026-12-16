@@ -14,6 +14,7 @@ import { useAppContext } from '../context/useAppContext';
 import { eventSourceLabel } from '../utils/events';
 import { useRole } from '../context/useRole';
 import { ACTIONS } from '../constants/actions';
+import { formatCount } from '../utils/numbers';
 
 const QUICK_ACTIONS = [
   { label: ACTIONS.importData, description: 'Bulk import from CSV or Excel', icon: Upload, path: '/import', edits: true },
@@ -54,19 +55,19 @@ export function DashboardPage() {
           <MetricCard
             title="Active Schools"
             value={figures.activeSchools}
-            subtitle={`${figures.totalSchools.toLocaleString()} total`}
+            subtitle={`${formatCount(figures.totalSchools)} total`}
             icon={<School size={20} />}
           />
           <MetricCard
             title="Active Contacts"
             value={figures.activeContacts}
-            subtitle={`${figures.totalContacts.toLocaleString()} total`}
+            subtitle={`${formatCount(figures.totalContacts)} total`}
             icon={<Users size={20} />}
           />
           <MetricCard
             title="Upcoming Events"
             value={figures.upcomingEvents}
-            subtitle={`${figures.totalEvents.toLocaleString()} total`}
+            subtitle={`${formatCount(figures.totalEvents)} total`}
             icon={<Calendar size={20} />}
           />
           {/* Activities — CTA when empty */}
@@ -92,7 +93,7 @@ export function DashboardPage() {
             <MetricCard
               title="Activities (12 mo)"
               value={figures.activities12}
-              subtitle={`${figures.activitiesAllTime.toLocaleString()} all time`}
+              subtitle={`${formatCount(figures.activitiesAllTime)} all time`}
               icon={<TrendingUp size={20} />}
             />
           )}
@@ -144,7 +145,7 @@ export function DashboardPage() {
                 />
               </div>
               <p className="mt-1 text-xs text-neutral-500">
-                {figures.activeContacts.toLocaleString()} active contacts across {figures.totalSchools.toLocaleString()} schools
+                {formatCount(figures.activeContacts)} active contacts across {formatCount(figures.totalSchools)} schools
               </p>
             </div>
           </div>

@@ -43,6 +43,7 @@ import { useContactActions } from '../components/contacts/useContactActions';
 import { SchoolStudentsCard } from '../components/siueStudents/SchoolStudentsCard';
 import { ACTIONS } from '../constants/actions';
 import { formatDate } from '../utils/dates';
+import { formatCount } from '../utils/numbers';
 
 export function SchoolDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -228,7 +229,7 @@ export function SchoolDetailPage() {
                   <div>
                     <p className="text-xs text-neutral-500">Enrollment</p>
                     <p className="text-sm font-medium text-neutral-700">
-                      {school.enrollment.toLocaleString()}
+                      {formatCount(school.enrollment)}
                     </p>
                   </div>
                 )}
@@ -246,7 +247,7 @@ export function SchoolDetailPage() {
               <Users size={16} />
               <span className="text-sm font-medium">Contacts</span>
             </div>
-            <p className="text-2xl font-bold text-neutral-800">{contacts.length}</p>
+            <p className="text-2xl font-bold text-neutral-800">{formatCount(contacts.length)}</p>
             <p className="text-sm text-neutral-500">{contacts.filter((c) => c.isActive).length} active</p>
           </Card>
           <Card>
@@ -261,7 +262,7 @@ export function SchoolDetailPage() {
               </p>
             )}
             <p className="text-sm text-neutral-500">
-              {doneActivities.length} total activit{doneActivities.length === 1 ? 'y' : 'ies'}
+              {formatCount(doneActivities.length)} total activit{doneActivities.length === 1 ? 'y' : 'ies'}
               {activities.length > doneActivities.length && ` · ${activities.length - doneActivities.length} upcoming`}
             </p>
           </Card>
@@ -397,7 +398,7 @@ export function SchoolDetailPage() {
                 <h3 className="text-base font-semibold text-neutral-800">STEM programs at this school</h3>
                 <p className="text-xs text-neutral-500">
                   Clubs, courses and teams the school runs, like robotics or computer science. Events are listed separately.
-                  {' '}{programs.length} recorded.
+                  {' '}{formatCount(programs.length)} recorded.
                 </p>
               </div>
             </div>
@@ -643,7 +644,7 @@ export function SchoolDetailPage() {
         title={ACTIONS.archiveSchool}
         message={
           contacts.length > 0
-            ? `Archive "${school.name}" and its ${contacts.length} contact${contacts.length !== 1 ? 's' : ''}? They'll be hidden everywhere. Restoring the school from Settings → Archived brings them all back.`
+            ? `Archive "${school.name}" and its ${formatCount(contacts.length)} contact${contacts.length !== 1 ? 's' : ''}? They'll be hidden everywhere. Restoring the school from Settings → Archived brings them all back.`
             : `Archive "${school.name}"? It will be hidden everywhere. You can restore it from Settings → Archived.`
         }
         confirmLabel={ACTIONS.archiveSchool}

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { formatCount } from './numbers';
 
 // The rules every form uses, so a field means the same thing everywhere: required
 // fields, email, phone, website and zip formats, whole numbers of at least 1, and a
@@ -81,7 +82,7 @@ export function wholeNumberProblem(value: string | undefined, label: string, opt
   if (!/^\d+$/.test(v)) return `${label} must be a whole number${min === 1 ? ' of at least 1' : ''}.`;
   const n = Number(v);
   if (n < min) return `${label} must be at least ${min}.`;
-  if (n > max) return `${label} must be ${max.toLocaleString()} or less.`;
+  if (n > max) return `${label} must be ${formatCount(max)} or less.`;
   return '';
 }
 

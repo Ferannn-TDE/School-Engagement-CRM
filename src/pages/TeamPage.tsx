@@ -28,6 +28,7 @@ import { Missing } from '../components/common/Missing';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../components/common/tableColumns';
 import { ScrollRegion } from '../components/common/ScrollRegion';
 import { formatDate, formatDateTime } from '../utils/dates';
+import { formatCount } from '../utils/numbers';
 
 /** Account, Role, Last change, Actions. */
 const ACCOUNT_COLUMNS: ColumnSpec[] = ['primary', { kind: 'text', width: '19rem' }, { kind: 'text', width: '16rem' }, 'actions'];
@@ -209,7 +210,7 @@ function TeamTables() {
         </p>
         <Card padding={false}>
           <div className="px-6 pt-5 pb-2">
-            <h2 className="text-base font-semibold text-neutral-800">Accounts <span className="text-neutral-400 font-normal">({active.length})</span></h2>
+            <h2 className="text-base font-semibold text-neutral-800">Accounts <span className="text-neutral-400 font-normal">({formatCount(active.length)})</span></h2>
           </div>
           {active.length ? accountsTable(active) : (
             <EmptyState icon={<Users size={32} />} title="No accounts" description="Accounts appear here when they sign up." />
@@ -218,7 +219,7 @@ function TeamTables() {
         {removed.length > 0 && (
           <Card padding={false}>
             <div className="px-6 pt-5 pb-2">
-              <h2 className="text-base font-semibold text-neutral-800">Removed from the team <span className="text-neutral-400 font-normal">({removed.length})</span></h2>
+              <h2 className="text-base font-semibold text-neutral-800">Removed from the team <span className="text-neutral-400 font-normal">({formatCount(removed.length)})</span></h2>
               <p className="text-xs text-neutral-500">They count as viewers.</p>
             </div>
             {accountsTable(removed)}

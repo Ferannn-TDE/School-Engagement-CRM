@@ -1,7 +1,8 @@
 // "Mark all verified" on Schools → Unverified (audit A01). It acts on exactly the rows the
 // table shows, with the search box and filters applied (every page), and asks first.
+import { formatCount } from './numbers';
 
-const plural = (n: number) => `${n.toLocaleString('en-US')} school${n === 1 ? '' : 's'}`;
+const plural = (n: number) => `${formatCount(n)} school${n === 1 ? '' : 's'}`;
 
 export interface BulkVerifyPlan {
   ids: string[];
@@ -23,7 +24,7 @@ export function bulkVerifyPlan(shown: { id: string; isVerified?: boolean }[]): B
 export function verifiedResultMessage(asked: number, changed: number): string {
   if (changed === asked) return `${plural(changed)} marked as verified`;
   const rest = asked - changed;
-  return `${changed.toLocaleString('en-US')} of ${plural(asked)} marked as verified; the other ${rest.toLocaleString('en-US')} ${rest === 1 ? 'was' : 'were'} not changed (archived or changed by someone else?)`;
+  return `${formatCount(changed)} of ${plural(asked)} marked as verified; the other ${formatCount(rest)} ${rest === 1 ? 'was' : 'were'} not changed (archived or changed by someone else?)`;
 }
 
 /** Requests of at most `size` ids, so a long list never makes one huge request. */

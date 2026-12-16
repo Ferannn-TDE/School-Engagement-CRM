@@ -29,7 +29,7 @@ import { fetchArchivedDirectory, saveDirectoryImport } from '../services/directo
 import { fileHash } from '../utils/activityImportFile';
 import { planDirectoryImport, summarizeDirectoryImport, type Directory, type DirectorySummary, type FileContact, type FileSchool } from '../utils/directoryImport';
 import { DirectoryImportDone, ProblemRows, RowStatusBadge } from '../components/imports/DirectoryImportPanels';
-import { ImportSteps } from '../components/imports/ImportSteps';
+import { ImportSteps, MatchRules } from '../components/imports/ImportSteps';
 import { districtProblem, matchDistrict } from '../utils/districts';
 import { ArchivedMatchesPanel } from '../components/imports/ArchivedMatchesPanel';
 import { ActivityImport } from '../components/imports/ActivityImport';
@@ -618,6 +618,7 @@ export function ImportPage() {
         {(activeTab === 'combined' ? combinedStep : activeTab === 'schools' || activeTab === 'contacts' ? step : 'done') !== 'done' && (
           <p className="text-sm text-neutral-600">Nothing is saved until you confirm on the review step.</p>
         )}
+        {(activeTab === 'combined' ? combinedStep : activeTab === 'schools' || activeTab === 'contacts' ? step : 'done') === 'upload' && <MatchRules />}
 
         {lookupError && activeTab !== 'activities' && activeTab !== 'students' && (
           <LoadError

@@ -3,7 +3,8 @@ import * as XLSX from 'xlsx';
 import { signIn, open, expectNothingRefused } from './helpers';
 
 // Generate lists and Import (design gap D3): the preview fits its card, and the import
-// page shows its steps and says nothing is saved before you confirm.
+// page shows its steps, says nothing is saved before you confirm, and gives the match
+// rules before a file is chosen.
 
 test.afterEach(expectNothingRefused);
 
@@ -64,4 +65,14 @@ test('the import says nothing is saved before you confirm, and saves nothing whi
   await chooseWorkbook(page);
   await expect(page.getByRole('list', { name: 'Import steps' }).locator('[aria-current="step"]')).toHaveText(/Review and confirm/);
   expect(writes).toEqual([]);
+});
+
+test('the match rules are shown before a file is chosen', async ({ page }) => {
+  await signIn(page, 'admin');
+  await open(page, '/import');
+  const rules = page.getByRole('region', { name: 'How rows are matched' });
+  await expect(rules).toBeVisible();
+  await expect(rules.getByText(/school already on the list is used as it is, never changed/)).toBeVisible();
+  await expect(rules.getByText(/same email, or the same name at the same school/)).toBeVisible();
+  await expect(rules.getByText(/archived school or contact.*restore it or skip/)).toBeVisible();
 });

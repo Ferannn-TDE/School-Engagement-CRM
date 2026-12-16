@@ -30,3 +30,21 @@ export function ImportSteps({ steps, current }: { steps: string[]; current: numb
     </ol>
   );
 }
+
+/**
+ * How file rows meet what's already stored, shown before a file is chosen (design gap D3).
+ * The rules are planDirectoryImport's (utils/directoryImport.ts); this only describes them.
+ */
+export function MatchRules() {
+  return (
+    <section aria-label="How rows are matched" className="rounded-lg border border-neutral-200 bg-white p-4 text-sm text-neutral-600">
+      <h2 className="font-medium text-neutral-700 mb-1">How rows are matched</h2>
+      <ul className="list-disc pl-5 space-y-0.5">
+        <li>New schools and contacts come in as Unverified, for staff to review.</li>
+        <li>A school already on the list is used as it is, never changed. Schools match by name, city and state.</li>
+        <li>A contact already on file (the same email, or the same name at the same school when there is no email) is matched, not added twice.</li>
+        <li>A row that matches an archived school or contact waits for you to choose: restore it or skip the row.</li>
+      </ul>
+    </section>
+  );
+}

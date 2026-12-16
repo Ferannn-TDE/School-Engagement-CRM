@@ -34,7 +34,7 @@ import { useSiueStudents } from '../context/useSiueStudents';
 import { latestStudentTerm, sortableCount, studentCountText, studentsBySchool } from '../utils/siueStudents';
 import { ACTIONS } from '../constants/actions';
 import { formatDate } from '../utils/dates';
-import { formatCount } from '../utils/numbers';
+import { countNoun, formatCount } from '../utils/numbers';
 
 type VerifiedTab = 'all' | 'verified' | 'unverified';
 
@@ -198,7 +198,7 @@ export function SchoolsPage() {
         },
       },
       {
-        // One cell for both: "3 activities · last Oct 24". Sorts by the last date, then the count;
+        // One cell for both: "3 activities", then "last Oct 24, 2026". Sorts by the last date, then the count;
         // schools with none go last.
         id: 'activity',
         header: 'Activity',
@@ -212,11 +212,12 @@ export function SchoolsPage() {
         cell: ({ row }) => {
           const a = activityStats.get(row.original.id);
           if (!a) return <span className="text-neutral-400">None</span>;
+          // Two lines, like the name and district: the count, then the last date whole.
           return (
-            <OneLine className="text-neutral-700">
-              {a.count} {a.count === 1 ? 'activity' : 'activities'}
-              <span className="text-neutral-500"> · last {formatDate(a.last)}</span>
-            </OneLine>
+            <div className="min-w-0">
+              <div className="text-neutral-700">{countNoun(a.count, 'activity', 'activities')}</div>
+              <div className="text-xs text-neutral-500 whitespace-nowrap">last {formatDate(a.last)}</div>
+            </div>
           );
         },
       },

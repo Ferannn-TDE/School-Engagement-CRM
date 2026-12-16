@@ -164,6 +164,8 @@ export function SchoolsPage() {
                 {row.original.name}
               </Link>
               <FreshnessIcon flags={schoolFreshness(row.original)} name={row.original.name} />
+              {/* Only the exception is marked; the Verified and Unverified tabs filter by it. */}
+              {!row.original.isVerified && <Badge variant="warning" className="shrink-0">Unverified</Badge>}
             </div>
             {row.original.districtName && (
               <OneLine className="text-xs text-neutral-500">{row.original.districtName}</OneLine>

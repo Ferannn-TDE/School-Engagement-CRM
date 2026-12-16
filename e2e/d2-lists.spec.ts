@@ -25,3 +25,10 @@ for (const [path, noun] of [['/schools', 'schools'], ['/contacts', 'contacts']] 
     await expect(bar.getByText(new RegExp(`^\\d[\\d,]* ${noun}$`))).toBeVisible();
   });
 }
+
+test('an unverified school is marked beside its name', async ({ page }) => {
+  await signIn(page);
+  await open(page, '/schools?tab=unverified');
+  const firstName = page.locator('main table tbody tr').first().locator('td').first();
+  await expect(firstName.getByText('Unverified', { exact: true })).toBeVisible();
+});

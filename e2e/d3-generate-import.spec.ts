@@ -76,3 +76,44 @@ test('the match rules are shown before a file is chosen', async ({ page }) => {
   await expect(rules.getByText(/same email, or the same name at the same school/)).toBeVisible();
   await expect(rules.getByText(/archived school or contact.*restore it or skip/)).toBeVisible();
 });
+
+test.describe('Sort by', () => {
+  test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
+
+  test('the preview has a labelled Sort by menu for person, school, role and county', async ({ page }) => {
+    await signIn(page);
+    await open(page, '/generate');
+    const sort = page.getByLabel('Sort by');
+    await expect(sort.locator('option')).toHaveText([
+      'Person, A to Z', 'Person, Z to A', 'School, A to Z', 'School, Z to A',
+      'Role, A to Z', 'Role, Z to A', 'County, A to Z', 'County, Z to A',
+    ]);
+    const counties = () => page.locator('main table tbody tr td:nth-child(2) > div > :nth-child(2)').allTextContents();
+    // The table re-renders after the choice, so wait for the order rather than read once.
+    const ordered = async (dir: 1 | -1) => {
+      const list = await counties();
+      return list.length > 1 && list.every((c, i) => i === 0 || dir * list[i - 1].localeCompare(c) <= 0);
+    };
+    await sort.selectOption({ label: 'County, Z to A' });
+    await expect.poll(() => ordered(-1)).toBe(true);
+    await sort.selectOption({ label: 'County, A to Z' });
+    await expect.poll(() => ordered(1)).toBe(true);
+    // Names in natural order: "Test Person 2" comes before "Test Person 11".
+    await sort.selectOption({ label: 'Person, A to Z' });
+    const names = page.locator('main table tbody tr td:nth-child(1) > div > :nth-child(1)');
+    await expect(names.first()).toHaveText('Test Person 2');
+  });
+
+  test('sorting the preview leaves the copied emails unchanged', async ({ page }) => {
+    await signIn(page);
+    await open(page, '/generate');
+    const copy = page.getByRole('button', { name: 'Copy emails' });
+    await copy.click();
+    const before = await page.evaluate(() => navigator.clipboard.readText());
+    expect(before).toContain('@');
+    await page.evaluate(() => navigator.clipboard.writeText(''));
+    await page.getByLabel('Sort by').selectOption({ label: 'Role, Z to A' });
+    await copy.click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(before);
+  });
+});

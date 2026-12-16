@@ -420,7 +420,7 @@ export function GapsSection({ m }: { m: ReportModel }) {
       label="Coverage gaps"
       question="Where have we never reached, and who went quiet?"
       takeaway={<>
-        <b>{fmt(g.neverIds.length)} of {plural(total, 'school')}</b> have no logged contact up to {asOf}, and <b>{fmt(g.untouchedCounties.length)} of {plural(counties, 'county', 'counties')}</b> none at all.{' '}
+        <b>{fmt(g.neverIds.length)} of {plural(total, 'school')}</b> have no activity logged up to {asOf}, and <b>{fmt(g.untouchedCounties.length)} of {plural(counties, 'county', 'counties')}</b> none at all.{' '}
         {g.quietIds.length ? <><b>{plural(g.quietIds.length, 'school')}</b> went quiet: contacted before, but not in the {QUIET_MONTHS} months to {asOf}.</> : `None has gone quiet: that needs contacts older than ${QUIET_MONTHS} months.`}
       </>}
       source={`schools (not archived) by state and county; contacted = any activity on or before ${asOf}; quiet = last activity before ${formatDay(g.quietBefore)}.`}

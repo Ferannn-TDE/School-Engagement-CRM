@@ -30,6 +30,7 @@ import { useToday } from '../hooks/useToday';
 import { CountyStudentsLine } from '../components/siueStudents/CountyStudents';
 import type { School as SchoolRecord } from '../types';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import { ACTIONS } from '../constants/actions';
 
 /** Collapsible wrapper for the county-level charts below the directory. */
 function AnalysisSection({
@@ -290,7 +291,7 @@ export function CountiesPage() {
                     to={countyPath(county.countyName, county.state)}
                     className="flex items-center justify-between text-xs font-medium text-siue-red hover:text-siue-maroon transition-colors"
                   >
-                    View Details
+                    {ACTIONS.viewDetails}
                     <ArrowRight size={14} />
                   </Link>
                 </div>

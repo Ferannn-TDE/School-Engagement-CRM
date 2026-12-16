@@ -29,6 +29,7 @@ import { useRole } from '../context/useRole';
 import { COLUMN_HELP } from '../constants/columnHelp';
 import { ScrollRegion } from '../components/common/ScrollRegion';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { ACTIONS } from '../constants/actions';
 
 export function EventsPage() {
   const { state, archiveEvent } = useAppContext();
@@ -158,9 +159,9 @@ export function EventsPage() {
           <RowMenu
             name={row.original.name || 'this event'}
             items={[
-              { icon: <Pencil size={14} />, label: 'Edit', onClick: () => setEditingEvent(row.original) },
-              { icon: <Eye size={14} />, label: 'View details', onClick: () => setViewingEvent(row.original) },
-              { icon: <Archive size={14} />, label: 'Archive', tone: 'danger', onClick: () => setArchivingEvent(row.original) },
+              { icon: <Pencil size={14} />, label: ACTIONS.edit, onClick: () => setEditingEvent(row.original) },
+              { icon: <Eye size={14} />, label: ACTIONS.viewDetails, onClick: () => setViewingEvent(row.original) },
+              { icon: <Archive size={14} />, label: ACTIONS.archive, tone: 'danger', onClick: () => setArchivingEvent(row.original) },
             ]}
           />
         ),
@@ -245,7 +246,7 @@ export function EventsPage() {
             {canEdit && (
               <Button size="sm" onClick={() => setShowAddModal(true)}>
                 <Plus size={16} />
-                Create Event
+                {ACTIONS.createEvent}
               </Button>
             )}
           </div>
@@ -269,7 +270,7 @@ export function EventsPage() {
                 action={canEdit &&
                   <Button onClick={() => setShowAddModal(true)}>
                     <Plus size={16} />
-                    Create Event
+                    {ACTIONS.createEvent}
                   </Button>
                 }
               />
@@ -373,7 +374,7 @@ export function EventsPage() {
         )}
       </div>
 
-      <Modal open={showAddModal} onClose={() => setShowAddModal(false)} title="Create Event" size="lg">
+      <Modal open={showAddModal} onClose={() => setShowAddModal(false)} title={ACTIONS.createEvent} size="lg">
         <EventForm onClose={() => setShowAddModal(false)} />
       </Modal>
 
@@ -389,7 +390,7 @@ export function EventsPage() {
         )}
       </Modal>
 
-      <Modal open={!!editingEvent} onClose={() => setEditingEvent(null)} title="Edit Event" size="lg">
+      <Modal open={!!editingEvent} onClose={() => setEditingEvent(null)} title={ACTIONS.editEvent} size="lg">
         {editingEvent && <EventForm event={editingEvent} onClose={() => setEditingEvent(null)} />}
       </Modal>
 
@@ -401,9 +402,9 @@ export function EventsPage() {
           if (!(await archiveEvent(archivingEvent.id))) return false;
           toast.success('Event archived');
         }}
-        title="Archive Event"
+        title={ACTIONS.archiveEvent}
         message={archivingEvent ? `Archive "${archivingEvent.name}"? It will be hidden everywhere. You can restore it from Settings → Archived.` : ''}
-        confirmLabel="Archive Event"
+        confirmLabel={ACTIONS.archiveEvent}
       />
     </div>
   );

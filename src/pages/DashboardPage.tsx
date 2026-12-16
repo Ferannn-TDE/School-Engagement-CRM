@@ -13,12 +13,13 @@ import { Button } from '../components/common/Button';
 import { useAppContext } from '../context/useAppContext';
 import { eventSourceLabel } from '../utils/events';
 import { useRole } from '../context/useRole';
+import { ACTIONS } from '../constants/actions';
 
 const QUICK_ACTIONS = [
-  { label: 'Import Contacts', description: 'Bulk import from CSV or Excel', icon: Upload, path: '/import', edits: true },
-  { label: 'Create Event', description: 'Log a new outreach event', icon: Calendar, path: '/events', edits: true },
-  { label: 'Log Activity', description: 'Browse schools to record activity', icon: Activity, path: '/schools', edits: true },
-  { label: 'Generate List', description: 'Build mailing or email lists', icon: List, path: '/generate', edits: false },
+  { label: ACTIONS.importData, description: 'Bulk import from CSV or Excel', icon: Upload, path: '/import', edits: true },
+  { label: ACTIONS.createEvent, description: 'Log a new outreach event', icon: Calendar, path: '/events', edits: true },
+  { label: ACTIONS.logActivity, description: 'Browse schools to record activity', icon: Activity, path: '/schools', edits: true },
+  { label: ACTIONS.generateLists, description: 'Build mailing or email lists', icon: List, path: '/generate', edits: false },
 ] as const;
 
 export function DashboardPage() {
@@ -41,7 +42,7 @@ export function DashboardPage() {
           canEdit && (
             <Button size="sm" variant="secondary" onClick={() => navigate('/import')}>
               <Upload size={16} />
-              Import
+              {ACTIONS.importData}
             </Button>
           )
         }

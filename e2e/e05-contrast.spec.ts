@@ -41,10 +41,10 @@ for (const width of [1440, 375]) {
   }
 }
 
-test('text contrast is AA in the Create Event dialog and an archive confirmation', async ({ page }) => {
+test('text contrast is AA in the Create event dialog and an archive confirmation', async ({ page }) => {
   await signIn(page);
   await open(page, '/events');
-  await page.getByRole('button', { name: 'Create Event' }).first().click();
+  await page.getByRole('button', { name: 'Create event' }).first().click();
   await expect(page.getByRole('dialog')).toBeVisible();
   expect(await contrastProblems(page)).toEqual([]);
   await page.keyboard.press('Escape');
@@ -85,7 +85,7 @@ test.describe('forced colors (high contrast)', () => {
   test('a dialog has a visible edge', async ({ page }) => {
     await signIn(page);
     await open(page, '/events');
-    await page.getByRole('button', { name: 'Create Event' }).first().click();
+    await page.getByRole('button', { name: 'Create event' }).first().click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     const edge = await dialog.evaluate((el) => {

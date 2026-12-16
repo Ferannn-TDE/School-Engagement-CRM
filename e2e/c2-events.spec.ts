@@ -26,13 +26,13 @@ test('a source filter that matches nothing offers Clear filters', async ({ page 
 });
 
 async function openCreate(page: Page) {
-  await page.getByRole('button', { name: /Create Event/i }).first().click();
+  await page.getByRole('button', { name: /Create event/i }).first().click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog).toHaveAccessibleName('Create Event');
+  await expect(dialog).toHaveAccessibleName('Create event');
   return dialog;
 }
 
-test('Create Event marks its optional fields and says Saving…', async ({ page }) => {
+test('Create event marks its optional fields and says Saving…', async ({ page }) => {
   await signIn(page);
   await open(page, '/events');
   const dialog = await openCreate(page);
@@ -44,7 +44,7 @@ test('Create Event marks its optional fields and says Saving…', async ({ page 
   await dialog.getByLabel(/^Event Type/).selectOption({ index: 1 });
   await dialog.getByLabel(/^Date & Time/).fill('2026-11-02T10:00');
   await holdWrites(page);
-  await dialog.getByRole('button', { name: 'Create Event' }).click();
+  await dialog.getByRole('button', { name: 'Create event' }).click();
   await expect(dialog.getByRole('button', { name: 'Saving…' })).toBeDisabled();
 });
 
@@ -61,11 +61,11 @@ test.describe('on a phone', () => {
     await expect(page.locator('main').getByRole('button', { name: 'Calendar view' })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  test('Create Event keeps Cancel and Create Event in view', async ({ page }) => {
+  test('Create event keeps Cancel and Create event in view', async ({ page }) => {
     await signIn(page);
     await open(page, '/events');
     const dialog = await openCreate(page);
-    await expect(dialog.getByRole('button', { name: 'Create Event' })).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByRole('button', { name: 'Create event' })).toBeInViewport({ ratio: 1 });
     await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeInViewport({ ratio: 1 });
   });
 });

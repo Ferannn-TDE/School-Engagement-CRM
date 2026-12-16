@@ -3,7 +3,7 @@ import { signIn, open, holdWrites, expectNothingRefused } from './helpers';
 
 // Schools: the filter bar shares one row on a wide screen; a search or filter that
 // matches nothing offers "Clear filters" (and a tab never says "none yet" when it is
-// only filtered); the Add School form keeps its buttons in view, marks optional fields
+// only filtered); the Add school form keeps its buttons in view, marks optional fields
 // and says "Saving…" while it saves.
 
 test.afterEach(expectNothingRefused);
@@ -45,13 +45,13 @@ test('an empty tab under a filter says nothing matches, not "all verified"', asy
 });
 
 async function openAddSchool(page: Page) {
-  await page.getByRole('button', { name: /Add School/i }).first().click();
+  await page.getByRole('button', { name: /Add school/i }).first().click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   return dialog;
 }
 
-test('Add School marks its optional fields', async ({ page }) => {
+test('Add school marks its optional fields', async ({ page }) => {
   await signIn(page);
   await open(page, '/schools');
   const dialog = await openAddSchool(page);
@@ -61,7 +61,7 @@ test('Add School marks its optional fields', async ({ page }) => {
   await expect(dialog.getByLabel(/School Name/)).not.toHaveAccessibleName(/optional/);
 });
 
-test('Add School says Saving… while it saves', async ({ page }) => {
+test('Add school says Saving… while it saves', async ({ page }) => {
   await signIn(page);
   await open(page, '/schools');
   const dialog = await openAddSchool(page);
@@ -73,17 +73,17 @@ test('Add School says Saving… while it saves', async ({ page }) => {
   await dialog.getByLabel(/^City/).fill('Riverton');
   await dialog.getByLabel(/^Zip Code/).fill('62000');
   await holdWrites(page);
-  await dialog.getByRole('button', { name: 'Add School' }).click();
+  await dialog.getByRole('button', { name: 'Add school' }).click();
   await expect(dialog.getByRole('button', { name: 'Saving…' })).toBeDisabled();
 });
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 375, height: 700 } });
-  test('Add School keeps Cancel and Add School in view', async ({ page }) => {
+  test('Add school keeps Cancel and Add school in view', async ({ page }) => {
     await signIn(page);
     await open(page, '/schools');
     const dialog = await openAddSchool(page);
-    await expect(dialog.getByRole('button', { name: 'Add School' })).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByRole('button', { name: 'Add school' })).toBeInViewport({ ratio: 1 });
     await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeInViewport({ ratio: 1 });
   });
 });

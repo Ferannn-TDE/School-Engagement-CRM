@@ -77,9 +77,9 @@ export function ReportsPage() {
 
   const steps = [
     {
-      title: 'Log contacts as they happen',
+      title: 'Log activity as it happens',
       status: logging.start ? `${fmt(logging.total)} logged so far, since ${formatDay(logging.start)}.` : 'Nothing logged yet.',
-      link: { to: '/schools', label: 'Open a school to log a contact' },
+      link: { to: '/schools', label: 'Open a school to log activity' },
       done: logging.monthsWithData >= MIN_MONTHS_FOR_TREND,
     },
     {

@@ -57,10 +57,10 @@ test('fields have 16 px text in a control at least 44 px tall', async ({ page })
   }
 });
 
-test('Create Event form: hints are help text and fields are 16 px', async ({ page }) => {
+test('Create event form: hints are help text and fields are 16 px', async ({ page }) => {
   await signIn(page);
   await open(page, '/events');
-  await page.getByRole('button', { name: /Create Event/i }).first().click();
+  await page.getByRole('button', { name: /Create event/i }).first().click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   const attendees = dialog.getByLabel('Attendee Count');

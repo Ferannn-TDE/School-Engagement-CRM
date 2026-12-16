@@ -33,6 +33,7 @@ import { COLUMN_HELP } from '../constants/columnHelp';
 import { contactCountsBySchool, contactCountsOf, hasNoContact } from '../utils/schoolCounts';
 import { useSiueStudents } from '../context/useSiueStudents';
 import { latestStudentTerm, sortableCount, studentCountText, studentsBySchool } from '../utils/siueStudents';
+import { ACTIONS } from '../constants/actions';
 
 type VerifiedTab = 'all' | 'verified' | 'unverified';
 
@@ -239,7 +240,7 @@ export function SchoolsPage() {
       meta: { kind: 'actions' },
       cell: ({ row }) => (
         <RowActions>
-          <RowAction icon={<CheckCircle size={13} />} label="Verify" title="Mark as verified" onClick={() => verifySchool(row.original.id)} />
+          <RowAction icon={<CheckCircle size={13} />} label={ACTIONS.verify} onClick={() => verifySchool(row.original.id)} />
         </RowActions>
       ),
     }),
@@ -282,7 +283,7 @@ export function SchoolsPage() {
           canEdit && (
             <Button size="sm" onClick={() => setShowAddModal(true)}>
               <Plus size={16} />
-              Add School
+              {ACTIONS.addSchool}
             </Button>
           )
         }
@@ -336,7 +337,7 @@ export function SchoolsPage() {
               onConfirm={() => verifySchoolsBulk(verifyPlan.ids)}
               title={verifyPlan.title}
               message={verifyPlan.message}
-              confirmLabel="Mark verified"
+              confirmLabel={ACTIONS.verify}
               variant="primary"
             />
           )}
@@ -360,7 +361,7 @@ export function SchoolsPage() {
             action={canEdit &&
               <Button onClick={() => setShowAddModal(true)}>
                 <Plus size={16} />
-                Add School
+                {ACTIONS.addSchool}
               </Button>
             }
           />
@@ -424,7 +425,7 @@ export function SchoolsPage() {
       <Modal
         open={showAddModal}
         onClose={() => setShowAddModal(false)}
-        title="Add New School"
+        title={ACTIONS.addSchool}
         size="lg"
       >
         <SchoolForm onClose={() => setShowAddModal(false)} />

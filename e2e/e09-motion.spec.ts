@@ -27,7 +27,7 @@ test.describe('reduce motion on', () => {
   test('dialogs appear without sliding', async ({ page }) => {
     await signIn(page);
     await open(page, '/events');
-    await page.getByRole('button', { name: 'Create Event' }).first().click();
+    await page.getByRole('button', { name: 'Create event' }).first().click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     expect(seconds(await dialog.evaluate((el) => getComputedStyle(el).animationDuration))).toBeLessThan(0.02);
@@ -49,7 +49,7 @@ test.describe('reduce motion on', () => {
   test('a pressed button does not shrink', async ({ page }) => {
     await signIn(page);
     await open(page, '/events');
-    const button = page.getByRole('button', { name: 'Create Event' }).first();
+    const button = page.getByRole('button', { name: 'Create event' }).first();
     const box = (await button.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
@@ -100,7 +100,7 @@ test.describe('reduce motion on', () => {
 test('without reduce motion, dialogs still slide in and buttons still respond to a press', async ({ page }) => {
   await signIn(page);
   await open(page, '/events');
-  await page.getByRole('button', { name: 'Create Event' }).first().click();
+  await page.getByRole('button', { name: 'Create event' }).first().click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   expect(seconds(await dialog.evaluate((el) => getComputedStyle(el).animationDuration))).toBeGreaterThan(0.1);

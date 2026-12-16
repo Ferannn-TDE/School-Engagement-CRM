@@ -11,6 +11,7 @@ import { Modal } from '../common/Modal';
 import { EventForm } from './EventForm';
 import type { Event } from '../../types';
 import { fieldClass } from '../common/Field';
+import { ACTIONS } from '../../constants/actions';
 
 interface EventPickerProps {
   id: string;
@@ -168,7 +169,7 @@ export function EventPicker({ id, label, optional, value, onChange, near, allowC
       {/* Drawn at the end of the page, so the event form is never inside another form
           (the picker sits in the activity edit form). */}
       {creating && createPortal(
-        <Modal open onClose={() => setCreating(false)} title="Create Event" size="lg">
+        <Modal open onClose={() => setCreating(false)} title={ACTIONS.createEvent} size="lg">
           <EventForm
             initialDate={near || undefined}
             onClose={() => setCreating(false)}

@@ -42,6 +42,7 @@ import { useRole } from '../context/useRole';
 import { RowMenu } from '../components/common/RowActions';
 import { useContactActions } from '../components/contacts/useContactActions';
 import { SchoolStudentsCard } from '../components/siueStudents/SchoolStudentsCard';
+import { ACTIONS } from '../constants/actions';
 
 export function SchoolDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -167,11 +168,11 @@ export function SchoolDetailPage() {
             )}
             <Button size="sm" variant="secondary" onClick={() => setShowEditModal(true)}>
               <Edit size={16} />
-              Edit
+              {ACTIONS.edit}
             </Button>
             <Button size="sm" variant="destructive" onClick={() => setShowArchiveConfirm(true)}>
               <Archive size={16} />
-              Archive
+              {ACTIONS.archive}
             </Button>
           </div>
         }
@@ -403,7 +404,7 @@ export function SchoolDetailPage() {
             {canEdit && (
               <Button size="sm" variant="secondary" onClick={() => setShowAddProgramModal(true)}>
                 <Plus size={14} />
-                Add STEM program
+                {ACTIONS.addProgram}
               </Button>
             )}
           </div>
@@ -460,11 +461,11 @@ export function SchoolDetailPage() {
         {/* Activity Timeline */}
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-            <h3 className="text-base font-semibold text-neutral-800">Activity History</h3>
+            <h3 className="text-base font-semibold text-neutral-800">Activity history</h3>
             {canEdit && (
               <Button size="sm" onClick={() => setShowLogContact(true)}>
                 <Plus size={14} />
-                Log contact
+                {ACTIONS.logActivity}
               </Button>
             )}
           </div>
@@ -533,7 +534,7 @@ export function SchoolDetailPage() {
             </ul>
           ) : (
             <p className="text-sm text-neutral-500 py-4 text-center">
-              No contact logged yet. Use “Log contact” after a call, email or visit.
+              No activity logged yet. Use “{ACTIONS.logActivity}” after a call, email or visit.
             </p>
           )}
         </Card>
@@ -546,7 +547,7 @@ export function SchoolDetailPage() {
         )}
       </div>
 
-      <Modal open={showEditModal} onClose={() => setShowEditModal(false)} title="Edit School" size="lg">
+      <Modal open={showEditModal} onClose={() => setShowEditModal(false)} title={ACTIONS.editSchool} size="lg">
         <SchoolForm school={school} onClose={() => setShowEditModal(false)} />
       </Modal>
 
@@ -570,14 +571,14 @@ export function SchoolDetailPage() {
           />
         )}
       </Modal>
-      <Modal open={showLogContact} onClose={() => setShowLogContact(false)} title={`Log contact — ${school.name}`} size="md">
+      <Modal open={showLogContact} onClose={() => setShowLogContact(false)} title={`${ACTIONS.logActivity} — ${school.name}`} size="md">
         <LogContactForm schoolId={school.id} onClose={() => setShowLogContact(false)} />
       </Modal>
 
       <Modal
         open={showAddProgramModal}
         onClose={() => setShowAddProgramModal(false)}
-        title="Add STEM program"
+        title={ACTIONS.addProgram}
         size="md"
       >
         <ProgramForm
@@ -598,7 +599,7 @@ export function SchoolDetailPage() {
           toast.success('STEM program archived');
           setProgramToArchive(null);
         }}
-        title="Archive STEM program"
+        title={ACTIONS.archiveProgram}
         message={`Archive "${programToArchive?.name}"? It will be hidden from this school. You can restore it from Settings → Archived.`}
         confirmLabel="Archive"
         variant="destructive"
@@ -610,11 +611,11 @@ export function SchoolDetailPage() {
         onConfirm={async () => {
           if (!activityToArchive) return;
           if (!(await archiveActivity(activityToArchive))) return false;
-          toast.success('Logged contact archived');
+          toast.success('Activity archived');
           setActivityToArchive(null);
         }}
-        title="Archive Logged Contact"
-        message="Archive this logged contact? It will be hidden from the school's history and counts. You can restore it from Settings → Archived."
+        title={ACTIONS.archiveActivity}
+        message="Archive this activity? It will be hidden from the school's history and counts. You can restore it from Settings → Archived."
         confirmLabel="Archive"
         variant="destructive"
       />
@@ -639,13 +640,13 @@ export function SchoolDetailPage() {
           toast.success('School archived');
           navigate('/schools');
         }}
-        title="Archive School"
+        title={ACTIONS.archiveSchool}
         message={
           contacts.length > 0
             ? `Archive "${school.name}" and its ${contacts.length} contact${contacts.length !== 1 ? 's' : ''}? They'll be hidden everywhere. Restoring the school from Settings → Archived brings them all back.`
             : `Archive "${school.name}"? It will be hidden everywhere. You can restore it from Settings → Archived.`
         }
-        confirmLabel="Archive School"
+        confirmLabel={ACTIONS.archiveSchool}
       />
 
     </div>

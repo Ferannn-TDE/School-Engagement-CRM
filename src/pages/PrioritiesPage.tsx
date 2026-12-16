@@ -30,6 +30,7 @@ import { RECENT_CONTACT_DAYS } from '../constants/reportSettings';
 import { useSiueStudents } from '../context/useSiueStudents';
 import { latestStudentTerm, sendsNeverReached, studentsBySchool, studentsText } from '../utils/siueStudents';
 import { ScrollRegion } from '../components/common/ScrollRegion';
+import { ACTIONS } from '../constants/actions';
 
 /** How overdue something is, used to colour the left edge of a row.
  *  Deliberately distinct from SIUE red, which means "brand", not "urgent". */
@@ -170,7 +171,7 @@ function WorkTable({
                   <RowMenu
                     name={item.name}
                     items={[
-                      ...(onLog ? [{ icon: <Plus size={14} />, label: 'Log activity', onClick: () => onLog(item) }] : []),
+                      ...(onLog ? [{ icon: <Plus size={14} />, label: ACTIONS.logActivity, onClick: () => onLog(item) }] : []),
                       { icon: <ExternalLink size={14} />, label: 'Open school', onClick: () => navigate(`/schools/${encodeURIComponent(item.id)}`) },
                     ]}
                   />
@@ -417,7 +418,7 @@ export function PrioritiesPage() {
       <Modal
         open={logFor !== null}
         onClose={() => setLogFor(null)}
-        title={logFor ? `Log contact — ${logFor.name}` : 'Log contact'}
+        title={logFor ? `${ACTIONS.logActivity} — ${logFor.name}` : ACTIONS.logActivity}
         size="md"
       >
         {logFor && <LogContactForm schoolId={logFor.id} onClose={() => setLogFor(null)} />}

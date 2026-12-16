@@ -5,7 +5,7 @@ import { eventDateText } from '../utils/eventTime';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   School, Users, Calendar, TrendingUp, Upload, ArrowRight,
-  List, Activity,
+  List, Activity, Plus,
 } from 'lucide-react';
 import { Header } from '../components/layout/Header';
 import { MetricCard, Card } from '../components/common/Card';
@@ -41,9 +41,11 @@ export function DashboardPage() {
         subtitle="Overview of your engagement program"
         actions={
           canEdit && (
-            <Button size="sm" variant="secondary" onClick={() => navigate('/import')}>
-              <Upload size={16} />
-              {ACTIONS.importData}
+            // The page's main command (design gap D4). Like the quick action, it opens
+            // Schools to pick the school; Import data stays in Quick actions.
+            <Button size="sm" variant="primary" onClick={() => navigate('/schools')}>
+              <Plus size={16} />
+              {ACTIONS.logActivity}
             </Button>
           )
         }

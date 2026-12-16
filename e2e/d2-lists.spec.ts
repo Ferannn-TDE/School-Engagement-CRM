@@ -5,6 +5,7 @@ import { signIn, open, expectNothingRefused } from './helpers';
 // Export CSV gets beside it, review status beside the name, and sentence-case filters.
 
 test.afterEach(expectNothingRefused);
+
 test('the Schools activity column shows each date whole, not cut off', async ({ page }) => {
   await signIn(page);
   await open(page, '/schools');
@@ -37,4 +38,12 @@ test('the Contacts header gives the active count', async ({ page }) => {
   await signIn(page);
   await open(page, '/contacts');
   await expect(page.getByText(/^\d[\d,]* contacts on file · \d[\d,]* active$/)).toBeVisible();
+});
+
+test('filter options read in sentence case', async ({ page }) => {
+  await signIn(page);
+  await open(page, '/schools');
+  for (const label of ['All counties', 'All types', 'Any contacts']) await expect(page.locator('main select option', { hasText: new RegExp(`^${label}$`) })).toHaveCount(1);
+  await open(page, '/contacts');
+  for (const label of ['All roles', 'All schools', 'All statuses']) await expect(page.locator('main select option', { hasText: new RegExp(`^${label}$`) })).toHaveCount(1);
 });

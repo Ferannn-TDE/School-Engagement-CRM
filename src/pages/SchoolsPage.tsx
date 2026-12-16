@@ -116,7 +116,7 @@ export function SchoolsPage() {
       value: countyFilter,
       onChange: setCountyFilter,
       options: uniqueCounties,
-      placeholder: 'All Counties',
+      placeholder: 'All counties',
       className: 'w-48',
     },
     {
@@ -127,7 +127,7 @@ export function SchoolsPage() {
         { value: 'high_school', label: 'High School' },
         { value: 'middle_school', label: 'Middle School' },
       ],
-      placeholder: 'All Types',
+      placeholder: 'All types',
       className: 'w-48',
     },
     {
@@ -138,7 +138,7 @@ export function SchoolsPage() {
         { value: 'has', label: 'Has an active contact' },
         { value: 'none', label: 'No active contact' },
       ],
-      placeholder: 'Any Contacts',
+      placeholder: 'Any contacts',
       className: 'w-44',
     },
   ], [uniqueCounties, countyFilter, typeFilter, contactsFilter, setCountyFilter, setTypeFilter, setContactsFilter]);

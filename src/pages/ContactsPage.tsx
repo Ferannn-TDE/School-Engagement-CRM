@@ -227,8 +227,8 @@ export function ContactsPage() {
           onSearchChange={setSearch}
           searchPlaceholder="Search contacts..."
           filters={[
-            { label: 'Role', value: roleFilter, onChange: setRoleFilter, options: roleOptions, placeholder: 'All Roles' },
-            { label: 'School', value: schoolFilter, onChange: setSchoolFilter, options: schoolOptions, placeholder: 'All Schools' },
+            { label: 'Role', value: roleFilter, onChange: setRoleFilter, options: roleOptions, placeholder: 'All roles' },
+            { label: 'School', value: schoolFilter, onChange: setSchoolFilter, options: schoolOptions, placeholder: 'All schools' },
             {
               label: 'Status',
               value: activeFilter,
@@ -237,7 +237,7 @@ export function ContactsPage() {
                 { value: 'active', label: 'Active' },
                 { value: 'inactive', label: 'Inactive' },
               ],
-              placeholder: 'All Status',
+              placeholder: 'All statuses',
             },
           ]}
           onClear={clearFilters}

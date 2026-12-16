@@ -55,19 +55,19 @@ export function DashboardPage() {
           <MetricCard
             title="Active Schools"
             value={figures.activeSchools}
-            subtitle={`${formatCount(figures.totalSchools)} total`}
+            subtitle={`of ${formatCount(figures.totalSchools)} listed`}
             icon={<School size={20} />}
           />
           <MetricCard
             title="Active Contacts"
             value={figures.activeContacts}
-            subtitle={`${formatCount(figures.totalContacts)} total`}
+            subtitle={`of ${formatCount(figures.totalContacts)} on file`}
             icon={<Users size={20} />}
           />
           <MetricCard
             title="Upcoming Events"
             value={figures.upcomingEvents}
-            subtitle={`${formatCount(figures.totalEvents)} total`}
+            subtitle={`of ${formatCount(figures.totalEvents)} events`}
             icon={<Calendar size={20} />}
           />
           {/* Activities — CTA when empty */}
@@ -75,7 +75,7 @@ export function DashboardPage() {
             <Card>
               <div className="flex items-start justify-between">
                 <div>
-                  <p className="text-sm font-medium text-neutral-500">Activities (12 mo)</p>
+                  <p className="text-sm font-medium text-neutral-500">Activities</p>
                   <p className="mt-1 text-3xl font-bold text-neutral-800">0</p>
                   <Link
                     to="/schools"
@@ -91,9 +91,9 @@ export function DashboardPage() {
             </Card>
           ) : (
             <MetricCard
-              title="Activities (12 mo)"
+              title="Activities"
               value={figures.activities12}
-              subtitle={`${formatCount(figures.activitiesAllTime)} all time`}
+              subtitle={`in the past 12 months · ${formatCount(figures.activitiesAllTime)} in all`}
               icon={<TrendingUp size={20} />}
             />
           )}

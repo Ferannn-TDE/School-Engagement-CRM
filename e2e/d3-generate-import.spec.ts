@@ -1,9 +1,31 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+import * as XLSX from 'xlsx';
 import { signIn, open, expectNothingRefused } from './helpers';
 
-// Generate lists and Import (design gap D3): the preview fits its card.
+// Generate lists and Import (design gap D3): the preview fits its card, and the import
+// page shows its steps.
 
 test.afterEach(expectNothingRefused);
+
+/** A small Schools + Contacts workbook, made here so no file is checked in. */
+function workbook(): Buffer {
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([
+    { name: 'Test Import Academy', district: 'Example District', county: 'Madison', address: '1 Test Way', city: 'Testville', state: 'IL', zipCode: '62000', schoolType: 'High School' },
+  ]), 'Schools');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([
+    { firstName: 'Pat', lastName: 'Example', email: 'pat.example@example.test', phone: '', role: 'Teacher', schoolName: 'Test Import Academy', schoolCity: '', schoolState: '' },
+  ]), 'Contacts');
+  return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
+}
+
+async function chooseWorkbook(page: Page) {
+  await page.getByLabel('Schools and contacts file').setInputFiles({
+    name: 'schools-and-contacts.xlsx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    buffer: workbook(),
+  });
+}
 
 test('the Generate lists preview fits its card at 1440, with no sideways scrolling', async ({ page }) => {
   await signIn(page);
@@ -13,4 +35,22 @@ test('the Generate lists preview fits its card at 1440, with no sideways scrolli
   await expect(page.locator('[aria-label="List preview, scrolls sideways"]')).toHaveCount(0);
   const fits = await table.evaluate((t) => t.scrollWidth <= (t.parentElement as HTMLElement).clientWidth + 1);
   expect(fits).toBe(true);
+});
+
+test('the import page shows its steps, and moves to Review once a file is read', async ({ page }) => {
+  await signIn(page, 'admin');
+  await open(page, '/import');
+  const steps = page.getByRole('list', { name: 'Import steps' });
+  await expect(steps.getByRole('listitem')).toHaveText([/Choose a file/, /Review and confirm/, /Done/]);
+  await expect(steps.locator('[aria-current="step"]')).toHaveText(/Choose a file/);
+  await chooseWorkbook(page);
+  await expect(steps.locator('[aria-current="step"]')).toHaveText(/Review and confirm/);
+});
+
+test('a schools-only file has a Match columns step', async ({ page }) => {
+  await signIn(page, 'admin');
+  await open(page, '/import?file=schools');
+  const steps = page.getByRole('list', { name: 'Import steps' });
+  await expect(steps.getByRole('listitem')).toHaveText([/Choose a file/, /Match columns/, /Review and confirm/, /Done/]);
+  await expect(steps.locator('[aria-current="step"]')).toHaveText(/Choose a file/);
 });

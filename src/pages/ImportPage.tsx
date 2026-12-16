@@ -29,6 +29,7 @@ import { fetchArchivedDirectory, saveDirectoryImport } from '../services/directo
 import { fileHash } from '../utils/activityImportFile';
 import { planDirectoryImport, summarizeDirectoryImport, type Directory, type DirectorySummary, type FileContact, type FileSchool } from '../utils/directoryImport';
 import { DirectoryImportDone, ProblemRows, RowStatusBadge } from '../components/imports/DirectoryImportPanels';
+import { ImportSteps } from '../components/imports/ImportSteps';
 import { districtProblem, matchDistrict } from '../utils/districts';
 import { ArchivedMatchesPanel } from '../components/imports/ArchivedMatchesPanel';
 import { ActivityImport } from '../components/imports/ActivityImport';
@@ -604,6 +605,15 @@ export function ImportPage() {
               </label>
             ))}
           </fieldset>
+        )}
+
+        {activeTab === 'combined' && (
+          <ImportSteps steps={['Choose a file', 'Review and confirm', 'Done']}
+            current={['upload', 'preview', 'done'].indexOf(combinedStep)} />
+        )}
+        {(activeTab === 'schools' || activeTab === 'contacts') && (
+          <ImportSteps steps={['Choose a file', 'Match columns', 'Review and confirm', 'Done']}
+            current={['upload', 'mapping', 'preview', 'done'].indexOf(step)} />
         )}
 
         {lookupError && activeTab !== 'activities' && activeTab !== 'students' && (

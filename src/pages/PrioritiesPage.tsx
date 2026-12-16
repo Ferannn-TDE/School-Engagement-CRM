@@ -30,6 +30,8 @@ import { RECENT_CONTACT_DAYS } from '../constants/reportSettings';
 import { useSiueStudents } from '../context/useSiueStudents';
 import { latestStudentTerm, sendsNeverReached, studentsBySchool, studentsText } from '../utils/siueStudents';
 import { ScrollRegion } from '../components/common/ScrollRegion';
+import { ACTIONS } from '../constants/actions';
+import { formatCount } from '../utils/numbers';
 
 /** How overdue something is, used to colour the left edge of a row.
  *  Deliberately distinct from SIUE red, which means "brand", not "urgent". */
@@ -99,7 +101,7 @@ function ListTile({ icon, title, description, count, selected, onSelect }: {
             <p className="text-sm text-neutral-500 mt-0.5">{description}</p>
           </div>
         </div>
-        <Badge variant={count === 0 ? 'success' : 'info'}>{count.toLocaleString()}</Badge>
+        <Badge variant={count === 0 ? 'success' : 'info'}>{formatCount(count)}</Badge>
       </div>
     </button>
   );
@@ -170,7 +172,7 @@ function WorkTable({
                   <RowMenu
                     name={item.name}
                     items={[
-                      ...(onLog ? [{ icon: <Plus size={14} />, label: 'Log activity', onClick: () => onLog(item) }] : []),
+                      ...(onLog ? [{ icon: <Plus size={14} />, label: ACTIONS.logActivity, onClick: () => onLog(item) }] : []),
                       { icon: <ExternalLink size={14} />, label: 'Open school', onClick: () => navigate(`/schools/${encodeURIComponent(item.id)}`) },
                     ]}
                   />
@@ -320,7 +322,7 @@ export function PrioritiesPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-neutral-100">
             <div>
               <h2 className="text-base font-semibold text-neutral-800">{chosen.title}</h2>
-              <p className="text-sm text-neutral-500">{chosen.count.toLocaleString()} {list === 'counties' ? 'counties' : 'schools'}</p>
+              <p className="text-sm text-neutral-500">{formatCount(chosen.count)} {list === 'counties' ? 'counties' : 'schools'}</p>
             </div>
             <div className="flex flex-wrap gap-2 print:hidden">
               {exportable && exportable.length > 0 && (
@@ -401,7 +403,7 @@ export function PrioritiesPage() {
               </div>
               {gaps.length > 12 && (
                 <div className="px-6 py-3 text-xs text-neutral-500 border-t border-neutral-100">
-                  Showing the 12 widest gaps of {gaps.length.toLocaleString()} counties.
+                  Showing the 12 widest gaps of {formatCount(gaps.length)} counties.
                 </div>
               )}
             </>
@@ -417,7 +419,7 @@ export function PrioritiesPage() {
       <Modal
         open={logFor !== null}
         onClose={() => setLogFor(null)}
-        title={logFor ? `Log contact — ${logFor.name}` : 'Log contact'}
+        title={logFor ? `${ACTIONS.logActivity} — ${logFor.name}` : ACTIONS.logActivity}
         size="md"
       >
         {logFor && <LogContactForm schoolId={logFor.id} onClose={() => setLogFor(null)} />}

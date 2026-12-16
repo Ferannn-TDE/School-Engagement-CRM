@@ -4,6 +4,7 @@ import { Card } from '../common/Card';
 import { StudentsLoadError } from './StudentsLoadError';
 import { useSiueStudents } from '../../context/useSiueStudents';
 import type { School } from '../../types';
+import { formatCount } from '../../utils/numbers';
 import {
   byStudentsThenName,
   latestStudentTerm,
@@ -31,7 +32,7 @@ export function CountyStudentsLine({ schools }: { schools: School[] }) {
     <p className="flex items-center gap-1.5 mb-3 text-xs text-neutral-600">
       <GraduationCap size={14} className="text-neutral-400 shrink-0" />
       SIUE students ({term}): <span className="font-medium text-neutral-800">{n ? studentCountText(n) : 'none'}</span>
-      {n > 0 && <span className="text-neutral-500">from {bySchool.size} school{bySchool.size === 1 ? '' : 's'}</span>}
+      {n > 0 && <span className="text-neutral-500">from {formatCount(bySchool.size)} school{bySchool.size === 1 ? '' : 's'}</span>}
     </p>
   );
 }
@@ -68,7 +69,7 @@ export function CountyStudentsCard({ schools, title }: { schools: School[]; titl
         <div className="grid gap-6 md:grid-cols-3">
           <div>
             <p className="text-3xl font-bold text-neutral-800">{n ? studentCountText(n) : 'None'}</p>
-            <p className="text-sm text-neutral-500">from {bySchool.size} of {schools.length} school{schools.length === 1 ? '' : 's'}</p>
+            <p className="text-sm text-neutral-500">from {formatCount(bySchool.size)} of {formatCount(schools.length)} school{schools.length === 1 ? '' : 's'}</p>
             {trend.length > 1 && (
               <ul className="mt-3 space-y-0.5 text-sm text-neutral-600">
                 {trend.slice().reverse().map((t) => (

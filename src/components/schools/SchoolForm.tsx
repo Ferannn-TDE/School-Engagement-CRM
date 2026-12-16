@@ -13,6 +13,7 @@ import { useAppContext } from '../../context/useAppContext';
 import type { School } from '../../types';
 import { DistrictPicker } from './DistrictPicker';
 import toast from 'react-hot-toast';
+import { ACTIONS } from '../../constants/actions';
 
 const schoolSchema = z.object({
   name: requiredText('School name', MAX.name),
@@ -256,7 +257,7 @@ export function SchoolForm({ school, onClose }: SchoolFormProps) {
           Cancel
         </Button>
         <Button type="submit" loading={isSubmitting} pendingLabel="Saving…">
-          {isEditing ? 'Update School' : 'Add School'}
+          {isEditing ? ACTIONS.saveChanges : ACTIONS.addSchool}
         </Button>
       </DialogFooter>
     </form>

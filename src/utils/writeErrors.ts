@@ -31,7 +31,7 @@ const THING: Record<string, string> = {
   contacts: 'contact',
   events: 'event',
   event_schools: 'school on the event',
-  activities: 'logged contact',
+  activities: 'activity',
   programs: 'program',
   import_batches: 'import',
   district: 'district',

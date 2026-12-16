@@ -18,7 +18,7 @@ for (const width of [1440, 375]) {
     // (375): the click first scrolls it into view.
     await page.getByRole('button', { name: /^Actions for/ }).first().click();
     await page.getByRole('menuitem', { name: /edit/i }).click({ timeout: 5_000 });
-    await expect(page.getByRole('dialog')).toHaveAccessibleName('Edit Contact');
+    await expect(page.getByRole('dialog')).toHaveAccessibleName('Edit contact');
   });
 }
 

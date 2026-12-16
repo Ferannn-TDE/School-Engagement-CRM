@@ -119,6 +119,8 @@ jobs:
         run: npm run verify:email-list
       - name: Text and control colours meet WCAG AA
         run: npm run verify:contrast
+      - name: One name per action, dates and numbers through shared helpers
+        run: npm run verify:copy
 
   accessibility:
     name: Accessibility and keyboard (browser)

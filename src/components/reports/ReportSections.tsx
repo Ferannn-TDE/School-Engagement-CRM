@@ -7,7 +7,7 @@ import {
   formatDay, formatMonth, monthOf, addMonths, type ActivitySummary, type Comparison, type ContactCoverage, type DataHealth,
   type Day, type EventImpact, type EventSummary, type Gaps, type LoggingStatus, type Monthly, type Reach, type ReportInput, type ReportRange,
 } from '../../utils/reports';
-import { activityCount, activityTypeLabel, fmt, pctText, type ListSpec, listBuilders } from '../../utils/reportLists';
+import { activityCount, activityTypeLabel, pctText, type ListSpec, listBuilders } from '../../utils/reportLists';
 import type { Region } from '../../utils/region';
 import { Columns, Figure, Meter, Note, ReportSection, Tile, Tiles } from './ReportParts';
 import { Pagination } from '../common/Pagination';
@@ -16,6 +16,7 @@ import { HeaderWithInfo } from '../common/InfoTip';
 import { COLUMN_HELP } from '../../constants/columnHelp';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../common/tableColumns';
 import { ScrollRegion } from '../common/ScrollRegion';
+import { formatCount } from '../../utils/numbers';
 
 export interface ReportModel {
   data: ReportInput;
@@ -43,7 +44,7 @@ export interface ReportModel {
 
 const STATE_NAMES: Record<string, string> = { IL: 'Illinois', MO: 'Missouri' };
 const placeName = (region: Region) => (region ? STATE_NAMES[region] : 'Illinois and Missouri');
-const plural = (n: number, one: string, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
+const plural = (n: number, one: string, many = `${one}s`) => `${formatCount(n)} ${n === 1 ? one : many}`;
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 /** "▲ 3 vs 5 in the same dates last year", or the reason there's no comparison. */
@@ -53,9 +54,9 @@ function compare(now: number, before: number | null, comparison: Comparison) {
   return (
     <>
       <span className={diff >= 0 ? 'text-success font-semibold' : 'text-attention-high-text font-semibold'}>
-        {diff >= 0 ? '▲' : '▼'} {fmt(Math.abs(diff))}
+        {diff >= 0 ? '▲' : '▼'} {formatCount(Math.abs(diff))}
       </span>{' '}
-      vs {fmt(before)} in {comparison.label}
+      vs {formatCount(before)} in {comparison.label}
       {comparison.note && <span className="block text-neutral-500">{comparison.note}</span>}
     </>
   );
@@ -152,13 +153,13 @@ export function CoverageSection({ m }: { m: ReportModel }) {
       label="Contact coverage"
       question="Do we have someone to contact at every school?"
       takeaway={total ? <>
-        <b>{fmt(withN)} of {plural(total, 'school')}</b> ({pctText(withN, total)}) in {placeName(region)} have at least one active contact
-        {one ? <>, but <b>{fmt(one)} of them have only one</b></> : null}. {without ? <><b>{plural(without, 'school')}</b> {without === 1 ? 'has' : 'have'} none.</> : 'Every school has one.'}
+        <b>{formatCount(withN)} of {plural(total, 'school')}</b> ({pctText(withN, total)}) in {placeName(region)} have at least one active contact
+        {one ? <>, but <b>{formatCount(one)} of them have only one</b></> : null}. {without ? <><b>{plural(without, 'school')}</b> {without === 1 ? 'has' : 'have'} none.</> : 'Every school has one.'}
       </> : 'No schools in this state.'}
       source="contacts (not archived) on each listed school, by their contacts-table school or else staff.school_worked_at; active unless marked inactive."
     >
       <Tiles>
-        <Tile hero label="Schools with a contact" of={`of ${fmt(total)}`}
+        <Tile hero label="Schools with a contact" of={`of ${formatCount(total)}`}
           value={<Figure value={withN} onOpen={open} list={() => lists.schools(c.withIds, 'Schools with an active contact', placeName(region), 'schools-with-a-contact')} />} />
         <Tile label="Schools with no contact" note="The ones to find a name for first"
           value={<Figure value={without} onOpen={open} list={() => lists.schools(c.withoutIds, 'Schools with no active contact', placeName(region), 'schools-with-no-contact')} />} />
@@ -180,10 +181,10 @@ export function CoverageSection({ m }: { m: ReportModel }) {
         <div className="space-y-2">
           <p className="text-xs text-neutral-500">Share with a contact, by state</p>
           {Object.entries(c.byState).sort().map(([st, s]) => (
-            <Meter key={st} label={`${STATE_NAMES[st] ?? st} · ${fmt(s.total)} schools`} part={s.total - s.withoutIds.length} whole={s.total}
+            <Meter key={st} label={`${STATE_NAMES[st] ?? st} · ${formatCount(s.total)} schools`} part={s.total - s.withoutIds.length} whole={s.total}
               figure={<><Figure value={s.total - s.withoutIds.length} onOpen={open}
                 list={() => lists.schools(m.data.schools.filter((x) => x.state === st && !s.withoutIds.includes(x.id)).map((x) => x.id), `Schools with a contact in ${STATE_NAMES[st] ?? st}`, 'Active contacts', `schools-with-a-contact-${st.toLowerCase()}`)} />
-                {' '}of {fmt(s.total)} · {pctText(s.total - s.withoutIds.length, s.total)}</>} />
+                {' '}of {formatCount(s.total)} · {pctText(s.total - s.withoutIds.length, s.total)}</>} />
           ))}
         </div>
       )}
@@ -195,7 +196,7 @@ export function CoverageSection({ m }: { m: ReportModel }) {
           csv={{ name: `contact-coverage-${slug(m.range.label)}`, rows: c.byCounty.map((x) => [`${x.county}, ${x.state}`, x.schoolIds.length, x.withoutIds.length]) }}
           rows={c.byCounty.map((x) => ({
             key: `${x.state}|${x.county}`, name: `${x.county}, ${x.state}`,
-            cells: [fmt(x.schoolIds.length),
+            cells: [formatCount(x.schoolIds.length),
               <Figure key="n" value={x.withoutIds.length} onOpen={open} list={() => lists.schools(x.withoutIds, `No contact in ${x.county}, ${x.state}`, 'Schools with no active contact', `no-contact-${slug(x.county)}-${x.state.toLowerCase()}`)} />],
           }))}
         />
@@ -223,7 +224,7 @@ export function UpcomingSection({ m }: { m: ReportModel }) {
       question="What outreach events are coming, and when?"
       takeaway={e.upcomingIds.length ? <>
         <b>{plural(e.upcomingIds.length, 'outreach event')}</b> {e.upcomingIds.length === 1 ? 'is' : 'are'} on the calendar from today
-        {busiest && counts.length > 1 ? <>; the busiest month is <b>{formatMonth(busiest)}</b>, with {fmt(e.upcomingByMonth[busiest])}</> : null}. {fmt(in30.length)} {in30.length === 1 ? 'falls' : 'fall'} in the next month.
+        {busiest && counts.length > 1 ? <>; the busiest month is <b>{formatMonth(busiest)}</b>, with {formatCount(e.upcomingByMonth[busiest])}</> : null}. {formatCount(in30.length)} {in30.length === 1 ? 'falls' : 'fall'} in the next month.
       </> : 'No outreach events are on the calendar from today.'}
       source="events (not archived; testing dates left out) dated today or later, from school calendars, IACAC and events entered in the app."
     >
@@ -271,7 +272,7 @@ export function HealthSection({ m }: { m: ReportModel }) {
       question="How current is our contact data?"
       takeaway={recent + older === 0
         ? <>None of the <b>{plural(total, 'contact')}</b> has an update date yet{checked ? '' : ', and no school website has been checked'}.</>
-        : <><b>{pctText(recent, total)} of contacts</b> were updated in the last {UPDATED_RECENT_MONTHS} months; <b>{fmt(older)}</b> {older === 1 ? 'has' : 'have'} not been updated in over {UPDATED_RECENT_MONTHS} months{never ? <>, and <b>{fmt(never)}</b> {never === 1 ? 'has' : 'have'} no update date</> : null}.</>}
+        : <><b>{pctText(recent, total)} of contacts</b> were updated in the last {UPDATED_RECENT_MONTHS} months; <b>{formatCount(older)}</b> {older === 1 ? 'has' : 'have'} not been updated in over {UPDATED_RECENT_MONTHS} months{never ? <>, and <b>{formatCount(never)}</b> {never === 1 ? 'has' : 'have'} no update date</> : null}.</>}
       source={`staff.updated_at (a real change, db/027) and last_scraped_at for contacts on listed schools; schools.source_status and county_name. "Recent" means since ${formatDay(h.recentFrom)}. Verified is an on/off switch with no time limit, so it isn't counted here.`}
     >
       <div className="space-y-2">
@@ -282,16 +283,16 @@ export function HealthSection({ m }: { m: ReportModel }) {
           {parts.map((p) => (
             <span key={p.label} className="inline-flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: p.color }} />{p.label}{' '}
-              <Figure value={p.n} onOpen={open} list={() => lists.contacts(p.ids, p.label, `${fmt(p.n)} of ${fmt(total)} contacts`, slug(p.label))} />
+              <Figure value={p.n} onOpen={open} list={() => lists.contacts(p.ids, p.label, `${formatCount(p.n)} of ${formatCount(total)} contacts`, slug(p.label))} />
             </span>
           ))}
         </div>
       </div>
       <Tiles>
-        <Tile label="Seen by the scraper" of={`of ${fmt(total)}`} note="Contacts found on a school's website in any run"
+        <Tile label="Seen by the scraper" of={`of ${formatCount(total)}`} note="Contacts found on a school's website in any run"
           value={<Figure value={h.scrapedContactIds.length} onOpen={open} list={() => lists.contacts(h.scrapedContactIds, 'Contacts the scraper has seen', 'Any run', 'contacts-seen-by-scraper')} />} />
-        <Tile label="School websites checked" of={`of ${fmt(schoolsTotal)}`}
-          note={checked ? `${fmt(h.siteStatus.broken.length)} broken, ${fmt(h.siteStatus.not_found.length)} with no site` : 'Not checked yet'}
+        <Tile label="School websites checked" of={`of ${formatCount(schoolsTotal)}`}
+          note={checked ? `${formatCount(h.siteStatus.broken.length)} broken, ${formatCount(h.siteStatus.not_found.length)} with no site` : 'Not checked yet'}
           value={<Figure value={checked} onOpen={open} list={() => lists.schools([...h.siteStatus.working, ...h.siteStatus.broken, ...h.siteStatus.not_found], 'School websites checked', 'By the scraper', 'websites-checked')} />} />
         <Tile label="Broken website links"
           value={<Figure value={h.siteStatus.broken.length} onOpen={open} list={() => lists.schools(h.siteStatus.broken, 'Schools whose website link is broken', 'As last checked by the scraper', 'broken-websites')} />} />
@@ -325,13 +326,13 @@ export function ReachSection({ m }: { m: ReportModel }) {
       label="Reach"
       question="How many schools have we engaged, and is it growing?"
       takeaway={engaged
-        ? <>{range.label}: <b>{fmt(engaged)} of {plural(r.totalSchools, 'school')}</b> engaged ({pctText(engaged, r.totalSchools)}){r.firstTimeIds.length ? <>, <b>{fmt(r.firstTimeIds.length)}</b> of them for the first time</> : null}.</>
+        ? <>{range.label}: <b>{formatCount(engaged)} of {plural(r.totalSchools, 'school')}</b> engaged ({pctText(engaged, r.totalSchools)}){r.firstTimeIds.length ? <>, <b>{formatCount(r.firstTimeIds.length)}</b> of them for the first time</> : null}.</>
         : <>{range.label}: <b>no school engaged</b> in {placeName(region)} yet.</>}
       source="activities (not archived) on listed schools, dated in the range. Engaged = at least one activity of any type, attendance included; being listed on an event doesn't count."
     >
       <LoggingNote m={m} />
       <Tiles>
-        <Tile hero label="Schools engaged" of={`of ${fmt(r.totalSchools)}`} note={compare(engaged, m.reachBefore?.engagedIds.length ?? null, m.comparison)}
+        <Tile hero label="Schools engaged" of={`of ${formatCount(r.totalSchools)}`} note={compare(engaged, m.reachBefore?.engagedIds.length ?? null, m.comparison)}
           value={<Figure value={engaged} onOpen={open} list={() => lists.schools(r.engagedIds, 'Schools engaged', range.label, `schools-engaged-${slug(range.label)}`)} />} />
         <Tile label="Reached for the first time" note="No activity logged with them before this range"
           value={<Figure value={r.firstTimeIds.length} onOpen={open} list={() => lists.schools(r.firstTimeIds, 'Reached for the first time', range.label, `first-time-${slug(range.label)}`)} />} />
@@ -341,7 +342,7 @@ export function ReachSection({ m }: { m: ReportModel }) {
           <p className="text-xs text-neutral-500">By state</p>
           {Object.entries(r.byState).sort().map(([st, s]) => (
             <Meter key={st} label={STATE_NAMES[st] ?? st} part={s.ids.length} whole={s.total}
-              figure={<><Figure value={s.ids.length} onOpen={open} list={() => lists.schools(s.ids, `Schools engaged in ${STATE_NAMES[st] ?? st}`, range.label, `schools-engaged-${st.toLowerCase()}`)} /> of {fmt(s.total)} · {pctText(s.ids.length, s.total)}</>} />
+              figure={<><Figure value={s.ids.length} onOpen={open} list={() => lists.schools(s.ids, `Schools engaged in ${STATE_NAMES[st] ?? st}`, range.label, `schools-engaged-${st.toLowerCase()}`)} /> of {formatCount(s.total)} · {pctText(s.ids.length, s.total)}</>} />
           ))}
         </div>
       )}
@@ -420,18 +421,18 @@ export function GapsSection({ m }: { m: ReportModel }) {
       label="Coverage gaps"
       question="Where have we never reached, and who went quiet?"
       takeaway={<>
-        <b>{fmt(g.neverIds.length)} of {plural(total, 'school')}</b> have no logged contact up to {asOf}, and <b>{fmt(g.untouchedCounties.length)} of {plural(counties, 'county', 'counties')}</b> none at all.{' '}
+        <b>{formatCount(g.neverIds.length)} of {plural(total, 'school')}</b> have no activity logged up to {asOf}, and <b>{formatCount(g.untouchedCounties.length)} of {plural(counties, 'county', 'counties')}</b> none at all.{' '}
         {g.quietIds.length ? <><b>{plural(g.quietIds.length, 'school')}</b> went quiet: contacted before, but not in the {QUIET_MONTHS} months to {asOf}.</> : `None has gone quiet: that needs contacts older than ${QUIET_MONTHS} months.`}
       </>}
       source={`schools (not archived) by state and county; contacted = any activity on or before ${asOf}; quiet = last activity before ${formatDay(g.quietBefore)}.`}
     >
       <Tiles>
-        <Tile label="Never contacted" of={`of ${fmt(total)}`}
+        <Tile label="Never contacted" of={`of ${formatCount(total)}`}
           value={<Figure value={g.neverIds.length} onOpen={open} list={() => lists.schools(g.neverIds, 'Never contacted', `No activity up to ${asOf} · ${placeName(region)}`, 'never-contacted')} />} />
-        <Tile label="Counties with no contact" of={`of ${fmt(counties)}`}
+        <Tile label="Counties with no contact" of={`of ${formatCount(counties)}`}
           value={<Figure value={g.untouchedCounties.length} onOpen={open} list={() => lists.schools(
             m.data.schools.filter((s) => g.untouchedCounties.includes(`${s.state}|${s.county.trim() || '(no county)'}`)).map((s) => s.id),
-            'Schools in counties with no contact', `${fmt(g.untouchedCounties.length)} counties`, 'untouched-counties')} />} />
+            'Schools in counties with no contact', `${formatCount(g.untouchedCounties.length)} counties`, 'untouched-counties')} />} />
         <Tile label={`Went quiet (${QUIET_MONTHS}+ months)`}
           value={<Figure value={g.quietIds.length} onOpen={open} list={() => lists.schools(g.quietIds, 'Went quiet', `Last activity before ${formatDay(g.quietBefore)}`, 'went-quiet')} />} />
       </Tiles>
@@ -443,8 +444,8 @@ export function GapsSection({ m }: { m: ReportModel }) {
           csv={{ name: `coverage-gaps-${slug(m.range.label)}`, rows: g.byCounty.map((x) => [`${x.county}, ${x.state}`, x.schoolIds.length, x.contactedIds.length]) }}
           rows={g.byCounty.map((x) => ({
             key: `${x.state}|${x.county}`, name: `${x.county}, ${x.state}`,
-            cells: [fmt(x.schoolIds.length),
-              <Figure key="c" value={`${fmt(x.contactedIds.length)} / ${fmt(x.schoolIds.length)}`} onOpen={open}
+            cells: [formatCount(x.schoolIds.length),
+              <Figure key="c" value={`${formatCount(x.contactedIds.length)} / ${formatCount(x.schoolIds.length)}`} onOpen={open}
                 list={() => lists.schools(x.contactedIds, `Contacted in ${x.county}, ${x.state}`, `Up to ${asOf}`, `contacted-${slug(x.county)}-${x.state.toLowerCase()}`)} />],
           }))}
         />
@@ -469,8 +470,8 @@ export function ImpactSection({ m }: { m: ReportModel }) {
       label="Event impact"
       question="Which events drew the most schools, and did we follow up?"
       takeaway={best
-        ? <><b>{names.get(best.eventId)}</b> drew the most schools ({fmt(best.schoolIds.length)}{best.visitors ? `, ${plural(best.visitors, 'visitor')}` : ''}).{' '}
-          {closedSchools ? <><b>{fmt(closedFollowed)} of {plural(closedSchools, 'school')}</b> got a follow-up within {FOLLOW_UP_DAYS} days.</> : `Follow-up rates are final ${FOLLOW_UP_DAYS} days after each event.`}</>
+        ? <><b>{names.get(best.eventId)}</b> drew the most schools ({formatCount(best.schoolIds.length)}{best.visitors ? `, ${plural(best.visitors, 'visitor')}` : ''}).{' '}
+          {closedSchools ? <><b>{formatCount(closedFollowed)} of {plural(closedSchools, 'school')}</b> got a follow-up within {FOLLOW_UP_DAYS} days.</> : `Follow-up rates are final ${FOLLOW_UP_DAYS} days after each event.`}</>
         : <>{m.noImpact}, so there is nothing to rank.</>}
       source={`events (testing dates left out) dated in the range and before today. Ranked only with attendance: an imported list with the event chosen, or an activity of type Event attendance logged by hand for it. Follow-up = a call, email, visit or other within ${FOLLOW_UP_DAYS} days after, not part of the same event.`}
     >
@@ -515,9 +516,9 @@ export function ImpactSection({ m }: { m: ReportModel }) {
                   <td className={cellClass(IMPACT_COLUMNS[2])}>
                     <Figure value={x.schoolIds.length} onOpen={open} list={() => lists.schools(x.schoolIds, `${names.get(x.eventId)}: schools`, formatDay(x.day), `event-${slug(names.get(x.eventId) ?? x.eventId)}-schools`)} />
                   </td>
-                  <td className={cellClass(IMPACT_COLUMNS[3])}>{x.visitors ? fmt(x.visitors) : <Missing label="No visitor count" />}</td>
+                  <td className={cellClass(IMPACT_COLUMNS[3])}>{x.visitors ? formatCount(x.visitors) : <Missing label="No visitor count" />}</td>
                   <td className={`${cellClass(IMPACT_COLUMNS[4])} tabular-nums`}>
-                    <Figure value={`${fmt(x.followedIds.length)} of ${fmt(x.schoolIds.length)}`} onOpen={open}
+                    <Figure value={`${formatCount(x.followedIds.length)} of ${formatCount(x.schoolIds.length)}`} onOpen={open}
                       list={() => lists.schools(x.schoolIds.filter((id) => !x.followedIds.includes(id)), `${names.get(x.eventId)}: not followed up yet`, `No call, email, visit or other within ${FOLLOW_UP_DAYS} days`, `event-${slug(names.get(x.eventId) ?? x.eventId)}-not-followed`)} />
                     {x.windowOpen && <span className="ml-2 text-xs text-neutral-500">window open</span>}
                   </td>

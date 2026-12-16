@@ -8,11 +8,12 @@ import { useStateFilter } from '../hooks/useStateFilter';
 import { useUrlState } from '../hooks/useUrlState';
 import { Button } from '../components/common/Button';
 import { formatDay, noImpactText, resolveRange, type RangePreset } from '../utils/reports';
-import { activityTypeLabel, fmt } from '../utils/reportLists';
+import { activityTypeLabel } from '../utils/reportLists';
 import { meetingSummary } from '../utils/meetingSummary';
 import { RECENT_CONTACT_DAYS, FOLLOW_UP_DAYS, QUIET_MONTHS } from '../constants/reportSettings';
 import { ColGroup, type ColumnSpec } from '../components/common/tableColumns';
 import { MeetingStudentsBlock } from '../components/siueStudents/MeetingStudentsBlock';
+import { formatCount } from '../utils/numbers';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** The printed tables use the shared column types with tighter widths (half a page each). */
@@ -68,11 +69,11 @@ export function MeetingSummaryPage() {
       </header>
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-5 print:grid-cols-5">
-        <Stat label="Schools reached" value={fmt(s.headline.reached)} note={`of ${fmt(s.headline.schools)} (${pct(s.headline.reached, s.headline.schools)})`} />
-        <Stat label="First-time schools" value={fmt(s.headline.firstTime)} />
-        <Stat label="Activities" value={fmt(s.headline.activities)} note={s.mix.slice(0, 3).map((m) => `${fmt(m.count)} ${activityTypeLabel(m.type).toLowerCase()}`).join(', ') || 'none yet'} />
-        <Stat label="Visitors" value={fmt(s.headline.visitors)} note="logged visits and imports" />
-        <Stat label="Events held" value={fmt(s.events.past)} note={`${fmt(s.events.upcoming)} coming up`} />
+        <Stat label="Schools reached" value={formatCount(s.headline.reached)} note={`of ${formatCount(s.headline.schools)} (${pct(s.headline.reached, s.headline.schools)})`} />
+        <Stat label="First-time schools" value={formatCount(s.headline.firstTime)} />
+        <Stat label="Activities" value={formatCount(s.headline.activities)} note={s.mix.slice(0, 3).map((m) => `${formatCount(m.count)} ${activityTypeLabel(m.type).toLowerCase()}`).join(', ') || 'none yet'} />
+        <Stat label="Visitors" value={formatCount(s.headline.visitors)} note="logged visits and imports" />
+        <Stat label="Events held" value={formatCount(s.events.past)} note={`${formatCount(s.events.upcoming)} coming up`} />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 print:grid-cols-2">
@@ -81,12 +82,12 @@ export function MeetingSummaryPage() {
             <p className="text-sm text-neutral-700 mb-2">{noImpact}.</p>
           ) : (
             <p className="text-sm text-neutral-700 mb-2">
-              {fmt(s.events.withAttendance)} event{s.events.withAttendance === 1 ? '' : 's'} with attendance brought {fmt(s.events.visitorsAtEvents)} visitors.{' '}
+              {formatCount(s.events.withAttendance)} event{s.events.withAttendance === 1 ? '' : 's'} with attendance brought {formatCount(s.events.visitorsAtEvents)} visitors.{' '}
               {s.followUps.schools
-                ? <>{fmt(s.followUps.followed)} of {fmt(s.followUps.schools)} attending schools ({pct(s.followUps.followed, s.followUps.schools)}) got a call, email, visit or other within {FOLLOW_UP_DAYS} days.</>
+                ? <>{formatCount(s.followUps.followed)} of {formatCount(s.followUps.schools)} attending schools ({pct(s.followUps.followed, s.followUps.schools)}) got a call, email, visit or other within {FOLLOW_UP_DAYS} days.</>
                 : `Follow-up rates are final ${FOLLOW_UP_DAYS} days after each event.`}
               {s.followUps.schools > 0 && s.followUps.pending > 0 && (
-                <> {fmt(s.followUps.pending)} more school{s.followUps.pending === 1 ? '' : 's'} at events in the last {FOLLOW_UP_DAYS} days aren't counted yet.</>
+                <> {formatCount(s.followUps.pending)} more school{s.followUps.pending === 1 ? '' : 's'} at events in the last {FOLLOW_UP_DAYS} days aren't counted yet.</>
               )}
             </p>
           )}
@@ -102,8 +103,8 @@ export function MeetingSummaryPage() {
                   <tr key={x.eventId} className="border-b border-neutral-100 last:border-0">
                     <td className="py-1 pr-2 break-words">{names.get(x.eventId) ?? 'Event'}</td>
                     <td className="py-1 pr-2 whitespace-nowrap tabular-nums">{formatDay(x.day)}</td>
-                    <td className="py-1 pr-2 tabular-nums">{fmt(x.schools)}</td>
-                    <td className="py-1 tabular-nums">{fmt(x.followed)}{x.windowOpen ? ' (open)' : ''}</td>
+                    <td className="py-1 pr-2 tabular-nums">{formatCount(x.schools)}</td>
+                    <td className="py-1 tabular-nums">{formatCount(x.followed)}{x.windowOpen ? ' (open)' : ''}</td>
                   </tr>
                 ))}
               </tbody>
@@ -113,9 +114,9 @@ export function MeetingSummaryPage() {
 
         <Section title="Coverage gaps">
           <ul className="text-sm text-neutral-700 space-y-1 mb-2">
-            <li><b>{fmt(s.gaps.neverContacted)}</b> schools never contacted (up to {formatDay(range.end)})</li>
-            <li><b>{fmt(s.gaps.quiet)}</b> gone quiet (nothing in {QUIET_MONTHS} months)</li>
-            <li><b>{fmt(s.gaps.untouchedCounties)}</b> counties where no school has been contacted</li>
+            <li><b>{formatCount(s.gaps.neverContacted)}</b> schools never contacted (up to {formatDay(range.end)})</li>
+            <li><b>{formatCount(s.gaps.quiet)}</b> gone quiet (nothing in {QUIET_MONTHS} months)</li>
+            <li><b>{formatCount(s.gaps.untouchedCounties)}</b> counties where no school has been contacted</li>
           </ul>
           <table className="w-full table-fixed text-sm">
             <ColGroup specs={COUNTY_COLUMNS} />
@@ -127,7 +128,7 @@ export function MeetingSummaryPage() {
               {s.gaps.lowestCounties.map((c) => (
                 <tr key={`${c.state}|${c.county}`} className="border-b border-neutral-100 last:border-0">
                   <td className="py-1 pr-2 break-words">{c.county}, {c.state}</td>
-                  <td className="py-1 tabular-nums">{fmt(c.contacted)} of {fmt(c.schools)}</td>
+                  <td className="py-1 tabular-nums">{formatCount(c.contacted)} of {formatCount(c.schools)}</td>
                 </tr>
               ))}
             </tbody>
@@ -136,10 +137,10 @@ export function MeetingSummaryPage() {
 
         <Section title="Priorities today">
           <ul className="text-sm text-neutral-700 space-y-1">
-            <li><b>{fmt(s.priorities.recentlyInTouch)}</b> schools recently in touch (last {RECENT_CONTACT_DAYS} days): keep the connection going</li>
-            <li><b>{fmt(s.priorities.neverReached)}</b> have contacts but were never reached</li>
-            <li><b>{fmt(s.priorities.noContactPerson)}</b> have no contact person on file</li>
-            <li><b>{fmt(s.priorities.contactedBefore)}</b> have a contact person and were contacted before, but not in the last {RECENT_CONTACT_DAYS} days</li>
+            <li><b>{formatCount(s.priorities.recentlyInTouch)}</b> schools recently in touch (last {RECENT_CONTACT_DAYS} days): keep the connection going</li>
+            <li><b>{formatCount(s.priorities.neverReached)}</b> have contacts but were never reached</li>
+            <li><b>{formatCount(s.priorities.noContactPerson)}</b> have no contact person on file</li>
+            <li><b>{formatCount(s.priorities.contactedBefore)}</b> have a contact person and were contacted before, but not in the last {RECENT_CONTACT_DAYS} days</li>
           </ul>
           <p className="text-xs text-neutral-500 mt-2">As of today, whatever the term: Priorities is a to-do list, not a history.</p>
         </Section>
@@ -147,7 +148,7 @@ export function MeetingSummaryPage() {
         <Section title="Activity by type">
           {s.mix.length ? (
             <ul className="text-sm text-neutral-700 space-y-1">
-              {s.mix.map((m) => <li key={m.type}><b>{fmt(m.count)}</b> {activityTypeLabel(m.type).toLowerCase()}</li>)}
+              {s.mix.map((m) => <li key={m.type}><b>{formatCount(m.count)}</b> {activityTypeLabel(m.type).toLowerCase()}</li>)}
             </ul>
           ) : <p className="text-sm text-neutral-500">No activity logged in this term.</p>}
         </Section>

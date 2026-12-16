@@ -9,6 +9,7 @@ import { Button } from '../common/Button';
 import { DialogFooter } from '../common/Modal';
 import { ProgramCategoryLabels } from '../../types';
 import type { Program } from '../../types';
+import { ACTIONS } from '../../constants/actions';
 
 const programSchema = z.object({
   name: requiredText('Program name', MAX.name),
@@ -105,7 +106,7 @@ export function ProgramForm({ program, onSubmit, onCancel }: ProgramFormProps) {
           Cancel
         </Button>
         <Button type="submit" loading={isSubmitting} pendingLabel="Saving…">
-          {isEditing ? 'Update STEM program' : 'Add STEM program'}
+          {isEditing ? ACTIONS.saveChanges : ACTIONS.addProgram}
         </Button>
       </DialogFooter>
     </form>

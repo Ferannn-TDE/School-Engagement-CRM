@@ -25,6 +25,7 @@ import {
   type ImportBatch, type ImportedActivity,
 } from '../services/importBatchesService';
 import { fetchDirectoryImport, type DirectoryImport } from '../services/directoryImportsService';
+import { formatCount } from '../utils/numbers';
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -104,7 +105,7 @@ function ActivityImportDetail({ batch, activities, changes, version, onChanged }
   };
   const rollBack = () => confirm({
     title: 'Roll back this import?', confirmLabel: 'Roll back',
-    message: `Its ${live.length === 1 ? 'activity leaves' : `${live.length} activities leave`} the school pages and reports.${createdName ? ` “${createdName}”, the event it created, is archived too unless something else uses it.` : ''} Nothing is deleted: Restore brings it all back.`,
+    message: `Its ${live.length === 1 ? 'activity leaves' : `${formatCount(live.length)} activities leave`} the school pages and reports.${createdName ? ` “${createdName}”, the event it created, is archived too unless something else uses it.` : ''} Nothing is deleted: Restore brings it all back.`,
   }, () => run('Import rolled back', 'Nothing was rolled back', () => archiveImportBatch(batch.id)));
 
   const field = (label: string, value: React.ReactNode) => (
@@ -154,7 +155,7 @@ function ActivityImportDetail({ batch, activities, changes, version, onChanged }
           {field('Event', batch.eventId
             ? eventName(batch.eventId) ?? 'An archived event'
             : <>None{attendance && batch.linkSkippedAt ? `, skipped by ${batch.linkSkippedBy}` : ''}</>)}
-          {field('Size', `${live.length.toLocaleString('en-US')} activit${live.length === 1 ? 'y' : 'ies'}, ${visitors.toLocaleString('en-US')} visitor${visitors === 1 ? '' : 's'}, from ${batch.rowCount.toLocaleString('en-US')} row${batch.rowCount === 1 ? '' : 's'}`)}
+          {field('Size', `${formatCount(live.length)} activit${live.length === 1 ? 'y' : 'ies'}, ${formatCount(visitors)} visitor${visitors === 1 ? '' : 's'}, from ${formatCount(batch.rowCount)} row${batch.rowCount === 1 ? '' : 's'}`)}
           {batch.description && <div className="col-span-2 lg:col-span-4">{field('Description', batch.description)}</div>}
           {batch.replaces && <div className="col-span-2 lg:col-span-4">{field('Corrects', <Link to={`/imports/${batch.replaces}`} className="text-siue-red hover:underline">an earlier import of this list</Link>)}</div>}
         </dl>

@@ -23,12 +23,12 @@ const SHOTS: { name: string; path: string; act?: (page: Page) => Promise<void>; 
     },
   },
   { name: 'school-activity', path: '/schools/FAKE-002', act: async (page) => {
-    await page.getByRole('heading', { name: /Activity History/i }).scrollIntoViewIfNeeded();
+    await page.getByRole('heading', { name: /Activity history/i }).scrollIntoViewIfNeeded();
   } },
   { name: 'contacts', path: '/contacts' },
   { name: 'events', path: '/events' },
   { name: 'create-event-dialog', path: '/events', act: async (page) => {
-    await page.getByRole('button', { name: /Create Event/i }).first().click();
+    await page.getByRole('button', { name: /Create event/i }).first().click();
     await page.getByRole('dialog').waitFor();
   } },
   { name: 'archive-confirm', path: '/schools/FAKE-002', act: async (page) => {
@@ -66,11 +66,11 @@ const SHOTS: { name: string; path: string; act?: (page: Page) => Promise<void>; 
   { name: 'signup', path: '/signup', signedOut: true },
   { name: 'schools-no-match', path: '/schools?q=zzzz' },
   { name: 'add-school-dialog', path: '/schools', act: async (page) => {
-    await page.getByRole('button', { name: /Add School/i }).first().click();
+    await page.getByRole('button', { name: /Add school/i }).first().click();
     await page.getByRole('dialog').waitFor();
   } },
   { name: 'log-contact-dialog', path: '/schools/FAKE-002', act: async (page) => {
-    await page.getByRole('button', { name: /Log contact/i }).first().click();
+    await page.getByRole('button', { name: /Log activity/i }).first().click();
     await page.getByRole('dialog').waitFor();
   } },
   { name: 'edit-import-dialog', path: '/imports/20000000-0000-4000-8000-000000000001', act: async (page) => {

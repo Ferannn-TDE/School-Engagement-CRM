@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePendingLoad } from '../hooks/useLoadedMark';
 import { Archive, RotateCcw } from 'lucide-react';
-import { format } from 'date-fns';
 import { Header } from '../components/layout/Header';
 import { Breadcrumb } from '../components/common/Breadcrumb';
 import { Card } from '../components/common/Card';
@@ -18,6 +17,8 @@ import { useRole } from '../context/useRole';
 import { loadErrorReason, writeErrorMessage } from '../utils/writeErrors';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../components/common/tableColumns';
 import { ScrollRegion } from '../components/common/ScrollRegion';
+import { formatDateTime } from '../utils/dates';
+import { formatCount } from '../utils/numbers';
 
 /** Name, Archived (date and time), By, Actions. */
 const COLUMNS: ColumnSpec[] = ['primary', { kind: 'date', width: '12rem' }, { kind: 'text', width: '16rem' }, 'actions'];
@@ -104,7 +105,7 @@ export function ArchivedPage() {
             <Card key={section.kind} padding={false}>
               <div className="px-6 pt-5 pb-3">
                 <h2 className="text-base font-semibold text-neutral-800">
-                  {section.title} <span className="text-neutral-400 font-normal">({byKind.get(section.kind)!.length})</span>
+                  {section.title} <span className="text-neutral-400 font-normal">({formatCount(byKind.get(section.kind)!.length)})</span>
                 </h2>
                 {section.note && <p className="text-xs text-neutral-500 mt-0.5">{section.note}</p>}
               </div>
@@ -127,7 +128,7 @@ export function ArchivedPage() {
                           {item.detail && <p className="truncate text-xs text-neutral-500" title={item.detail}>{item.detail}</p>}
                         </td>
                         <td className={`${cellClass(COLUMNS[1])} text-neutral-600`}>
-                          {item.archivedAt ? format(new Date(item.archivedAt), 'MMM d, yyyy h:mm a') : <Missing label="Not recorded" />}
+                          {item.archivedAt ? formatDateTime(item.archivedAt) : <Missing label="Not recorded" />}
                         </td>
                         <td className={`${cellClass(COLUMNS[2])} truncate text-neutral-600`} title={item.archivedBy ?? undefined}>{item.archivedBy ?? <Missing label="Not recorded" />}</td>
                         {canEdit && (

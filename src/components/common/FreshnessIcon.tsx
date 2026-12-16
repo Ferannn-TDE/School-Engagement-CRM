@@ -1,6 +1,7 @@
 import { AlertTriangle } from 'lucide-react';
 import type { FreshnessFlag } from '../../utils/freshness';
 import { InfoTip } from './InfoTip';
+import { formatCount } from '../../utils/numbers';
 
 /** What the amber triangle means, for the tooltip's footer and the legend under tables. */
 export const FRESHNESS_LEGEND =
@@ -14,7 +15,7 @@ export const FRESHNESS_LEGEND =
  */
 export function FreshnessIcon({ flags, name }: { flags: FreshnessFlag[]; name?: string }) {
   if (flags.length === 0) return null;
-  const count = flags.length === 1 ? '1 thing to check' : `${flags.length} things to check`;
+  const count = flags.length === 1 ? '1 thing to check' : `${formatCount(flags.length)} things to check`;
   return (
     <InfoTip
       label={name ?? 'this record'}

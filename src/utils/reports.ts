@@ -15,6 +15,7 @@ import type { ActivityRecord, Contact, Event, School } from '../types';
 import { countyGroupName } from './counties';
 import { eventSchoolIds, eventTiming, isAttendance, isTestingDate } from './events';
 import { chicagoParts } from './eventTime';
+import { formatDate, formatMonth, formatRange as formatDateRange } from './dates';
 import {
   FOLLOW_UP_DAYS,
   IN_APP_LOGGING_START,
@@ -75,22 +76,11 @@ export function inRange(day: Day, range: DayRange): boolean {
   return day >= range.start && day <= range.end;
 }
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
-  'September', 'October', 'November', 'December'];
-
 /** "Sep 28, 2026". */
-export function formatDay(day: Day): string {
-  const [y, m, d] = parts(day);
-  return `${MONTHS[m - 1].slice(0, 3)} ${d}, ${y}`;
-}
+export const formatDay = (day: Day): string => formatDate(day);
 
 /** "Aug 24 – Oct 27, 2026", or with both years when they differ. */
-export function formatRange(range: DayRange): string {
-  const [y1, m1, d1] = parts(range.start);
-  const y2 = parts(range.end)[0];
-  const left = y1 === y2 ? `${MONTHS[m1 - 1].slice(0, 3)} ${d1}` : formatDay(range.start);
-  return `${left} – ${formatDay(range.end)}`;
-}
+export const formatRange = (range: DayRange): string => formatDateRange(range.start, range.end);
 
 /** "2026-09" for a day. */
 export function monthOf(day: Day): string {
@@ -98,9 +88,7 @@ export function monthOf(day: Day): string {
 }
 
 /** "September 2026" for "2026-09". */
-export function formatMonth(month: string): string {
-  return `${MONTHS[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
-}
+export { formatMonth };
 
 // ── Date ranges ─────────────────────────────────────────────────────────────────
 

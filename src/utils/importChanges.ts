@@ -1,6 +1,6 @@
 // An import's details, what editing them changes, and the change log in words.
-import { format } from 'date-fns';
 import { activityTypeLabel } from './reportLists';
+import { formatDate } from './dates';
 
 /** What an editor can change on a whole import (db/040 change_import_batch). */
 export interface ImportDetails {
@@ -92,7 +92,7 @@ export function describeChange(change: ImportChange, names: ChangeNames): { titl
     if (field === 'school_id') return names.school(String(value)) ?? 'a school no longer listed';
     if (field === 'activity_type') return activityTypeLabel(String(value));
     if ((field === 'activity_date' || field === 'date') && /^\d{4}-\d\d-\d\d/.test(String(value))) {
-      return String(value) < '1000' ? String(value).slice(0, 10) : format(new Date(`${String(value).slice(0, 10)}T12:00:00`), 'MMM d, yyyy');
+      return String(value) < '1000' ? String(value).slice(0, 10) : formatDate(String(value).slice(0, 10));
     }
     if (typeof value === 'boolean') return value ? 'yes' : 'no';
     return String(value);

@@ -6,6 +6,7 @@ import { eventTimeText, eventDateText } from '../../utils/eventTime';
 import { eventTypeLabel } from '../../utils/labels';
 import { Button } from '../common/Button';
 import { useAppContext } from '../../context/useAppContext';
+import { formatCount } from '../../utils/numbers';
 
 /** One school on an event: its name and place, linked to its page. */
 function SchoolLine({ id }: { id: string }) {
@@ -40,7 +41,7 @@ export function EventDetails({ event, onEdit }: { event: Event; onEdit?: () => v
         <div className="flex items-start gap-3">
           <dt className="sr-only">Date</dt>
           <Calendar size={16} className="text-neutral-400 mt-0.5 shrink-0" aria-hidden="true" />
-          <dd className="text-neutral-800">{eventDateText(event, 'EEEE, MMMM d, yyyy')}</dd>
+          <dd className="text-neutral-800">{eventDateText(event, { weekday: true })}</dd>
         </div>
         <div className="flex items-start gap-3">
           <dt className="sr-only">Time</dt>
@@ -79,7 +80,7 @@ export function EventDetails({ event, onEdit }: { event: Event; onEdit?: () => v
             {participants.length > 0 && (
               <div>
                 <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">
-                  Participating schools ({participants.length})
+                  Participating schools ({formatCount(participants.length)})
                 </p>
                 <ul className="space-y-1">
                   {participants.map((id) => <li key={id}><SchoolLine id={id} /></li>)}

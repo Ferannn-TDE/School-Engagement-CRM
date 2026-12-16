@@ -12,6 +12,7 @@ import { activityDateError, EARLIEST_DAY, futureDateNote, latestActivityDay, tod
 import toast from 'react-hot-toast';
 import { focusFirstProblem, MAX, textProblem } from '../../utils/formRules';
 import { writeErrorMessage } from '../../utils/writeErrors';
+import { ACTIONS } from '../../constants/actions';
 
 interface LogContactFormProps {
   schoolId: string;
@@ -160,7 +161,7 @@ export function LogContactForm({ schoolId, onClose }: LogContactFormProps) {
           Cancel
         </Button>
         <Button type="submit" loading={saving} pendingLabel="Saving…">
-          Log contact
+          {ACTIONS.logActivity}
         </Button>
       </DialogFooter>
     </form>

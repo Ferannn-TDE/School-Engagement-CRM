@@ -16,6 +16,7 @@ import { useAppContext } from '../../context/useAppContext';
 import { EventType, EventTypeLabels } from '../../types';
 import type { Event } from '../../types';
 import toast from 'react-hot-toast';
+import { ACTIONS } from '../../constants/actions';
 
 interface EventFormProps {
   event?: Event;
@@ -289,7 +290,7 @@ export function EventForm({ event, onClose, onCreated, initialDate }: EventFormP
           Cancel
         </Button>
         <Button type="submit" loading={isSubmitting} pendingLabel="Saving…">
-          {isEditing ? 'Update Event' : 'Create Event'}
+          {isEditing ? ACTIONS.saveChanges : ACTIONS.createEvent}
         </Button>
       </DialogFooter>
     </form>

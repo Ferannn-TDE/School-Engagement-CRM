@@ -23,6 +23,8 @@ import { useRole } from '../context/useRole';
 import { RowMenu } from '../components/common/RowActions';
 import { Missing } from '../components/common/Missing';
 import { useContactActions } from '../components/contacts/useContactActions';
+import { ACTIONS } from '../constants/actions';
+import { formatCount } from '../utils/numbers';
 
 type VerifiedTab = 'all' | 'verified' | 'unverified';
 
@@ -180,12 +182,12 @@ export function ContactsPage() {
     <div>
 <Header
         title="Contacts"
-        subtitle={`${state.contacts.length.toLocaleString()} contacts in database`}
+        subtitle={`${formatCount(state.contacts.length)} contacts in database`}
         actions={
           canEdit &&
           <Button size="sm" onClick={() => setShowAddModal(true)}>
             <Plus size={16} />
-            Add Contact
+            {ACTIONS.addContact}
           </Button>
         }
       />
@@ -249,7 +251,7 @@ export function ContactsPage() {
             action={canEdit &&
               <Button onClick={() => setShowAddModal(true)}>
                 <Plus size={16} />
-                Add Contact
+                {ACTIONS.addContact}
               </Button>
             }
           />
@@ -302,7 +304,7 @@ export function ContactsPage() {
       <Modal
         open={showAddModal}
         onClose={() => setShowAddModal(false)}
-        title="Add New Contact"
+        title={ACTIONS.addContact}
         size="lg"
       >
         <ContactForm onClose={() => setShowAddModal(false)} />

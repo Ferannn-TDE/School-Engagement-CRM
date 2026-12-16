@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { type ColumnDef } from '@tanstack/react-table';
 import { Plus, Calendar, CalendarDays, CalendarX, List, MapPin, Users, Pencil, Archive, Eye } from 'lucide-react';
 import { RowMenu } from '../components/common/RowActions';
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, addMonths, subMonths } from 'date-fns';
+import { startOfMonth, endOfMonth, eachDayOfInterval, getDay, addMonths, subMonths } from 'date-fns';
 import { useToday } from '../hooks/useToday';
 import { eventDateText, newestEventFirst } from '../utils/eventTime';
 import { countText } from '../utils/reportLists';
@@ -29,6 +29,9 @@ import { useRole } from '../context/useRole';
 import { COLUMN_HELP } from '../constants/columnHelp';
 import { ScrollRegion } from '../components/common/ScrollRegion';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { formatMonth, localDayKey, localMonthKey } from '../utils/dates';
+import { ACTIONS } from '../constants/actions';
+import { formatCount } from '../utils/numbers';
 
 export function EventsPage() {
   const { state, archiveEvent } = useAppContext();
@@ -50,7 +53,7 @@ export function EventsPage() {
     const parsed = /^\d{4}-\d{2}$/.test(monthRaw) ? new Date(`${monthRaw}-01T12:00:00`) : null;
     return parsed && !Number.isNaN(parsed.getTime()) ? parsed : new Date(`${today}T12:00:00`);
   }, [monthRaw, today]);
-  const setCalendarMonth = (d: Date) => setMonthRaw(format(d, 'yyyy-MM'));
+  const setCalendarMonth = (d: Date) => setMonthRaw(localMonthKey(d));
 
   const visibleEvents = useMemo(
     () => (showTesting ? state.events : state.events.filter((e) => !isTestingDate(e))),
@@ -136,7 +139,7 @@ export function EventsPage() {
         cell: ({ row }) => (
           <div className="flex items-center gap-1">
             <Users size={14} className="text-neutral-400" />
-            <span>{eventSchoolIds(row.original).length}</span>
+            <span>{formatCount(eventSchoolIds(row.original).length)}</span>
           </div>
         ),
       },
@@ -158,9 +161,9 @@ export function EventsPage() {
           <RowMenu
             name={row.original.name || 'this event'}
             items={[
-              { icon: <Pencil size={14} />, label: 'Edit', onClick: () => setEditingEvent(row.original) },
-              { icon: <Eye size={14} />, label: 'View details', onClick: () => setViewingEvent(row.original) },
-              { icon: <Archive size={14} />, label: 'Archive', tone: 'danger', onClick: () => setArchivingEvent(row.original) },
+              { icon: <Pencil size={14} />, label: ACTIONS.edit, onClick: () => setEditingEvent(row.original) },
+              { icon: <Eye size={14} />, label: ACTIONS.viewDetails, onClick: () => setViewingEvent(row.original) },
+              { icon: <Archive size={14} />, label: ACTIONS.archive, tone: 'danger', onClick: () => setArchivingEvent(row.original) },
             ]}
           />
         ),
@@ -177,7 +180,7 @@ export function EventsPage() {
 
   const eventsInMonth = useMemo(
     () =>
-      visibleEvents.filter((e) => e.date?.slice(0, 7) === format(calendarMonth, 'yyyy-MM')),
+      visibleEvents.filter((e) => e.date?.slice(0, 7) === localMonthKey(calendarMonth)),
     [visibleEvents, calendarMonth]
   );
 
@@ -245,7 +248,7 @@ export function EventsPage() {
             {canEdit && (
               <Button size="sm" onClick={() => setShowAddModal(true)}>
                 <Plus size={16} />
-                Create Event
+                {ACTIONS.createEvent}
               </Button>
             )}
           </div>
@@ -269,7 +272,7 @@ export function EventsPage() {
                 action={canEdit &&
                   <Button onClick={() => setShowAddModal(true)}>
                     <Plus size={16} />
-                    Create Event
+                    {ACTIONS.createEvent}
                   </Button>
                 }
               />
@@ -308,7 +311,7 @@ export function EventsPage() {
                 Previous
               </Button>
               <h3 className="text-lg font-semibold text-neutral-800">
-                {format(calendarMonth, 'MMMM yyyy')}
+                {formatMonth(localMonthKey(calendarMonth))}
               </h3>
               <Button variant="ghost" size="sm" onClick={() => setCalendarMonth(addMonths(calendarMonth, 1))}>
                 Next
@@ -327,9 +330,9 @@ export function EventsPage() {
               ))}
               {calendarDays.map((day) => {
                 const dayEvents = eventsInMonth.filter(
-                  (e) => e.date?.slice(0, 10) === format(day, 'yyyy-MM-dd')
+                  (e) => e.date?.slice(0, 10) === localDayKey(day)
                 );
-                const isToday = format(day, 'yyyy-MM-dd') === today;
+                const isToday = localDayKey(day) === today;
                 return (
                   <div
                     key={day.toISOString()}
@@ -344,7 +347,7 @@ export function EventsPage() {
                         isToday ? 'font-bold text-info' : 'text-neutral-500'
                       )}
                     >
-                      {format(day, 'd')}
+                      {day.getDate()}
                     </span>
                     {isToday && (
                       <span className="block text-xs text-info leading-none mt-0.5">Today</span>
@@ -373,7 +376,7 @@ export function EventsPage() {
         )}
       </div>
 
-      <Modal open={showAddModal} onClose={() => setShowAddModal(false)} title="Create Event" size="lg">
+      <Modal open={showAddModal} onClose={() => setShowAddModal(false)} title={ACTIONS.createEvent} size="lg">
         <EventForm onClose={() => setShowAddModal(false)} />
       </Modal>
 
@@ -389,7 +392,7 @@ export function EventsPage() {
         )}
       </Modal>
 
-      <Modal open={!!editingEvent} onClose={() => setEditingEvent(null)} title="Edit Event" size="lg">
+      <Modal open={!!editingEvent} onClose={() => setEditingEvent(null)} title={ACTIONS.editEvent} size="lg">
         {editingEvent && <EventForm event={editingEvent} onClose={() => setEditingEvent(null)} />}
       </Modal>
 
@@ -401,9 +404,9 @@ export function EventsPage() {
           if (!(await archiveEvent(archivingEvent.id))) return false;
           toast.success('Event archived');
         }}
-        title="Archive Event"
+        title={ACTIONS.archiveEvent}
         message={archivingEvent ? `Archive "${archivingEvent.name}"? It will be hidden everywhere. You can restore it from Settings → Archived.` : ''}
-        confirmLabel="Archive Event"
+        confirmLabel={ACTIONS.archiveEvent}
       />
     </div>
   );

@@ -5,7 +5,7 @@ import { StudentsLoadError } from './StudentsLoadError';
 import { useUrlState } from '../../hooks/useUrlState';
 import { IN_APP_LOGGING_START } from '../../constants/reportSettings';
 import { formatDay } from '../../utils/reports';
-import { fmt, type ListSpec } from '../../utils/reportLists';
+import { type ListSpec } from '../../utils/reportLists';
 import { countyLabel } from '../../utils/counties';
 import { classNames } from '../../utils/helpers';
 import type { School } from '../../types';
@@ -16,6 +16,7 @@ import {
 } from '../../utils/siueStudents';
 import { Figure, ListModal, Note, ReportSection, Tile, Tiles } from '../reports/ReportParts';
 import type { ReportModel } from '../reports/ReportSections';
+import { formatCount } from '../../utils/numbers';
 
 // Reports: SIUE students by high school (db/033). Editors and admins only. Every count
 // on screen and in every CSV goes through studentCountText ("fewer than 5" under 5).
@@ -179,14 +180,14 @@ function VisibleSections({ m }: { m: ReportModel }) {
         question="Which high schools do current SIUE students come from?"
         takeaway={<>{term}: <b>{studentsText(f.total).replace('students', who)}</b>
           {includeOther
-            ? <> in all{f.bySchool.size > 0 && <>, from <b>{fmt(f.bySchool.size)} {f.bySchool.size === 1 ? 'school' : 'schools'}</b> on our list</>}</>
-            : <> from {f.bySchool.size > 0 && <b>{fmt(f.bySchool.size)}</b>} {place} {f.bySchool.size === 1 ? 'school' : 'schools'} on our list</>}.</>}
+            ? <> in all{f.bySchool.size > 0 && <>, from <b>{formatCount(f.bySchool.size)} {f.bySchool.size === 1 ? 'school' : 'schools'}</b> on our list</>}</>
+            : <> from {f.bySchool.size > 0 && <b>{formatCount(f.bySchool.size)}</b>} {place} {f.bySchool.size === 1 ? 'school' : 'schools'} on our list</>}.</>}
         source={`${source}${includeOther ? '' : ' Under Illinois or Missouri, colleges and schools not on our list are left out: they belong to no state’s list.'}`}
       >
         {controls}
         <Tiles>
           <Tile hero label={fresh ? 'Freshmen' : 'SIUE students'} value={studentCountText(f.total)} note={split ?? undefined} />
-          <Tile label="From schools on our list" note={`${fmt(f.bySchool.size)} schools`}
+          <Tile label="From schools on our list" note={`${formatCount(f.bySchool.size)} schools`}
             value={<Figure value={studentCountText(f.inList)} onOpen={open} list={list(senders, 'Schools current SIUE students came from', 'siue-students-by-school')} />} />
           {includeOther && (
             <Tile label="From colleges and schools not on our list"
@@ -240,8 +241,8 @@ function VisibleSections({ m }: { m: ReportModel }) {
       <ReportSection
         label="Outreach vs enrollment"
         question="Do the schools we’ve visited have students at SIUE?"
-        takeaway={<>Of the <b>{fmt(visited)}</b> {place} schools we’ve had any outreach with, <b>{fmt(g.visitedSends.length)}</b> have current SIUE {who} in {term}.
-          {g.neverSends.length > 0 && <> <b>{fmt(g.neverSends.length)}</b> {g.neverSends.length === 1 ? 'school has' : 'schools have'} SIUE {who} but no outreach logged or imported.</>}</>}
+        takeaway={<>Of the <b>{formatCount(visited)}</b> {place} schools we’ve had any outreach with, <b>{formatCount(g.visitedSends.length)}</b> have current SIUE {who} in {term}.
+          {g.neverSends.length > 0 && <> <b>{formatCount(g.neverSends.length)}</b> {g.neverSends.length === 1 ? 'school has' : 'schools have'} SIUE {who} but no outreach logged or imported.</>}</>}
         source="activities ever logged or imported for each school, up to today (2020–2026 history included), and the term’s current SIUE students upload. Visited = any activity of any type. This shows where the two overlap; it doesn’t show that outreach caused anyone to enroll."
       >
         {controls}

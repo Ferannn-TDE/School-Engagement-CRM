@@ -3,6 +3,7 @@ import { Check, ChevronDown, Search } from 'lucide-react';
 import { getDistricts } from '../../services/schoolsService';
 import { classNames } from '../../utils/helpers';
 import { fieldClass } from '../common/Field';
+import { formatCount } from '../../utils/numbers';
 
 /**
  * A searchable pick from the existing districts in the school's state (the district
@@ -76,7 +77,7 @@ export function DistrictPicker({ value, state, onChange }: {
                 </li>
               ))}
               {options.length === 0 && <li className="px-3 py-2 text-sm text-neutral-500">No districts match.</li>}
-              {options.length > 80 && <li className="px-3 py-2 text-xs text-neutral-500">Showing 80 of {options.length}. Type to narrow it down.</li>}
+              {options.length > 80 && <li className="px-3 py-2 text-xs text-neutral-500">Showing 80 of {formatCount(options.length)}. Type to narrow it down.</li>}
             </ul>
           </div>
         )}

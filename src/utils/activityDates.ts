@@ -1,6 +1,6 @@
-import { format } from 'date-fns';
 import type { ActivityRecord } from '../types';
 import { chicagoParts } from './eventTime';
+import { formatDate } from './dates';
 
 // An activity or event can be dated from 2000-01-01 to 2 years ahead (audit A17): a
 // planned visit or event is fine; a year typed as "22" (0022) or "2062" is refused.
@@ -51,7 +51,7 @@ export function happenedActivities<T extends Pick<ActivityRecord, 'date'>>(activ
 
 /** The note shown under a date that is in the future. */
 export function futureDateNote(day: string): string {
-  const shown = format(new Date(`${day}T12:00:00`), 'MMM d, yyyy');
+  const shown = formatDate(day);
   return `This date is in the future. It’s saved as upcoming and won’t count in Reports or Priorities until ${shown}. Update the number of visitors after the event if it changed.`;
 }
 

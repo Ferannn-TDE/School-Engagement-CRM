@@ -36,10 +36,10 @@ for (const path of PAGES) {
   });
 }
 
-test('the Create Event form labels every field', async ({ page }) => {
+test('the Create event form labels every field', async ({ page }) => {
   await signIn(page);
   await open(page, '/events');
-  await page.getByRole('button', { name: 'Create Event' }).first().click();
+  await page.getByRole('button', { name: 'Create event' }).first().click();
   await expect(page.getByRole('dialog')).toBeVisible();
   expect(await unlabelled(page)).toEqual([]);
 });

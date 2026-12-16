@@ -47,11 +47,11 @@ async function openEdit(page: Page) {
   await page.getByRole('button', { name: /^Actions for/ }).first().click();
   await page.getByRole('menuitem', { name: /edit/i }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog).toHaveAccessibleName('Edit Contact');
+  await expect(dialog).toHaveAccessibleName('Edit contact');
   return dialog;
 }
 
-test('Edit Contact marks its optional fields and says Saving…', async ({ page }) => {
+test('Edit contact marks its optional fields and says Saving…', async ({ page }) => {
   await signIn(page);
   await open(page, '/contacts');
   const dialog = await openEdit(page);
@@ -61,17 +61,17 @@ test('Edit Contact marks its optional fields and says Saving…', async ({ page 
   // An unchanged contact closes without saving: change something first.
   await dialog.getByLabel('Job title (optional)').fill('Test Counselor');
   await holdWrites(page);
-  await dialog.getByRole('button', { name: 'Update Contact' }).click();
+  await dialog.getByRole('button', { name: 'Save changes' }).click();
   await expect(dialog.getByRole('button', { name: 'Saving…' })).toBeDisabled();
 });
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 375, height: 600 } });
-  test('Edit Contact keeps Cancel and Update Contact in view', async ({ page }) => {
+  test('Edit contact keeps Cancel and Save changes in view', async ({ page }) => {
     await signIn(page);
     await open(page, '/contacts');
     const dialog = await openEdit(page);
-    await expect(dialog.getByRole('button', { name: 'Update Contact' })).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByRole('button', { name: 'Save changes' })).toBeInViewport({ ratio: 1 });
     await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeInViewport({ ratio: 1 });
   });
 });

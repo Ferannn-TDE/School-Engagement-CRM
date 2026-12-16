@@ -53,12 +53,12 @@ async function expectClosesOnEscapeAndReturnsFocus(page: Page, dialog: Locator, 
   await expect(opener).toBeFocused();
 }
 
-test('Create Event: trapped, named, Escape, focus back to the button', async ({ page }) => {
+test('Create event: trapped, named, Escape, focus back to the button', async ({ page }) => {
   await signIn(page);
   await open(page, '/events');
-  const opener = page.getByRole('button', { name: 'Create Event' }).first();
+  const opener = page.getByRole('button', { name: 'Create event' }).first();
   const dialog = await openWith(page, opener);
-  await expectNamedByTitle(dialog, 'Create Event');
+  await expectNamedByTitle(dialog, 'Create event');
   await expectFocusTrapped(page, dialog);
   await expectClosesOnEscapeAndReturnsFocus(page, dialog, opener);
 });
@@ -76,7 +76,7 @@ test('a confirm dialog: trapped, named and described, Cancel focused first, focu
   await expectClosesOnEscapeAndReturnsFocus(page, dialog, opener);
 });
 
-test('Edit Contact from the Actions menu: focus goes back to Actions', async ({ page }) => {
+test('Edit contact from the Actions menu: focus goes back to Actions', async ({ page }) => {
   await signIn(page);
   await open(page, '/contacts');
   const actions = page.getByRole('button', { name: /actions/i }).first();
@@ -84,7 +84,7 @@ test('Edit Contact from the Actions menu: focus goes back to Actions', async ({ 
   await page.keyboard.press('Enter');
   await page.getByRole('menuitem', { name: /edit/i }).press('Enter');
   const dialog = page.getByRole('dialog');
-  await expectNamedByTitle(dialog, 'Edit Contact');
+  await expectNamedByTitle(dialog, 'Edit contact');
   await expectFocusTrapped(page, dialog);
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
@@ -113,9 +113,9 @@ test('a dialog opened from inside another: Escape closes only the top one', asyn
   await outer.getByRole('button', { name: 'Edit', exact: true }).click();
   await outer.getByRole('button', { name: /^Event\b/ }).click();
   await page.getByRole('button', { name: 'Create new event' }).click();
-  const inner = page.getByRole('dialog', { name: 'Create Event' });
+  const inner = page.getByRole('dialog', { name: 'Create event' });
   await expect(inner).toBeVisible();
-  await expectNamedByTitle(inner, 'Create Event');
+  await expectNamedByTitle(inner, 'Create event');
   await expectFocusTrapped(page, inner);
   await page.keyboard.press('Escape');
   await expect(inner).toHaveCount(0);
@@ -126,7 +126,7 @@ test('a dialog opened from inside another: Escape closes only the top one', asyn
 test('Escape on a form with unsaved changes asks "Discard changes?" first', async ({ page }) => {
   await signIn(page);
   await open(page, '/events');
-  const opener = page.getByRole('button', { name: 'Create Event' }).first();
+  const opener = page.getByRole('button', { name: 'Create event' }).first();
   const dialog = await openWith(page, opener);
   await dialog.getByRole('textbox').first().fill('A typed name');
   await page.keyboard.press('Escape');
@@ -135,7 +135,7 @@ test('Escape on a form with unsaved changes asks "Discard changes?" first', asyn
   await expect(ask.getByRole('button', { name: 'Keep editing' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(ask).toHaveCount(0);
-  await expect(page.getByRole('dialog', { name: 'Create Event' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Create event' })).toBeVisible();
   await expect(dialog.getByRole('textbox').first()).toHaveValue('A typed name');
   await page.keyboard.press('Escape');
   await page.getByRole('dialog', { name: 'Discard changes?' }).getByRole('button', { name: 'Discard changes' }).click();

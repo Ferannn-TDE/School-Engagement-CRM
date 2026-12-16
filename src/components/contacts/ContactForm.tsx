@@ -14,6 +14,7 @@ import { ContactRoleLabels } from '../../types';
 import type { Contact } from '../../types';
 import { roleFromTitle } from '../../utils/contactRoles';
 import toast from 'react-hot-toast';
+import { ACTIONS } from '../../constants/actions';
 
 const contactSchema = z.object({
   firstName: requiredText('First name', MAX.personName),
@@ -169,7 +170,7 @@ export function ContactForm({ contact, onClose }: ContactFormProps) {
           Cancel
         </Button>
         <Button type="submit" loading={isSubmitting} pendingLabel="Saving…">
-          {isEditing ? 'Update Contact' : 'Add Contact'}
+          {isEditing ? ACTIONS.saveChanges : ACTIONS.addContact}
         </Button>
       </DialogFooter>
     </form>

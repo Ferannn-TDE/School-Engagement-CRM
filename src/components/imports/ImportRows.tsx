@@ -38,6 +38,7 @@ import {
   type ImportRow,
 } from '../../services/importBatchesService';
 import { ScrollRegion } from '../common/ScrollRegion';
+import { formatCount } from '../../utils/numbers';
 
 // The rows of an activity import (db/029): what each row said, which school it matched,
 // its visitors and an optional name. Names are student data: only editors and admins
@@ -341,7 +342,7 @@ export function AttachRowsButton({ batch, activities, onDone }: { batch: ImportB
         <Modal open busy={busy} onClose={busy ? () => {} : () => setReview(null)} title="Check the schools before adding the rows" size="xl">
           <p className="text-sm text-neutral-700">
             <strong>{review.rows.length - uncertain.length}</strong> row{review.rows.length - uncertain.length === 1 ? ' names one of this import’s schools' : 's name one of this import’s schools'} exactly.{' '}
-            {uncertain.length > 0 ? <><strong>{uncertain.length}</strong> {uncertain.length === 1 ? 'isn’t' : 'aren’t'} certain: choose a school, or leave the row out.</> : 'Nothing needs checking.'}
+            {uncertain.length > 0 ? <><strong>{formatCount(uncertain.length)}</strong> {uncertain.length === 1 ? 'isn’t' : 'aren’t'} certain: choose a school, or leave the row out.</> : 'Nothing needs checking.'}
           </p>
           {uncertain.length > 0 && (
             <ul className="mt-4 divide-y divide-neutral-200 border-y border-neutral-200">
@@ -382,7 +383,7 @@ export function AttachRowsButton({ batch, activities, onDone }: { batch: ImportB
           <DialogFooter>
             {unanswered > 0 && <p className="mr-auto self-center text-sm text-neutral-600">{unanswered} row{unanswered === 1 ? '' : 's'} left to check</p>}
             <Button variant="ghost" onClick={() => setReview(null)} disabled={busy}>Cancel</Button>
-            <Button onClick={() => void save()} loading={busy} pendingLabel="Saving…" disabled={unanswered > 0 || keep.length === 0}>Add {keep.length} row{keep.length === 1 ? '' : 's'}</Button>
+            <Button onClick={() => void save()} loading={busy} pendingLabel="Saving…" disabled={unanswered > 0 || keep.length === 0}>Add {formatCount(keep.length)} row{keep.length === 1 ? '' : 's'}</Button>
           </DialogFooter>
         </Modal>
       )}

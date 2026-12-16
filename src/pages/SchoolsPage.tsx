@@ -3,7 +3,6 @@ import { useState, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { type ColumnDef } from '@tanstack/react-table';
 import { Plus, School, MapPin, ShieldCheck, ShieldOff, CheckCircle } from 'lucide-react';
-import { format } from 'date-fns';
 import { Header } from '../components/layout/Header';
 import { StudentsLoadError } from '../components/siueStudents/StudentsLoadError';
 import { RowAction, RowActions } from '../components/common/RowActions';
@@ -33,6 +32,9 @@ import { COLUMN_HELP } from '../constants/columnHelp';
 import { contactCountsBySchool, contactCountsOf, hasNoContact } from '../utils/schoolCounts';
 import { useSiueStudents } from '../context/useSiueStudents';
 import { latestStudentTerm, sortableCount, studentCountText, studentsBySchool } from '../utils/siueStudents';
+import { ACTIONS } from '../constants/actions';
+import { formatDate } from '../utils/dates';
+import { formatCount } from '../utils/numbers';
 
 type VerifiedTab = 'all' | 'verified' | 'unverified';
 
@@ -189,7 +191,7 @@ export function SchoolsPage() {
         cell: ({ row, getValue }) => {
           const { onFile } = contactCountsOf(contactCounts, row.original.id);
           return (
-            <span className="tabular-nums" title={`${onFile.toLocaleString()} on file, active or not`}>
+            <span className="tabular-nums" title={`${formatCount(onFile)} on file, active or not`}>
               {getValue() as number}
             </span>
           );
@@ -213,7 +215,7 @@ export function SchoolsPage() {
           return (
             <OneLine className="text-neutral-700">
               {a.count} {a.count === 1 ? 'activity' : 'activities'}
-              <span className="text-neutral-500"> · last {format(new Date(`${a.last}T12:00:00`), 'MMM d')}</span>
+              <span className="text-neutral-500"> · last {formatDate(a.last)}</span>
             </OneLine>
           );
         },
@@ -239,7 +241,7 @@ export function SchoolsPage() {
       meta: { kind: 'actions' },
       cell: ({ row }) => (
         <RowActions>
-          <RowAction icon={<CheckCircle size={13} />} label="Verify" title="Mark as verified" onClick={() => verifySchool(row.original.id)} />
+          <RowAction icon={<CheckCircle size={13} />} label={ACTIONS.verify} onClick={() => verifySchool(row.original.id)} />
         </RowActions>
       ),
     }),
@@ -277,12 +279,12 @@ export function SchoolsPage() {
     <div>
 <Header
         title="Schools"
-        subtitle={`${state.schools.length.toLocaleString()} schools in directory`}
+        subtitle={`${formatCount(state.schools.length)} schools in directory`}
         actions={
           canEdit && (
             <Button size="sm" onClick={() => setShowAddModal(true)}>
               <Plus size={16} />
-              Add School
+              {ACTIONS.addSchool}
             </Button>
           )
         }
@@ -326,7 +328,7 @@ export function SchoolsPage() {
               title="Marks the schools shown below, with the search and filters applied"
             >
               <CheckCircle size={14} />
-              Mark All Verified ({shownPlan.ids.length})
+              {ACTIONS.verifyAll} ({formatCount(shownPlan.ids.length)})
             </Button>
           )}
           {verifyPlan && (
@@ -336,7 +338,7 @@ export function SchoolsPage() {
               onConfirm={() => verifySchoolsBulk(verifyPlan.ids)}
               title={verifyPlan.title}
               message={verifyPlan.message}
-              confirmLabel="Mark verified"
+              confirmLabel={ACTIONS.verify}
               variant="primary"
             />
           )}
@@ -360,7 +362,7 @@ export function SchoolsPage() {
             action={canEdit &&
               <Button onClick={() => setShowAddModal(true)}>
                 <Plus size={16} />
-                Add School
+                {ACTIONS.addSchool}
               </Button>
             }
           />
@@ -424,7 +426,7 @@ export function SchoolsPage() {
       <Modal
         open={showAddModal}
         onClose={() => setShowAddModal(false)}
-        title="Add New School"
+        title={ACTIONS.addSchool}
         size="lg"
       >
         <SchoolForm onClose={() => setShowAddModal(false)} />

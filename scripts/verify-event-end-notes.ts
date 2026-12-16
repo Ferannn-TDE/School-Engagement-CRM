@@ -139,7 +139,7 @@ const main = async () => {
     assert.equal(problem({}), '');
     assert.equal(problem({ endTime: '15:00', notes: 'x'.repeat(2000) }), '');
     assert.match(problem({ endTime: '13:00' }), /^endTime: .*after the start/);
-    assert.match(problem({ notes: 'x'.repeat(2001) }), /^notes: Notes must be 2000 characters/);
+    assert.match(problem({ notes: 'x'.repeat(2001) }), /^notes: Notes must be 2,000 characters or fewer \(it's 2,001\)/);
   });
 
   await check('the database’s refusals are explained', () => {

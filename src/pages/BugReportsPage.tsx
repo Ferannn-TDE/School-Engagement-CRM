@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePendingLoad } from '../hooks/useLoadedMark';
 import { Archive, Bug, CheckCircle, ChevronDown, ChevronRight, RotateCcw } from 'lucide-react';
-import { format } from 'date-fns';
 import { Header } from '../components/layout/Header';
 import { Breadcrumb } from '../components/common/Breadcrumb';
 import { Card } from '../components/common/Card';
@@ -21,6 +20,7 @@ import { loadErrorReason, writeErrorMessage } from '../utils/writeErrors';
 import { browserName } from '../utils/browserName';
 import { useRole } from '../context/useRole';
 import { useConfirm } from '../hooks/useConfirm';
+import { formatDate, formatDateTime } from '../utils/dates';
 
 type View = 'open' | 'resolved' | 'archived';
 
@@ -168,7 +168,7 @@ function ReportList({ admin }: { admin: boolean }) {
                   <li key={r.id} className="px-6 py-4 space-y-3">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-                        <div><dt className="text-xs text-neutral-500">When</dt><dd className="text-neutral-800">{format(new Date(r.createdAt), 'MMM d, yyyy h:mm a')}</dd></div>
+                        <div><dt className="text-xs text-neutral-500">When</dt><dd className="text-neutral-800">{formatDateTime(r.createdAt)}</dd></div>
                         <div><dt className="text-xs text-neutral-500">Who</dt><dd className="text-neutral-800 break-all">{r.reporterEmail ?? 'Unknown'}</dd></div>
                         <div className="min-w-0"><dt className="text-xs text-neutral-500">Page</dt><dd className="font-mono text-xs text-neutral-800 break-all pt-0.5">{r.page}</dd></div>
                       </dl>
@@ -178,9 +178,9 @@ function ReportList({ admin }: { admin: boolean }) {
                     <ReportDetails report={r} />
                     {(r.resolvedAt || r.archivedAt) && (
                       <p className="text-xs text-neutral-500">
-                        {r.resolvedAt ? `Resolved ${format(new Date(r.resolvedAt), 'MMM d, yyyy')}${r.resolvedBy ? ` by ${r.resolvedBy}` : ''}` : ''}
+                        {r.resolvedAt ? `Resolved ${formatDate(r.resolvedAt)}${r.resolvedBy ? ` by ${r.resolvedBy}` : ''}` : ''}
                         {r.resolvedAt && r.archivedAt ? ' · ' : ''}
-                        {r.archivedAt ? `Archived ${format(new Date(r.archivedAt), 'MMM d, yyyy')}${r.archivedBy ? ` by ${r.archivedBy}` : ''}` : ''}
+                        {r.archivedAt ? `Archived ${formatDate(r.archivedAt)}${r.archivedBy ? ` by ${r.archivedBy}` : ''}` : ''}
                       </p>
                     )}
                     {admin && (

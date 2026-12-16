@@ -8,6 +8,7 @@ import { Modal } from '../common/Modal';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import type { RowMenuItem } from '../common/RowActions';
 import { ContactForm } from './ContactForm';
+import { ACTIONS } from '../../constants/actions';
 
 /**
  * A contact's Actions menu (Edit, Verify/Unverify, Deactivate/Activate, Archive) with
@@ -24,7 +25,7 @@ export function useContactActions() {
   const menuItems = (c: Contact): RowMenuItem[] => {
     const name = `${c.firstName} ${c.lastName}`.trim() || 'this contact';
     return [
-      { icon: <Pencil size={14} />, label: 'Edit', onClick: () => setEditing(c) },
+      { icon: <Pencil size={14} />, label: ACTIONS.edit, onClick: () => setEditing(c) },
       // Verified is an on/off switch; turning it off asks first.
       c.isVerified
         ? {
@@ -58,13 +59,13 @@ export function useContactActions() {
             if (await updateContact({ ...c, isActive: true }, { isActive: true })) toast.success('Contact activated');
           },
         },
-      { icon: <Archive size={14} />, label: 'Archive', tone: 'danger', onClick: () => setArchiving(c) },
+      { icon: <Archive size={14} />, label: ACTIONS.archive, tone: 'danger', onClick: () => setArchiving(c) },
     ];
   };
 
   const dialogs = (
     <>
-      <Modal open={!!editing} onClose={() => setEditing(null)} title="Edit Contact" size="lg">
+      <Modal open={!!editing} onClose={() => setEditing(null)} title={ACTIONS.editContact} size="lg">
         {editing && <ContactForm contact={editing} onClose={() => setEditing(null)} />}
       </Modal>
       <ConfirmDialog
@@ -75,13 +76,13 @@ export function useContactActions() {
           if (!(await archiveContact(archiving.id))) return false;
           toast.success('Contact archived');
         }}
-        title="Archive Contact"
+        title={ACTIONS.archiveContact}
         message={
           archiving
             ? `Archive "${`${archiving.firstName} ${archiving.lastName}`.trim()}"? They'll be hidden everywhere. You can restore them from Settings → Archived.`
             : ''
         }
-        confirmLabel="Archive Contact"
+        confirmLabel={ACTIONS.archiveContact}
       />
       {dialog}
     </>

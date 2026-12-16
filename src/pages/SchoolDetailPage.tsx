@@ -2,7 +2,6 @@ import { useState, useMemo } from 'react';
 import { createSaveGuard } from '../utils/saveGuard';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Edit, MapPin, Users, Calendar, CalendarX, Archive, School, ArrowLeft, Plus, BookOpen, TrendingUp, ShieldCheck, ShieldOff, Phone, Globe } from 'lucide-react';
-import { format } from 'date-fns';
 import { Header } from '../components/layout/Header';
 import { Card } from '../components/common/Card';
 import { Button } from '../components/common/Button';
@@ -42,6 +41,9 @@ import { useRole } from '../context/useRole';
 import { RowMenu } from '../components/common/RowActions';
 import { useContactActions } from '../components/contacts/useContactActions';
 import { SchoolStudentsCard } from '../components/siueStudents/SchoolStudentsCard';
+import { ACTIONS } from '../constants/actions';
+import { formatDate } from '../utils/dates';
+import { formatCount } from '../utils/numbers';
 
 export function SchoolDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -167,11 +169,11 @@ export function SchoolDetailPage() {
             )}
             <Button size="sm" variant="secondary" onClick={() => setShowEditModal(true)}>
               <Edit size={16} />
-              Edit
+              {ACTIONS.edit}
             </Button>
             <Button size="sm" variant="destructive" onClick={() => setShowArchiveConfirm(true)}>
               <Archive size={16} />
-              Archive
+              {ACTIONS.archive}
             </Button>
           </div>
         }
@@ -227,7 +229,7 @@ export function SchoolDetailPage() {
                   <div>
                     <p className="text-xs text-neutral-500">Enrollment</p>
                     <p className="text-sm font-medium text-neutral-700">
-                      {school.enrollment.toLocaleString()}
+                      {formatCount(school.enrollment)}
                     </p>
                   </div>
                 )}
@@ -245,7 +247,7 @@ export function SchoolDetailPage() {
               <Users size={16} />
               <span className="text-sm font-medium">Contacts</span>
             </div>
-            <p className="text-2xl font-bold text-neutral-800">{contacts.length}</p>
+            <p className="text-2xl font-bold text-neutral-800">{formatCount(contacts.length)}</p>
             <p className="text-sm text-neutral-500">{contacts.filter((c) => c.isActive).length} active</p>
           </Card>
           <Card>
@@ -260,7 +262,7 @@ export function SchoolDetailPage() {
               </p>
             )}
             <p className="text-sm text-neutral-500">
-              {doneActivities.length} total activit{doneActivities.length === 1 ? 'y' : 'ies'}
+              {formatCount(doneActivities.length)} total activit{doneActivities.length === 1 ? 'y' : 'ies'}
               {activities.length > doneActivities.length && ` · ${activities.length - doneActivities.length} upcoming`}
             </p>
           </Card>
@@ -287,7 +289,7 @@ export function SchoolDetailPage() {
               {busyDates.map((e) => (
                 <li key={e.id} className="flex items-center justify-between gap-4 py-2 text-sm">
                   <span className="text-neutral-700">{e.name}</span>
-                  <span className="text-neutral-500 whitespace-nowrap">{eventDateText(e, 'EEE, MMM d, yyyy')}</span>
+                  <span className="text-neutral-500 whitespace-nowrap">{eventDateText(e)}</span>
                 </li>
               ))}
             </ul>
@@ -396,14 +398,14 @@ export function SchoolDetailPage() {
                 <h3 className="text-base font-semibold text-neutral-800">STEM programs at this school</h3>
                 <p className="text-xs text-neutral-500">
                   Clubs, courses and teams the school runs, like robotics or computer science. Events are listed separately.
-                  {' '}{programs.length} recorded.
+                  {' '}{formatCount(programs.length)} recorded.
                 </p>
               </div>
             </div>
             {canEdit && (
               <Button size="sm" variant="secondary" onClick={() => setShowAddProgramModal(true)}>
                 <Plus size={14} />
-                Add STEM program
+                {ACTIONS.addProgram}
               </Button>
             )}
           </div>
@@ -460,11 +462,11 @@ export function SchoolDetailPage() {
         {/* Activity Timeline */}
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-            <h3 className="text-base font-semibold text-neutral-800">Activity History</h3>
+            <h3 className="text-base font-semibold text-neutral-800">Activity history</h3>
             {canEdit && (
               <Button size="sm" onClick={() => setShowLogContact(true)}>
                 <Plus size={14} />
-                Log contact
+                {ACTIONS.logActivity}
               </Button>
             )}
           </div>
@@ -478,7 +480,7 @@ export function SchoolDetailPage() {
                   const person = contacts.find((c) => c.id === activity.contactId);
                   const upcoming = !hasHappened(activity, today);
                   const typeLabel = activityTypeLabel(activity.activityType, activity.activityTypeOther);
-                  const day = format(new Date(activity.date), 'MMM d, yyyy');
+                  const day = formatDate(activity.date);
                   return (
                   <li key={activity.id} className="flex items-start gap-2 border-b border-neutral-50 last:border-0">
                     <button
@@ -533,7 +535,7 @@ export function SchoolDetailPage() {
             </ul>
           ) : (
             <p className="text-sm text-neutral-500 py-4 text-center">
-              No contact logged yet. Use “Log contact” after a call, email or visit.
+              No activity logged yet. Use “{ACTIONS.logActivity}” after a call, email or visit.
             </p>
           )}
         </Card>
@@ -546,7 +548,7 @@ export function SchoolDetailPage() {
         )}
       </div>
 
-      <Modal open={showEditModal} onClose={() => setShowEditModal(false)} title="Edit School" size="lg">
+      <Modal open={showEditModal} onClose={() => setShowEditModal(false)} title={ACTIONS.editSchool} size="lg">
         <SchoolForm school={school} onClose={() => setShowEditModal(false)} />
       </Modal>
 
@@ -570,14 +572,14 @@ export function SchoolDetailPage() {
           />
         )}
       </Modal>
-      <Modal open={showLogContact} onClose={() => setShowLogContact(false)} title={`Log contact — ${school.name}`} size="md">
+      <Modal open={showLogContact} onClose={() => setShowLogContact(false)} title={`${ACTIONS.logActivity} — ${school.name}`} size="md">
         <LogContactForm schoolId={school.id} onClose={() => setShowLogContact(false)} />
       </Modal>
 
       <Modal
         open={showAddProgramModal}
         onClose={() => setShowAddProgramModal(false)}
-        title="Add STEM program"
+        title={ACTIONS.addProgram}
         size="md"
       >
         <ProgramForm
@@ -598,7 +600,7 @@ export function SchoolDetailPage() {
           toast.success('STEM program archived');
           setProgramToArchive(null);
         }}
-        title="Archive STEM program"
+        title={ACTIONS.archiveProgram}
         message={`Archive "${programToArchive?.name}"? It will be hidden from this school. You can restore it from Settings → Archived.`}
         confirmLabel="Archive"
         variant="destructive"
@@ -610,11 +612,11 @@ export function SchoolDetailPage() {
         onConfirm={async () => {
           if (!activityToArchive) return;
           if (!(await archiveActivity(activityToArchive))) return false;
-          toast.success('Logged contact archived');
+          toast.success('Activity archived');
           setActivityToArchive(null);
         }}
-        title="Archive Logged Contact"
-        message="Archive this logged contact? It will be hidden from the school's history and counts. You can restore it from Settings → Archived."
+        title={ACTIONS.archiveActivity}
+        message="Archive this activity? It will be hidden from the school's history and counts. You can restore it from Settings → Archived."
         confirmLabel="Archive"
         variant="destructive"
       />
@@ -639,13 +641,13 @@ export function SchoolDetailPage() {
           toast.success('School archived');
           navigate('/schools');
         }}
-        title="Archive School"
+        title={ACTIONS.archiveSchool}
         message={
           contacts.length > 0
-            ? `Archive "${school.name}" and its ${contacts.length} contact${contacts.length !== 1 ? 's' : ''}? They'll be hidden everywhere. Restoring the school from Settings → Archived brings them all back.`
+            ? `Archive "${school.name}" and its ${formatCount(contacts.length)} contact${contacts.length !== 1 ? 's' : ''}? They'll be hidden everywhere. Restoring the school from Settings → Archived brings them all back.`
             : `Archive "${school.name}"? It will be hidden everywhere. You can restore it from Settings → Archived.`
         }
-        confirmLabel="Archive School"
+        confirmLabel={ACTIONS.archiveSchool}
       />
 
     </div>

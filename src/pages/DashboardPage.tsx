@@ -13,12 +13,14 @@ import { Button } from '../components/common/Button';
 import { useAppContext } from '../context/useAppContext';
 import { eventSourceLabel } from '../utils/events';
 import { useRole } from '../context/useRole';
+import { ACTIONS } from '../constants/actions';
+import { formatCount } from '../utils/numbers';
 
 const QUICK_ACTIONS = [
-  { label: 'Import Contacts', description: 'Bulk import from CSV or Excel', icon: Upload, path: '/import', edits: true },
-  { label: 'Create Event', description: 'Log a new outreach event', icon: Calendar, path: '/events', edits: true },
-  { label: 'Log Activity', description: 'Browse schools to record activity', icon: Activity, path: '/schools', edits: true },
-  { label: 'Generate List', description: 'Build mailing or email lists', icon: List, path: '/generate', edits: false },
+  { label: ACTIONS.importData, description: 'Bulk import from CSV or Excel', icon: Upload, path: '/import', edits: true },
+  { label: ACTIONS.createEvent, description: 'Log a new outreach event', icon: Calendar, path: '/events', edits: true },
+  { label: ACTIONS.logActivity, description: 'Browse schools to record activity', icon: Activity, path: '/schools', edits: true },
+  { label: ACTIONS.generateLists, description: 'Build mailing or email lists', icon: List, path: '/generate', edits: false },
 ] as const;
 
 export function DashboardPage() {
@@ -41,7 +43,7 @@ export function DashboardPage() {
           canEdit && (
             <Button size="sm" variant="secondary" onClick={() => navigate('/import')}>
               <Upload size={16} />
-              Import
+              {ACTIONS.importData}
             </Button>
           )
         }
@@ -53,19 +55,19 @@ export function DashboardPage() {
           <MetricCard
             title="Active Schools"
             value={figures.activeSchools}
-            subtitle={`${figures.totalSchools.toLocaleString()} total`}
+            subtitle={`${formatCount(figures.totalSchools)} total`}
             icon={<School size={20} />}
           />
           <MetricCard
             title="Active Contacts"
             value={figures.activeContacts}
-            subtitle={`${figures.totalContacts.toLocaleString()} total`}
+            subtitle={`${formatCount(figures.totalContacts)} total`}
             icon={<Users size={20} />}
           />
           <MetricCard
             title="Upcoming Events"
             value={figures.upcomingEvents}
-            subtitle={`${figures.totalEvents.toLocaleString()} total`}
+            subtitle={`${formatCount(figures.totalEvents)} total`}
             icon={<Calendar size={20} />}
           />
           {/* Activities — CTA when empty */}
@@ -91,7 +93,7 @@ export function DashboardPage() {
             <MetricCard
               title="Activities (12 mo)"
               value={figures.activities12}
-              subtitle={`${figures.activitiesAllTime.toLocaleString()} all time`}
+              subtitle={`${formatCount(figures.activitiesAllTime)} all time`}
               icon={<TrendingUp size={20} />}
             />
           )}
@@ -143,7 +145,7 @@ export function DashboardPage() {
                 />
               </div>
               <p className="mt-1 text-xs text-neutral-500">
-                {figures.activeContacts.toLocaleString()} active contacts across {figures.totalSchools.toLocaleString()} schools
+                {formatCount(figures.activeContacts)} active contacts across {formatCount(figures.totalSchools)} schools
               </p>
             </div>
           </div>

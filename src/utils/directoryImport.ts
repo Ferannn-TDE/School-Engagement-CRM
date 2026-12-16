@@ -7,6 +7,7 @@
 // matched by email, or by name plus school when the file gives no email.
 import type { ArchivedDecision, ArchivedMatch } from './archivedMatches';
 import { isValidEmail } from './helpers';
+import { formatCount } from './numbers';
 
 export interface DirectorySchool { id: string; name: string; city: string; state: string }
 export interface DirectoryContact { id: string; name: string; email: string; schoolId: string }
@@ -173,7 +174,7 @@ export function planDirectoryImport(input: {
       ? norm(c.email) === norm(email)
       : norm(c.name) === norm(name) && !!school?.id && c.schoolId === school.id);
     const current = live.contacts.filter(same);
-    if (!email && current.length > 1) return add('problem', `No email, and ${current.length} contacts at that school are called ${name}`);
+    if (!email && current.length > 1) return add('problem', `No email, and ${formatCount(current.length)} contacts at that school are called ${name}`);
     let restoring = false;
     if (!current.length) {
       const old = archived.contacts.find(same);

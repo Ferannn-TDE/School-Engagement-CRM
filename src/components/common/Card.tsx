@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { classNames } from '../../utils/helpers';
+import { formatCount } from '../../utils/numbers';
 
 type AccentColor = 'red' | 'blue' | 'green' | 'orange';
 
@@ -54,14 +55,14 @@ export function MetricCard({ title, value, subtitle, icon, onClick, actionLabel 
                 type="button"
                 onClick={onClick}
                 // Named by what it shows, then what it does (audit E03).
-                aria-label={actionLabel ? `${typeof value === 'number' ? value.toLocaleString('en-US') : value} ${title}: ${actionLabel}` : undefined}
+                aria-label={actionLabel ? `${typeof value === 'number' ? formatCount(value) : value} ${title}: ${actionLabel}` : undefined}
                 title={actionLabel}
                 className="mt-1 text-3xl font-bold text-neutral-800 underline decoration-dotted decoration-neutral-300 underline-offset-4 hover:text-siue-red focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-siue-red rounded"
               >
-                {typeof value === 'number' ? value.toLocaleString('en-US') : value}
+                {typeof value === 'number' ? formatCount(value) : value}
               </button>
             ) : (
-              <p className="mt-1 text-3xl font-bold text-neutral-800">{typeof value === 'number' ? value.toLocaleString('en-US') : value}</p>
+              <p className="mt-1 text-3xl font-bold text-neutral-800">{typeof value === 'number' ? formatCount(value) : value}</p>
             )}
             {subtitle && <p className="mt-1 text-sm text-neutral-500">{subtitle}</p>}
           </div>

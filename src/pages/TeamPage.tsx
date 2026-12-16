@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { usePendingLoad } from '../hooks/useLoadedMark';
-import { format } from 'date-fns';
 import { UserMinus, UserPlus, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Header } from '../components/layout/Header';
@@ -28,6 +27,8 @@ import { IconButton } from '../components/common/IconButton';
 import { Missing } from '../components/common/Missing';
 import { ColGroup, cellClass, headClass, tableProps, type ColumnSpec } from '../components/common/tableColumns';
 import { ScrollRegion } from '../components/common/ScrollRegion';
+import { formatDate, formatDateTime } from '../utils/dates';
+import { formatCount } from '../utils/numbers';
 
 /** Account, Role, Last change, Actions. */
 const ACCOUNT_COLUMNS: ColumnSpec[] = ['primary', { kind: 'text', width: '19rem' }, { kind: 'text', width: '16rem' }, 'actions'];
@@ -164,7 +165,7 @@ function TeamTables() {
             )}
           </td>
           <td className={`${cellClass(ACCOUNT_COLUMNS[2])} text-neutral-600`}>
-            {m.updatedAt ? `${format(new Date(m.updatedAt), 'MMM d, yyyy')}${m.updatedBy ? ` by ${m.updatedBy}` : ''}` : `Joined ${format(new Date(m.createdAt), 'MMM d, yyyy')}`}
+            {m.updatedAt ? `${formatDate(m.updatedAt)}${m.updatedBy ? ` by ${m.updatedBy}` : ''}` : `Joined ${formatDate(m.createdAt)}`}
           </td>
           <td className={cellClass(ACCOUNT_COLUMNS[3])}>
             <RowActions>
@@ -209,7 +210,7 @@ function TeamTables() {
         </p>
         <Card padding={false}>
           <div className="px-6 pt-5 pb-2">
-            <h2 className="text-base font-semibold text-neutral-800">Accounts <span className="text-neutral-400 font-normal">({active.length})</span></h2>
+            <h2 className="text-base font-semibold text-neutral-800">Accounts <span className="text-neutral-400 font-normal">({formatCount(active.length)})</span></h2>
           </div>
           {active.length ? accountsTable(active) : (
             <EmptyState icon={<Users size={32} />} title="No accounts" description="Accounts appear here when they sign up." />
@@ -218,7 +219,7 @@ function TeamTables() {
         {removed.length > 0 && (
           <Card padding={false}>
             <div className="px-6 pt-5 pb-2">
-              <h2 className="text-base font-semibold text-neutral-800">Removed from the team <span className="text-neutral-400 font-normal">({removed.length})</span></h2>
+              <h2 className="text-base font-semibold text-neutral-800">Removed from the team <span className="text-neutral-400 font-normal">({formatCount(removed.length)})</span></h2>
               <p className="text-xs text-neutral-500">They count as viewers.</p>
             </div>
             {accountsTable(removed)}
@@ -243,7 +244,7 @@ function TeamTables() {
               <tbody className="divide-y divide-neutral-100">
                 {log.map((c) => (
                   <tr key={c.id} style={{ height: '4rem' }}>
-                    <td className={`${cellClass(LOG_COLUMNS[0])} pl-6 text-neutral-600`}>{format(new Date(c.changedAt), 'MMM d, yyyy h:mm a')}</td>
+                    <td className={`${cellClass(LOG_COLUMNS[0])} pl-6 text-neutral-600`}>{formatDateTime(c.changedAt)}</td>
                     <td className={`${cellClass(LOG_COLUMNS[1])} truncate text-neutral-600`} title={c.changedByEmail}>{c.changedByEmail ?? <Missing label="Not recorded" />}</td>
                     <td className={`${cellClass(LOG_COLUMNS[2])} truncate`} title={c.email ?? c.userId}>{c.email ?? c.userId}</td>
                     <td className={cellClass(LOG_COLUMNS[3])}>{describeChange(c)}</td>

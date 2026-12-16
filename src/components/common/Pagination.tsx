@@ -1,4 +1,5 @@
 /** The page sizes tables offer (DataTable keeps the choice in the address). */
+import { formatCount } from '../../utils/numbers';
 const DEFAULT_SIZES = [10, 25, 50, 100];
 
 interface PaginationProps {
@@ -14,7 +15,7 @@ interface PaginationProps {
   flush?: boolean;
 }
 
-const count = (n: number) => n.toLocaleString('en-US');
+const count = (n: number) => formatCount(n);
 
 /**
  * Previous / page / Next under a table, the same everywhere (design system

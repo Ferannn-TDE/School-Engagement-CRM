@@ -53,30 +53,33 @@ export function DashboardPage() {
       <div className="p-4 sm:p-6 lg:p-8 space-y-8">
 
         {/* ── Metric Cards ──────────────────────────────────────────────────── */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <section aria-label="Key figures" className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
           <MetricCard
             title="Active Schools"
             value={figures.activeSchools}
             subtitle={`of ${formatCount(figures.totalSchools)} listed`}
             icon={<School size={20} />}
+            compactOnPhone
           />
           <MetricCard
             title="Active Contacts"
             value={figures.activeContacts}
             subtitle={`of ${formatCount(figures.totalContacts)} on file`}
             icon={<Users size={20} />}
+            compactOnPhone
           />
           <MetricCard
             title="Upcoming Events"
             value={figures.upcomingEvents}
             subtitle={`of ${formatCount(figures.totalEvents)} events`}
             icon={<Calendar size={20} />}
+            compactOnPhone
           />
           {/* Activities — CTA when empty */}
           {figures.activities12 === 0 ? (
             <Card>
               <div className="flex items-start justify-between">
-                <div>
+                <div className="min-w-0">
                   <p className="text-sm font-medium text-neutral-500">Activities</p>
                   <p className="mt-1 text-3xl font-bold text-neutral-800">0</p>
                   <Link
@@ -86,7 +89,7 @@ export function DashboardPage() {
                     Log your first activity <ArrowRight size={13} />
                   </Link>
                 </div>
-                <div className="p-3 rounded-lg bg-siue-red/10 text-siue-red shrink-0">
+                <div className="p-3 rounded-lg bg-siue-red/10 text-siue-red shrink-0 hidden sm:block">
                   <TrendingUp size={20} />
                 </div>
               </div>
@@ -97,9 +100,10 @@ export function DashboardPage() {
               value={figures.activities12}
               subtitle={`in the past 12 months · ${formatCount(figures.activitiesAllTime)} in all`}
               icon={<TrendingUp size={20} />}
+              compactOnPhone
             />
           )}
-        </div>
+        </section>
 
         {/* ── Engagement Overview ───────────────────────────────────────────── */}
         <Card>

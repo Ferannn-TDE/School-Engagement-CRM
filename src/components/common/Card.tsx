@@ -41,14 +41,16 @@ interface MetricCardProps {
   /** Makes the number a button (e.g. scroll to the list it counts). */
   onClick?: () => void;
   actionLabel?: string;
+  /** Two to a row on a phone (Dashboard): less padding and no icon below 640 px. */
+  compactOnPhone?: boolean;
 }
 
-export function MetricCard({ title, value, subtitle, icon, onClick, actionLabel }: MetricCardProps) {
+export function MetricCard({ title, value, subtitle, icon, onClick, actionLabel, compactOnPhone = false }: MetricCardProps) {
   return (
     <div className="bg-white rounded-xl border border-neutral-100 shadow-sm hover:shadow-md transition-shadow duration-200 overflow-hidden">
-      <div className="p-6">
+      <div className={compactOnPhone ? 'p-4 sm:p-6' : 'p-6'}>
         <div className="flex items-start justify-between">
-          <div>
+          <div className="min-w-0">
             <p className="text-sm font-medium text-neutral-500">{title}</p>
             {onClick ? (
               <button
@@ -67,7 +69,7 @@ export function MetricCard({ title, value, subtitle, icon, onClick, actionLabel 
             {subtitle && <p className="mt-1 text-sm text-neutral-500">{subtitle}</p>}
           </div>
           {icon && (
-            <div className="p-3 rounded-lg bg-siue-red/10 text-siue-red shrink-0">{icon}</div>
+            <div className={`p-3 rounded-lg bg-siue-red/10 text-siue-red shrink-0${compactOnPhone ? ' hidden sm:block' : ''}`}>{icon}</div>
           )}
         </div>
       </div>

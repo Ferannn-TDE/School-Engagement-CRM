@@ -79,7 +79,7 @@ export function SettingsPage() {
             <SettingsCard
               icon={<Download size={20} />}
               title="Export database"
-              description="Download a JSON snapshot of all current schools, contacts, events and activities from the live database. Admins only."
+              description="Downloads a JSON file of four tables: schools, contacts, events and activities. It is not a full backup: STEM programs, imports, SIUE student counts, roles and history are left out. Admins only."
               action={
                 <Button size="sm" variant="secondary" onClick={handleExportDatabase}>
                   <Download size={15} />
@@ -92,7 +92,7 @@ export function SettingsPage() {
           <SettingsCard
             icon={<Archive size={20} />}
             title="Archived items"
-            description="Schools, contacts, events, programs and logged contacts are archived, never deleted. See who archived what and when, and restore anything."
+            description="Schools, contacts, events, programs and activities are archived, never deleted. See who archived what and when, and restore anything."
             action={<Link to="/settings/archived" className={linkButton}><Archive size={15} />View archived</Link>}
           />
 
@@ -138,7 +138,7 @@ export function SettingsPage() {
               </p>
               <p className="flex items-start gap-2">
                 <CheckCircle size={16} className="text-success mt-0.5 shrink-0" />
-                Use Export database to download a local backup of all data.
+                Export database is not a full backup. The full backup steps are coming in the handoff guide.
               </p>
             </div>
           </SettingsCard>

@@ -242,6 +242,9 @@ function TeamTables() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
+                {log.length === 0 && (
+                  <tr><td colSpan={4} className="pl-6 py-6 text-sm text-neutral-500">No role changes yet.</td></tr>
+                )}
                 {log.map((c) => (
                   <tr key={c.id} style={{ height: '4rem' }}>
                     <td className={`${cellClass(LOG_COLUMNS[0])} pl-6 text-neutral-600`}>{formatDateTime(c.changedAt)}</td>

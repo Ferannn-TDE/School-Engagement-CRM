@@ -11,16 +11,15 @@ const PAGES = ['/', '/schools', '/schools/FAKE-002', '/contacts', '/events', '/i
   '/imports/20000000-0000-4000-8000-000000000001', '/reports', '/reports/summary', '/priorities',
   '/counties', '/counties/IL/Madison', '/generate', '/settings', '/settings/team', '/settings/archived'];
 
-test('every page has exactly one level-1 heading', async ({ page }) => {
-  await signIn(page);
-  const wrong: string[] = [];
-  for (const path of PAGES) {
+// One test per page: opening all 17 pages in one test ran out of time at CPU_THROTTLE=4.
+for (const path of PAGES) {
+  test(`${path} has exactly one level-1 heading`, async ({ page }) => {
+    await signIn(page);
     await open(page, path);
     const h1 = await page.getByRole('heading', { level: 1 }).allInnerTexts();
-    if (h1.length !== 1) wrong.push(`${path}: ${h1.length} (${h1.join(' | ')})`);
-  }
-  expect(wrong).toEqual([]);
-});
+    expect(h1, `${path}: ${h1.join(' | ')}`).toHaveLength(1);
+  });
+}
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 375, height: 812 } });

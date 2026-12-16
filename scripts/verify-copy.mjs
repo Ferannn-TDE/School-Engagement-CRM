@@ -29,8 +29,12 @@ const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const RULES = [
   {
     name: 'old action name (use ACTIONS in src/constants/actions.ts)',
-    // Not part of a longer word: "Generate List" must not match "Generate Lists".
-    pattern: new RegExp(`(?<![A-Za-z])(?:${OLD_NAMES.map(escape).join('|')})(?![A-Za-z])`, 'g'),
+    // Plurals count too ("logged contacts"). Not part of a longer word, and "Generate List"
+    // takes no plural: "Generate Lists" is still the page's name until its own rename.
+    pattern: new RegExp(
+      `(?<![A-Za-z])(?:(?:${OLD_NAMES.filter((n) => n !== 'Generate List').map(escape).join('|')})s?|Generate List)(?![A-Za-z])`,
+      'g',
+    ),
   },
   {
     name: 'date formatted outside src/utils/dates.ts (use formatDate, formatDateTime, formatTime, formatRange or formatMonth)',

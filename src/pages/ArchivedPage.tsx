@@ -28,7 +28,7 @@ const SECTIONS: { kind: ArchivedKind; title: string; note?: string }[] = [
   { kind: 'contact', title: 'Contacts' },
   { kind: 'event', title: 'Events' },
   { kind: 'program', title: 'Programs' },
-  { kind: 'activity', title: 'Logged contacts' },
+  { kind: 'activity', title: 'Activities' },
 ];
 
 /**
@@ -97,7 +97,7 @@ export function ArchivedPage() {
             <EmptyState
               icon={<Archive size={32} />}
               title="Nothing archived"
-              description="Archived schools, contacts, events, programs and logged contacts will appear here."
+              description="Archived schools, contacts, events, programs and activities will appear here."
             />
           </Card>
         ) : (

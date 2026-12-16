@@ -92,7 +92,7 @@ export function SettingsPage() {
           <SettingsCard
             icon={<Archive size={20} />}
             title="Archived items"
-            description="Schools, contacts, events, programs and logged contacts are archived, never deleted. See who archived what and when, and restore anything."
+            description="Schools, contacts, events, programs and activities are archived, never deleted. See who archived what and when, and restore anything."
             action={<Link to="/settings/archived" className={linkButton}><Archive size={15} />View archived</Link>}
           />
 

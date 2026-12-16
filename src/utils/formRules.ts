@@ -43,21 +43,21 @@ const t = (v: string | undefined | null) => (v ?? '').trim();
 export function textProblem(value: string | undefined, label: string, opts: { required?: boolean; max: number }): string {
   const v = t(value);
   if (opts.required && !v) return `${label} is required.`;
-  if (v.length > opts.max) return `${label} must be ${opts.max} characters or fewer (it's ${v.length}).`;
+  if (v.length > opts.max) return `${label} must be ${formatCount(opts.max)} characters or fewer (it's ${formatCount(v.length)}).`;
   return '';
 }
 
 export function emailProblem(value: string | undefined, label = 'Email'): string {
   const v = t(value);
   if (!v) return '';
-  if (v.length > MAX.email) return `${label} must be ${MAX.email} characters or fewer.`;
+  if (v.length > MAX.email) return `${label} must be ${formatCount(MAX.email)} characters or fewer.`;
   return EMAIL.test(v) ? '' : `${label} doesn't look like an email address (name@example.org).`;
 }
 
 export function phoneProblem(value: string | undefined, label = 'Phone'): string {
   const v = t(value);
   if (!v) return '';
-  if (v.length > MAX.phone) return `${label} must be ${MAX.phone} characters or fewer.`;
+  if (v.length > MAX.phone) return `${label} must be ${formatCount(MAX.phone)} characters or fewer.`;
   return PHONE.test(v) ? '' : `${label} needs a 10-digit number, e.g. 618-555-0100 (an extension like "ext. 12" is fine).`;
 }
 

@@ -47,9 +47,8 @@ const RULES = [
     name: 'raw count printed (use formatCount or countNoun)',
     // {rows.length} as JSX text, or ${rows.length} in a template: shown without separators.
     pattern: /(?<![=\w])\{[A-Za-z_][\w.?!()]*\.(?:length|size)\}|\$\{[A-Za-z_][\w.?!()]*\.(?:length|size)\}/g,
-    // counties.ts: a Map key, not text. formRules.ts: the length-limit message keeps
-    // "2000 characters" unformatted because verify:event-end-notes asserts that text.
-    allow: ['src/utils/counties.ts', 'src/utils/formRules.ts'],
+    // A Map key, not text.
+    allow: ['src/utils/counties.ts'],
   },
 ];
 
